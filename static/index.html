@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1eb">
+  <meta name="app-version" content="1.7.0">
+  <title>Meridian</title>
+  <link rel="stylesheet" href="/styles.css?v=20260717-11">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      <div>
+        <strong>Meridian</strong>
+        <small>科技战略情报</small>
+      </div>
+      <button id="sidebarToggle" class="icon-button sidebar-toggle" type="button" aria-label="折叠企业栏" title="折叠企业栏">‹</button>
+    </div>
+
+    <section class="side-section">
+      <div class="side-tabs" role="tablist" aria-label="侧栏工作区">
+        <button type="button" role="tab" data-side-tab="companies" class="active" aria-selected="true">公司</button>
+        <button type="button" role="tab" data-side-tab="favorites" aria-selected="false">收藏</button>
+        <button type="button" role="tab" data-side-tab="feedback" aria-selected="false">反馈</button>
+        <button type="button" role="tab" data-side-tab="method" aria-selected="false">方法</button>
+        <button type="button" role="tab" data-side-tab="version" aria-selected="false">版本</button>
+      </div>
+
+      <div class="side-panel active" data-side-panel="companies" role="tabpanel">
+        <nav id="companyNav"></nav>
+      </div>
+
+      <div class="side-panel" data-side-panel="favorites" role="tabpanel" hidden>
+        <div class="side-panel-heading">
+          <div><small>SAVED</small><h2>收藏事件</h2></div>
+          <strong id="favoriteCount">0</strong>
+        </div>
+        <div id="favoriteList" class="favorite-list"></div>
+      </div>
+
+      <div class="side-panel" data-side-panel="feedback" role="tabpanel" hidden>
+        <div class="side-panel-heading">
+          <div><small>FEEDBACK</small><h2>反馈问题</h2></div>
+        </div>
+        <p class="side-panel-intro">留下邮箱和具体问题，我们会通过邮件与你联系。接收地址仅保存在服务端，不会在页面或接口中公开。</p>
+        <form id="feedbackForm" class="feedback-form">
+          <label>
+            <span>你的邮箱</span>
+            <input id="feedbackEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required>
+          </label>
+          <label>
+            <span>反馈内容</span>
+            <textarea id="feedbackMessage" name="message" minlength="8" maxlength="2000" placeholder="请描述遇到的问题、建议或希望增加的功能" required></textarea>
+          </label>
+          <label class="feedback-honeypot" aria-hidden="true">
+            <span>公司</span>
+            <input id="feedbackCompany" name="company" type="text" tabindex="-1" autocomplete="off">
+          </label>
+          <button type="submit">发送反馈</button>
+          <p id="feedbackStatus" class="feedback-status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="side-panel method-panel" data-side-panel="method" role="tabpanel" hidden>
+        <div class="side-panel-heading">
+          <div><small>METHODOLOGY</small><h2>方法与信源</h2></div>
+        </div>
+
+        <section>
+          <h3>运行状态</h3>
+          <div class="status-strip method-status" id="refreshStatus" aria-live="polite"></div>
+          <div id="refreshDetail"></div>
+        </section>
+
+        <section>
+          <h3>筛选逻辑</h3>
+          <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
+          <p><strong>内容层：</strong>时间线按发布时间倒序；顶部热点榜按重要性和新鲜度综合排序。</p>
+          <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
+          <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
+          <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
+        </section>
+
+        <section>
+          <h3>事件分类</h3>
+          <div id="eventTaxonomy"></div>
+        </section>
+
+        <section>
+          <h3>信源接入状态</h3>
+          <div id="sourceCatalog"></div>
+        </section>
+
+        <section>
+          <h3>全部信源清单</h3>
+          <div id="sourceInventory"><p>进入本页后加载信源目录。</p></div>
+        </section>
+
+        <section>
+          <h3>来源层级</h3>
+          <div id="sourcePolicy"></div>
+        </section>
+      </div>
+
+      <div class="side-panel version-panel" data-side-panel="version" role="tabpanel" hidden>
+        <div class="side-panel-heading">
+          <div><small>CHANGELOG</small><h2>版本与更新</h2></div>
+        </div>
+
+        <div class="version-current">
+          <div>
+            <small>CURRENT VERSION</small>
+            <strong>v1.7.0</strong>
+          </div>
+            <time datetime="2026-07-17">2026.07.17</time>
+        </div>
+
+        <ol class="release-list" aria-label="Meridian 版本记录">
+          <li class="release-entry current" data-version="1.7.0">
+            <div class="release-meta"><strong>v1.7.0</strong><time datetime="2026-07-17">2026.07.17</time></div>
+            <h3>AI 语义评审</h3>
+            <ul>
+              <li>重要性与证据强度改由 DeepSeek 基于事件语义、事实细节和多源证据综合判断。</li>
+              <li>每次评审同步保存分数、判断依据、模型与评审版本，前端明确标注 AI 判断或规则评分。</li>
+              <li>AI 返回异常时事件留在待处理队列，不以规则分冒充 AI 结果；新增独立证据后自动重新评审。</li>
+              <li>新算法仅作用于新事件与后续新增证据，不批量追溯既有历史数据。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.6.1">
+            <div class="release-meta"><strong>v1.6.1</strong><time datetime="2026-07-17">2026.07.17</time></div>
+            <h3>小时级情报刷新</h3>
+            <ul>
+              <li>生产抓取由每 5 小时调整为每小时运行一次。</li>
+              <li>保留单实例保护，上一轮未结束时不会并发启动重复任务。</li>
+              <li>数据过期告警阈值由 6 小时收紧为 2 小时。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.6.0">
+            <div class="release-meta"><strong>v1.6.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>逐条 AI 信息压缩</h3>
+            <ul>
+              <li>内容整理模型切换为 DeepSeek V4 Flash，并记录每条事件的模型版本。</li>
+              <li>每条公开事件必须先生成信息密度更高的中文概括，不再截取原文开头。</li>
+              <li>未完成 AI 压缩的内容留在补写队列，不进入公开时间线。</li>
+              <li>新事件失败时按模型独立记录并有限重试；既有历史事件不做强制追溯重算。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.5.0">
+            <div class="release-meta"><strong>v1.5.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>安全基线加固</h3>
+            <ul>
+              <li>关闭生产 API 文档并校验 Host、同源请求、查询参数和请求体边界。</li>
+              <li>强化反馈限流、防重复提交、刷新入口保护和安全响应头。</li>
+              <li>限制出站抓取的目标、重定向与响应体大小，修复本地文件路径穿越风险。</li>
+              <li>建立依赖扫描、凭据轮换、发布验证和事件响应基线。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.4.0">
+            <div class="release-meta"><strong>v1.4.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>版本中心</h3>
+            <ul>
+              <li>新增“版本”工作区，集中呈现当前版本与历史更新。</li>
+              <li>建立发布规范：后续每次产品更新必须同步版本号和更新记录。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.3.0">
+            <div class="release-meta"><strong>v1.3.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>品牌与界面收敛</h3>
+            <ul>
+              <li>正式域名迁移至 meridian.jeffy.cc，并移除旧域名。</li>
+              <li>移除“全部公司”入口、时间线标题和重复统计文字。</li>
+              <li>收藏列表改为纯星标操作，修复文字脚标遮挡。</li>
+              <li>页面壳改为不缓存，确保发布后及时获得最新版。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.2.0">
+            <div class="release-meta"><strong>v1.2.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>个人工作区与反馈闭环</h3>
+            <ul>
+              <li>新增收藏能力，事件保存在当前浏览器。</li>
+              <li>新增反馈入口，通过服务端邮件安全投递。</li>
+              <li>“方法与信源”移入侧栏，集中展示运行状态、筛选逻辑与信源目录。</li>
+              <li>接入 AI HOT 公共信息源。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.1.0">
+            <div class="release-meta"><strong>v1.1.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
+            <h3>信息架构升级</h3>
+            <ul>
+              <li>企业改按“中国企业 / 国外企业”组织，不再强行归入单一赛道。</li>
+              <li>内容流收敛为“精选 / 全量”，线索统一融入事件流。</li>
+              <li>新增中文整理与来源原文切换，分页统一放在列表底部。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.0.0">
+            <div class="release-meta"><strong>v1.0.0</strong><time datetime="2026-07-09">2026.07.09</time></div>
+            <h3>Meridian 上线</h3>
+            <ul>
+              <li>建立科技与 AI 企业动态采集、归因、分类、评分和证据追溯能力。</li>
+              <li>上线今日关键动态、事件流、公司筛选和来源分级。</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </aside>
+
+  <main>
+    <section class="sticky-workbench">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> TECHNOLOGY INTELLIGENCE</p>
+          <h1>科技公司动态</h1>
+          <p class="topbar-deck">从公开事实中识别真正值得关注的战略信号。</p>
+        </div>
+        <div class="actions">
+          <div class="language-switch" role="group" aria-label="切换中文整理与来源原文" title="切换中文整理与来源原文，不会调用翻译模型">
+            <button type="button" data-content-language="zh" class="active" aria-pressed="true">中</button>
+            <button type="button" data-content-language="original" aria-pressed="false">原</button>
+          </div>
+          <button id="themeToggle" class="icon-button theme-toggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+            <span class="theme-icon" aria-hidden="true">◐</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="hot-board">
+        <div class="section-title compact">
+          <p class="section-kicker">TODAY</p>
+          <h2>今日关键动态</h2>
+          <span>按重要性与新鲜度排序</span>
+        </div>
+        <div id="hotList" class="hot-list"></div>
+      </section>
+
+      <section class="control-row">
+        <section class="mode-tabs" aria-label="事件流模式">
+          <button type="button" data-mode="selected" class="active">精选</button>
+          <button type="button" data-mode="all">全量</button>
+        </section>
+
+        <section class="filters" aria-label="事件筛选">
+          <label>
+            <span>事件类型</span>
+            <select id="eventTypeFilter"></select>
+          </label>
+          <label>
+            <span>来源层级</span>
+            <select id="sourceTierFilter"></select>
+          </label>
+          <label class="search-box">
+            <span>关键词</span>
+            <input id="keywordFilter" type="search" placeholder="搜索公司、事件或关键词">
+          </label>
+          <button id="clearFiltersBtn" class="clear-filters" type="button" disabled>清除筛选</button>
+        </section>
+      </section>
+    </section>
+
+    <section class="layout">
+      <div class="main-column">
+        <div id="eventList" class="event-list" aria-live="polite" aria-busy="true"></div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js?v=20260717-11"></script>
+</body>
+</html>

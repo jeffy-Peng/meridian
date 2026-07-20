@@ -1,0 +1,505 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import socket
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import app
+import main as web_app
+from fastapi import HTTPException
+from starlette.requests import Request
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def public_resolver(host: str, port: int, type: int):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+
+def private_resolver(host: str, port: int, type: int):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+
+class ClassificationTests(unittest.TestCase):
+    def test_ascii_keywords_require_token_boundaries(self):
+        self.assertEqual(app.classify_event("the company said results")[0], "general")
+        self.assertEqual(app.classify_event("marketplace update")[0], "commerce")
+        self.assertEqual(app.classify_event("AI agent launch")[0], "ai")
+
+    def test_ambiguous_aliases_do_not_attribute_companies(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        companies = {item["id"]: item for item in config["companies"]}
+        xhs = companies["xiaohongshu"]
+        didi = companies["didi"]
+        self.assertFalse(
+            app.company_alias_hit(
+                "Red Velvet album poster controversy",
+                xhs["name"],
+                json.dumps(xhs["aliases"], ensure_ascii=False),
+            )
+        )
+        self.assertFalse(
+            app.company_alias_hit(
+                "Momenta autonomous driving IPO",
+                didi["name"],
+                json.dumps(didi["aliases"], ensure_ascii=False),
+            )
+        )
+
+    def test_importance_is_independent_from_source_tier(self):
+        item = {
+            "title": "Company announces AI model launch",
+            "summary": "A new model is available.",
+            "credibility": 90,
+            "source_type": "official_rss",
+            "source_category": "official",
+        }
+        a_score = app.score_event({**item, "source_tier": "A"})
+        c_score = app.score_event({**item, "source_tier": "C"})
+        self.assertEqual(a_score[0], c_score[0])
+        self.assertEqual(a_score[2], "高")
+        self.assertEqual(c_score[2], "低")
+
+    def test_company_roster_removes_requested_companies_and_adds_ai_leaders(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        companies = {item["id"]: item for item in config["companies"]}
+        removed = {
+            "netease", "antgroup", "lenovo", "kingsoft", "bilibili", "iqiyi", "360",
+            "weibo", "oracle", "netflix", "uber", "salesforce", "adobe",
+            "mistral", "perplexity", "cohere", "huggingface", "sensetime",
+        }
+        added = {
+            "openai", "anthropic", "xai", "deepseek", "moonshot", "zhipu", "minimax",
+            "baichuan", "one_ai", "stepfun",
+        }
+        self.assertTrue(removed.isdisjoint(companies))
+        self.assertTrue(added.issubset(companies))
+        for company_id in added:
+            active_sources = [source for source in companies[company_id]["sources"] if source.get("enabled", True)]
+            self.assertTrue(active_sources, company_id)
+            self.assertTrue(any(source.get("tier") in {"A", "B"} for source in active_sources), company_id)
+
+    def test_company_classification_uses_region_only(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        self.assertEqual(config["company_segments"], [])
+        self.assertTrue(all("segment" not in company for company in config["companies"]))
+        counts = {
+            region: sum(company["region"] == region for company in config["companies"])
+            for region in ("china", "global")
+        }
+        self.assertEqual(counts, {"china": 22, "global": 11})
+
+    def test_frontend_has_two_modes_region_columns_and_bottom_pagination(self):
+        source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(set(app.EVENT_STREAM_MODES), {"selected", "all"})
+        self.assertIn('["china", "中国企业"]', source)
+        self.assertIn('["global", "国外企业"]', source)
+        self.assertNotIn('data-mode="signals"', html)
+        self.assertNotIn('id="topPagination"', html)
+        self.assertNotIn('id="eventStats"', html)
+        self.assertNotIn("TIMELINE", html)
+        self.assertNotIn("情报时间线", html)
+        self.assertNotIn("eventStats", source)
+        self.assertNotIn("nav-overview", source)
+        self.assertIn("${favoriteButtonMarkup(item, true)}", source)
+
+    def test_sidebar_workspace_and_aihot_source_are_configured(self):
+        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        for tab in ("companies", "favorites", "feedback", "method", "version"):
+            self.assertIn(f'data-side-tab="{tab}"', html)
+            self.assertIn(f'data-side-panel="{tab}"', html)
+        self.assertIn('<meta name="app-version" content="1.7.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.7.0"', html)
+        self.assertIn("20260717-11", html)
+        self.assertNotIn("generatedAt", html)
+        self.assertIn("搜索公司、事件或关键词", html)
+        aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
+        self.assertEqual(len(aihot), 1)
+        self.assertEqual(aihot[0]["type"], "public_media_rss")
+        self.assertEqual(aihot[0]["tier"], "C")
+        backend = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn('public_source_company_match(conn, item["title"])', backend)
+
+    def test_wechat_signals_are_folded_into_all_and_selected(self):
+        all_sql, all_params, all_mode = app.event_mode_filter("all", 50)
+        selected_sql, selected_params, selected_mode = app.event_mode_filter("signals", 50)
+        self.assertEqual(all_mode, "all")
+        self.assertEqual(selected_mode, "selected")
+        self.assertNotIn("NOT IN", all_sql)
+        self.assertEqual(all_params[0], app.WECHAT_SIGNAL_TYPES[0])
+        self.assertEqual(selected_params[0], app.WECHAT_SIGNAL_TYPES[0])
+
+
+class SecurityTests(unittest.TestCase):
+    def test_outbound_url_validation_blocks_private_networks(self):
+        self.assertTrue(app.public_http_url("https://example.com/news", public_resolver))
+        self.assertFalse(app.public_http_url("http://127.0.0.1/admin", private_resolver))
+        self.assertFalse(app.public_http_url("file:///etc/passwd", public_resolver))
+        self.assertFalse(app.public_http_url("https://user:pass@example.com", public_resolver))
+
+    def test_security_headers_and_refresh_contract_exist(self):
+        self.assertIn("frame-ancestors 'none'", app.SECURITY_HEADERS["Content-Security-Policy"])
+        self.assertEqual(app.SECURITY_HEADERS["Strict-Transport-Security"], "max-age=63072000")
+        self.assertEqual(app.SECURITY_HEADERS["Cross-Origin-Opener-Policy"], "same-origin")
+        main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertNotIn('@api.get("/api/refresh")', main_source)
+        self.assertIn('@api.post("/api/refresh")', main_source)
+        self.assertIsNone(web_app.api.docs_url)
+        self.assertIsNone(web_app.api.redoc_url)
+        self.assertIsNone(web_app.api.openapi_url)
+
+    def test_refresh_token_is_required_and_compared_safely(self):
+        with patch.dict("os.environ", {"MERIDIAN_REFRESH_TOKEN": ""}):
+            self.assertFalse(app.refresh_token_valid("anything"))
+        with patch.dict("os.environ", {"MERIDIAN_REFRESH_TOKEN": "correct-token"}):
+            self.assertTrue(app.refresh_token_valid("correct-token"))
+            self.assertFalse(app.refresh_token_valid("wrong-token"))
+
+    def test_frontend_escapes_untrusted_event_content(self):
+        source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("const title = escapeHtml(contentTitle(item))", source)
+        self.assertIn("escapeHtml(contentSummary(item)", source)
+        self.assertNotIn('href="${item.url}"', source)
+
+    def test_feedback_validation_and_recipient_privacy(self):
+        email, message, is_bot = web_app.validate_feedback_payload({
+            "email": "reader@example.com",
+            "message": "The source filter is difficult to understand.",
+            "company": "",
+        })
+        self.assertEqual(email, "reader@example.com")
+        self.assertFalse(is_bot)
+        self.assertTrue(message)
+        with self.assertRaises(ValueError):
+            web_app.validate_feedback_payload({"email": "invalid", "message": "long enough", "company": ""})
+        with self.assertRaises(ValueError):
+            web_app.validate_feedback_payload({"email": "a\x00@example.com", "message": "long enough", "company": ""})
+        with self.assertRaises(ValueError):
+            web_app.validate_feedback_payload({"email": "a@example.com", "message": "unsafe\x00message", "company": ""})
+        server_source = (ROOT / "main.py").read_text(encoding="utf-8")
+        frontend_source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("FEEDBACK_TO_EMAIL", server_source)
+        self.assertNotIn("jeffy7@163.com", server_source)
+        self.assertNotIn("jeffy7@163.com", frontend_source)
+
+    def test_gmail_app_password_ignores_displayed_spaces(self):
+        with patch.dict(
+            "os.environ",
+            {
+                "FEEDBACK_SMTP_HOST": "smtp.gmail.com",
+                "FEEDBACK_SMTP_PASSWORD": "abcd efgh ijkl mnop",
+            },
+            clear=False,
+        ):
+            self.assertEqual(web_app.feedback_smtp_password(), "abcdefghijklmnop")
+
+    def test_html_shell_is_not_cached_between_releases(self):
+        server_source = (ROOT / "main.py").read_text(encoding="utf-8")
+        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('response.headers["Cache-Control"] = "no-store"', server_source)
+        self.assertIn("20260717-11", html)
+
+    def test_feedback_requires_a_valid_same_origin_request(self):
+        request = SimpleNamespace(
+            headers={"origin": "https://meridian.jeffy.cc", "host": "meridian.jeffy.cc"},
+            client=SimpleNamespace(host="203.0.113.10"),
+        )
+        with patch.dict("os.environ", {"VERCEL": "1"}, clear=False):
+            self.assertTrue(web_app.same_origin_request(request))
+            request.headers["origin"] = "http://meridian.jeffy.cc"
+            self.assertFalse(web_app.same_origin_request(request))
+            request.headers.pop("origin")
+            self.assertFalse(web_app.same_origin_request(request))
+
+    def test_feedback_body_limit_applies_without_content_length(self):
+        sent = False
+
+        async def receive():
+            nonlocal sent
+            if sent:
+                return {"type": "http.request", "body": b"", "more_body": False}
+            sent = True
+            return {"type": "http.request", "body": b"x" * (web_app.MAX_FEEDBACK_BODY_BYTES + 1), "more_body": False}
+
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/feedback",
+            "headers": [(b"content-type", b"application/json")],
+        }, receive)
+        with self.assertRaises(HTTPException) as raised:
+            asyncio.run(web_app.read_json_body_limited(request))
+        self.assertEqual(raised.exception.status_code, 413)
+
+    def test_rate_limits_refresh_and_duplicate_buckets(self):
+        web_app._request_attempts.clear()
+        self.assertTrue(web_app.rate_limit_allowed("test", 1, 60))
+        self.assertFalse(web_app.rate_limit_allowed("test", 1, 60))
+        with patch.dict("os.environ", {"MERIDIAN_ENABLE_HTTP_REFRESH": ""}, clear=False):
+            self.assertFalse(web_app.http_refresh_enabled())
+
+    def test_unknown_or_oversized_queries_are_rejected(self):
+        request = Request({
+            "type": "http",
+            "method": "GET",
+            "path": "/api/overview",
+            "query_string": b"unexpected=1",
+            "headers": [],
+        })
+        with self.assertRaises(HTTPException) as raised:
+            web_app.reject_unknown_query(request, set())
+        self.assertEqual(raised.exception.status_code, 400)
+
+    def test_static_paths_cannot_escape_the_public_directory(self):
+        valid = app.safe_static_path("/app.js")
+        invalid = app.safe_static_path("/%2e%2e/main.py")
+        self.assertEqual(valid, (app.STATIC_DIR / "app.js").resolve())
+        self.assertEqual(invalid.name, "__invalid_path__")
+
+    def test_public_fetch_revalidates_redirect_targets(self):
+        response = SimpleNamespace(
+            status_code=302,
+            is_redirect=True,
+            is_permanent_redirect=False,
+            headers={"Location": "http://127.0.0.1/admin"},
+            close=lambda: None,
+        )
+        with patch.object(app, "public_http_url", side_effect=[True, False]), patch.object(
+            app.requests, "get", return_value=response
+        ):
+            with self.assertRaisesRegex(ValueError, "unsafe_outbound_url"):
+                app.fetch_public_resource("https://example.com/feed.xml")
+
+    def test_search_wildcards_are_treated_as_text(self):
+        result = app.api_events({"q": ["%"], "page": ["1"], "page_size": ["5"]})
+        baseline = app.api_events({"page": ["1"], "page_size": ["5"]})
+        self.assertLessEqual(result["pagination"]["total"], baseline["pagination"]["total"])
+        self.assertEqual(app.escape_like_term("%_\\"), "\\%\\_\\\\")
+
+    def test_public_status_never_returns_internal_probe_errors(self):
+        app.WECHAT_WERSS_CAPABILITY_CACHE.update({"checked_at": 0.0, "data": None})
+        with patch.dict(
+            "os.environ",
+            {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001", "WECHAT_WERSS_USERNAME": "", "WECHAT_WERSS_PASSWORD": ""},
+            clear=False,
+        ), patch.object(app.requests, "get", side_effect=RuntimeError("secret-internal-detail")):
+            status = app.werss_capability_status(force=True)
+        self.assertEqual(status["code"], "probe_error")
+        self.assertNotIn("secret-internal-detail", status["message"])
+
+    def test_deployment_excludes_local_credentials_and_runtime_files(self):
+        ignored = (ROOT / ".vercelignore").read_text(encoding="utf-8")
+        for pattern in (".env", "data/", "logs/", "outputs/", "tests/", "scripts/"):
+            self.assertIn(pattern, ignored)
+
+
+class RobustnessTests(unittest.TestCase):
+    def test_html_source_parser_falls_back_after_empty_feed_parse(self):
+        page = '<html><body><a href="/news/model-launch">Company launches a new AI model</a></body></html>'
+        items = app.parse_source_items(page, "https://example.com/news")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"], "https://example.com/news/model-launch")
+
+    def test_html_source_parser_reads_english_dates_and_skips_author_pages(self):
+        page = (
+            '<a href="/blog/model-launch">New model launch July 15, 2026</a>'
+            '<a href="/blog/authors/example">Example Author</a>'
+        )
+        items = app.parse_source_items(page, "https://example.com/blog")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["published_at"], "2026-07-15T00:00:00Z")
+        self.assertEqual(
+            app.date_from_url_or_text("https://example.com/blog/update", "Update Jul 9, 2026"),
+            "2026-07-09T00:00:00Z",
+        )
+
+    def test_unconfigured_company_cleanup_removes_sources_and_checks(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES ('stale', 'Stale', '[]', '[]')"
+                    )
+                    source_id = connection.execute(
+                        "INSERT INTO sources(company_id, name, url, type, credibility) "
+                        "VALUES ('stale', 'Stale source', 'https://example.com/news', 'official_html', 90)"
+                    ).lastrowid
+                    connection.execute(
+                        "INSERT INTO source_checks(source_id, last_status, updated_at) VALUES (?, 'ok', ?)",
+                        (source_id, app.iso_now()),
+                    )
+                    app.remove_unconfigured_companies(connection, set())
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM companies").fetchone()[0], 0)
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 0)
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM source_checks").fetchone()[0], 0)
+
+    def test_llm_circuit_breaker_skips_repeated_requests(self):
+        with patch.object(app, "LLM_CIRCUIT_OPEN", True):
+            result = app.llm_localize_event({}, "general", "")
+            self.assertIsNone(result)
+            self.assertEqual(app.LLM_LAST_ERROR, "llm_circuit_open")
+
+    def test_deepseek_flash_generates_structured_compressed_summary(self):
+        response = SimpleNamespace(
+            status_code=200,
+            raise_for_status=lambda: None,
+            json=lambda: {"choices": [{"message": {"content": json.dumps({
+                "request_id": "fixed-request-id",
+                "title_zh": "DeepSeek 发布新模型",
+                "summary_zh": "DeepSeek 发布新一代模型并开放 API，重点提升推理效率与调用速度，为开发者降低高频智能应用的响应延迟和使用成本。",
+                "importance_score": 78,
+                "evidence_score": 86,
+                "importance_reason_zh": "模型能力和接口效率变化会直接影响开发者采用与调用成本。",
+                "evidence_reason_zh": "信息来自官方发布，包含明确产品动作与可核验的接口信息。",
+            }, ensure_ascii=False)}}]},
+        )
+        with patch.dict("os.environ", {
+            "BIGTECH_LLM_API_KEY": "test-key",
+            "BIGTECH_LLM_API_STYLE": "openai",
+            "BIGTECH_LLM_BASE_URL": "https://api.deepseek.com",
+            "BIGTECH_LLM_MODEL": "deepseek-v4-flash",
+        }, clear=False), patch.object(app.secrets, "token_hex", return_value="fixed-request-id"), patch.object(app.requests, "post", return_value=response) as post:
+            result = app.llm_localize_event({"company_name": "DeepSeek", "title": "New model"}, "ai", "full article")
+        self.assertIn("发布", result["summary"])
+        self.assertEqual(result["importance_score"], 78)
+        self.assertEqual(result["evidence_score"], 86)
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["model"], "deepseek-v4-flash")
+        self.assertEqual(payload["user_id"], "meridian-intelligence")
+        self.assertEqual(payload["thinking"], {"type": "disabled"})
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+
+    def test_ai_assessment_rejects_invalid_scores(self):
+        content = json.dumps({
+            "title_zh": "公司发布新模型",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "importance_score": 101,
+            "evidence_score": 80,
+            "importance_reason_zh": "影响开发者采用。",
+            "evidence_reason_zh": "来自官方公告。",
+        }, ensure_ascii=False)
+        self.assertIsNone(app.parse_ai_assessment_json(content))
+
+    def test_ai_assessment_rejects_cross_request_response(self):
+        content = json.dumps({
+            "request_id": "another-request",
+            "title_zh": "公司发布新模型",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "importance_score": 70,
+            "evidence_score": 80,
+            "importance_reason_zh": "该产品变化可能影响开发者采用。",
+            "evidence_reason_zh": "来自官方公告且包含可核验事实。",
+        }, ensure_ascii=False)
+        self.assertIsNone(app.parse_ai_assessment_json(content, expected_request_id="expected-request"))
+
+    def test_ai_assessment_grounding_rejects_invented_numbers(self):
+        item = {"company_name": "Example", "title": "Example launches a model", "summary": "The company opens an API."}
+        assessed = {"title": "Example 发布模型", "summary": "Example 发布模型并宣称性能提升 40%。"}
+        self.assertFalse(app.ai_assessment_is_grounded(item, "", assessed))
+
+    def test_public_event_stream_requires_current_ai_compression(self):
+        sql, _, _ = app.event_mode_filter("all", 50)
+        self.assertIn("llm_required, 0) = 0", sql)
+        self.assertIn("content_origin = 'llm'", sql)
+        self.assertIn("llm_model = 'deepseek-v4-flash'", sql)
+        self.assertTrue(app.needs_llm_enrichment({"content_origin": "rule", "llm_model": ""}))
+        self.assertFalse(app.needs_llm_enrichment({"content_origin": "llm", "llm_model": "deepseek-v4-flash"}))
+
+    def test_generated_summary_is_shortened_only_at_sentence_boundaries(self):
+        long_summary = "第一句说明企业发布了新模型并开放接口，保留了关键事实和对象。第二句说明接口面向开发者并降低调用延迟，补充了直接影响。第三句继续添加不必要的背景信息，导致整体摘要超过产品允许的长度，因此不应进入最终结果。"
+        compressed = app.normalize_generated_summary(long_summary, max_chars=70)
+        self.assertEqual(compressed, "第一句说明企业发布了新模型并开放接口，保留了关键事实和对象。第二句说明接口面向开发者并降低调用延迟，补充了直接影响。")
+        self.assertTrue(compressed.endswith("。"))
+
+    def test_every_new_event_requires_ai_compression_even_at_low_score(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES ('example', 'Example', '[]', '[]')"
+                    )
+                    item = {
+                        "company_id": "example",
+                        "company_name": "Example",
+                        "title": "Routine product note",
+                        "summary": "A minor update that would previously have used a rule summary.",
+                        "url": "https://example.com/product-note",
+                        "source_name": "Example Newsroom",
+                        "source_type": "official_rss",
+                        "source_tier": "A",
+                        "source_category": "official",
+                        "credibility": 90,
+                        "published_at": "2026-07-16T00:00:00Z",
+                        "_score": 20,
+                        "_event_type": "general",
+                        "_confidence": "高",
+                        "_push_level": "观察池",
+                        "_why_it_matters": "低分回归样本",
+                    }
+                    localized = {
+                        "title": "示例公司发布产品更新",
+                        "summary": "示例公司发布一项常规产品更新，调整现有功能的使用方式并向用户开放。该事件信息量有限，但仍经过模型压缩后才进入数据层。",
+                        "content_origin": "llm",
+                        "llm_model": "deepseek-v4-flash",
+                        "importance_score": 42,
+                        "evidence_score": 88,
+                        "importance_reason": "仅调整现有功能，影响范围和资源承诺有限。",
+                        "evidence_reason": "来自公司官方公告，动作和发布时间均可核验。",
+                    }
+                    with patch.object(app, "localize_event_content", return_value=localized) as localize:
+                        self.assertEqual(app.persist_event(connection, item), "inserted")
+                    localize.assert_called_once()
+                    row = connection.execute(
+                        "SELECT score, evidence_score, importance_reason, evidence_reason, assessment_model, assessment_version, content_origin, llm_model, llm_required FROM events"
+                    ).fetchone()
+                    self.assertEqual(row["score"], 42)
+                    self.assertEqual(row["evidence_score"], 88)
+                    self.assertEqual(row["assessment_model"], "deepseek-v4-flash")
+                    self.assertEqual(row["assessment_version"], app.AI_ASSESSMENT_VERSION)
+                    self.assertEqual(row["content_origin"], "llm")
+                    self.assertEqual(row["llm_model"], "deepseek-v4-flash")
+                    self.assertEqual(row["llm_required"], 1)
+
+    def test_data_freshness_marks_missed_refreshes_stale(self):
+        now = datetime(2026, 7, 13, 8, 0, tzinfo=timezone.utc)
+        fresh = app.data_freshness("2026-07-13T06:30:00Z", now)
+        stale = app.data_freshness("2026-07-13T05:00:00Z", now)
+        self.assertEqual(app.DATA_STALE_AFTER_HOURS, 2)
+        self.assertFalse(fresh["is_stale"])
+        self.assertTrue(stale["is_stale"])
+        self.assertEqual(stale["age_hours"], 3.0)
+
+    def test_query_integers_are_bounded_and_invalid_values_fall_back(self):
+        self.assertEqual(app.query_int({"page": ["not-a-number"]}, "page", 1, 1, 100), 1)
+        self.assertEqual(app.query_int({"page": ["9999"]}, "page", 1, 1, 100), 100)
+
+    def test_missing_dates_are_marked_unknown(self):
+        _, precision = app.parse_date_metadata(None)
+        self.assertEqual(precision, "unknown")
+
+    def test_evidence_confidence_requires_strong_or_corrobated_sources(self):
+        self.assertEqual(app.confidence_for_evidence(app.evidence_score_for("C", 70, 1)), "低")
+        self.assertEqual(app.confidence_for_evidence(app.evidence_score_for("C", 70, 4)), "中")
+        self.assertEqual(app.confidence_for_evidence(app.evidence_score_for("A", 90, 1)), "高")
+
+    def test_bundled_database_has_no_foreign_key_violations(self):
+        with app.connect() as connection:
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

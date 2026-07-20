@@ -1,0 +1,25 @@
+.vercel/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Local credentials and runtime state
+.env
+.env.*
+!.env.example
+data/*.env.ps1
+!data/*.env.example.ps1
+data/we-mp-rss/
+logs/
+outputs/
+*.db
+*.log
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Browser and editor state
+.vscode/
+.idea/
