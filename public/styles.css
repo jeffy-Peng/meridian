@@ -629,6 +629,15 @@ input:focus {
   gap: 14px;
 }
 
+.loading-state {
+  padding: 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .day-group {
   position: relative;
   min-width: 0;

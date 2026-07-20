@@ -18,14 +18,20 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 
 ROOT = Path(__file__).resolve().parent
-RUNTIME_DB = Path(os.getenv("BIGTECH_RADAR_DB_PATH", str(Path(tempfile.gettempdir()) / "bigtech_radar.db")))
+_configured_runtime_db = os.getenv("BIGTECH_RADAR_DB_PATH", "").strip()
+USE_BUNDLED_DB = os.getenv("VERCEL") == "1" and not _configured_runtime_db
+RUNTIME_DB = Path(
+    _configured_runtime_db
+    or (ROOT / "radar.db" if USE_BUNDLED_DB else Path(tempfile.gettempdir()) / "bigtech_radar.db")
+)
 os.environ["BIGTECH_RADAR_DB_PATH"] = str(RUNTIME_DB)
+if USE_BUNDLED_DB:
+    os.environ["MERIDIAN_DB_READ_ONLY"] = "1"
 
 import app as radar  # noqa: E402
 
@@ -198,6 +204,13 @@ def ensure_runtime_db() -> None:
     with _runtime_lock:
         if _runtime_initialized:
             return
+        if USE_BUNDLED_DB:
+            if not radar.DB_PATH.is_file():
+                raise RuntimeError("bundled database snapshot is missing")
+            with radar.connect() as conn:
+                conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+            _runtime_initialized = True
+            return
         bundled_db = ROOT / "radar.db"
         if bundled_db.exists() and radar.DB_PATH.resolve() != bundled_db.resolve():
             radar.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -245,6 +258,11 @@ async def prepare_runtime(request: Request, call_next):
                 f"client={request_client_key(request)[:12]}\n"
             )
     return response
+
+
+@api.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/index.html", status_code=307)
 
 
 @api.get("/api/overview")
@@ -384,7 +402,5 @@ async def feedback(request: Request):
         raise HTTPException(status_code=502, detail="feedback_delivery_failed") from None
     return JSONResponse({"ok": True})
 
-
-api.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")
 
 app = api

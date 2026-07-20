@@ -6,13 +6,16 @@ $Python = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
 
 Push-Location $ProjectRoot
 try {
+  & $Python scripts/build-bootstrap.py
+  if ($LASTEXITCODE -ne 0) { throw "Bootstrap generation failed." }
+
   & $Python -m unittest discover -s tests -p "test_*.py"
   if ($LASTEXITCODE -ne 0) { throw "Security regression tests failed." }
 
   & $Python -m py_compile app.py main.py
   if ($LASTEXITCODE -ne 0) { throw "Python compilation failed." }
 
-  node --check static/app.js
+  node --check public/app.js
   if ($LASTEXITCODE -ne 0) { throw "Frontend syntax check failed." }
 
   & $Python -m pip_audit -r requirements.txt --progress-spinner off

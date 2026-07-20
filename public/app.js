@@ -791,8 +791,7 @@ function renderPagination(meta) {
   bindPagination(pagination);
 }
 
-async function loadOverview() {
-  const data = await fetchJson("/api/overview");
+function applyOverview(data) {
   state.overview = data;
   renderCompanies(data.companies);
   renderSelects(data.filters);
@@ -801,6 +800,10 @@ async function loadOverview() {
   renderSourcePolicy(data.filters.source_policy);
   renderRefreshStatus(data.refresh);
   renderModeTabs();
+}
+
+async function loadOverview() {
+  applyOverview(await fetchJson("/api/overview"));
 }
 
 async function loadSources() {
@@ -820,8 +823,18 @@ async function loadSources() {
 
 async function loadHotTopics() {
   const params = queryParams({ sort: "hot", day: "today", page: 1, page_size: 5 });
-  const data = await fetchJson(`/api/events?${params.toString()}`);
+  applyHotTopics(await fetchJson(`/api/events?${params.toString()}`));
+}
+
+function applyHotTopics(data) {
   renderHotTopics(data.items);
+}
+
+function applyEvents(data) {
+  renderEvents(data.items);
+  renderPagination(data.pagination);
+  eventList.setAttribute("aria-busy", "false");
+  eventList.classList.remove("is-loading");
 }
 
 async function loadEvents() {
@@ -829,9 +842,7 @@ async function loadEvents() {
   eventList.classList.add("is-loading");
   const params = queryParams({ sort: "time", page: state.page, page_size: state.pageSize });
   try {
-    const data = await fetchJson(`/api/events?${params.toString()}`);
-    renderEvents(data.items);
-    renderPagination(data.pagination);
+    applyEvents(await fetchJson(`/api/events?${params.toString()}`));
   } finally {
     eventList.setAttribute("aria-busy", "false");
     eventList.classList.remove("is-loading");
@@ -973,8 +984,16 @@ if (sidebarToggle) {
 }
 
 async function boot() {
-  await loadOverview();
-  await Promise.all([loadHotTopics(), loadEvents()]);
+  try {
+    const data = await fetchJson("/bootstrap.json");
+    if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
+    applyOverview(data.overview);
+    applyHotTopics(data.hot_topics);
+    applyEvents(data.events);
+    return;
+  } catch {
+    await Promise.all([loadOverview(), loadHotTopics(), loadEvents()]);
+  }
 }
 
 initPreferences();

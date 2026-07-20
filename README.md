@@ -15,7 +15,8 @@ Meridian 是一个面向中外科技公司的战略情报时间线。它把官�
 
 - `app.py`：SQLite 数据模型、抓取、归因、分类、评分、本地 HTTP 服务和 API。
 - `main.py`：FastAPI/Vercel 入口；运行时数据库每个进程只初始化一次。
-- `static/`：无框架前端，首屏只加载概览、热点和事件；信源目录按需加载。
+- `public/`：由 Vercel CDN 直接提供的无框架前端；首屏只加载概览、热点和事件，信源目录按需加载。
+- `scripts/build-bootstrap.py`：部署前从只读数据库快照生成 CDN 首屏数据，动态 API 作为交互与故障兜底。
 - `config/sources.json`：公司、实体别名、主题、来源和来源分级。
 - `scripts/run-pipeline.ps1`：本地刷新、LLM 整理和快照部署流水线。
 
@@ -84,7 +85,7 @@ vercel login
 
 每次产品更新必须同时完成以下三项，避免页面能力与版本记录失配：
 
-1. 更新 `static/index.html` 中的 `app-version`、当前版本卡片和版本记录。
+1. 更新 `public/index.html` 中的 `app-version`、当前版本卡片和版本记录。
 2. 提升 CSS/JS 静态资源查询版本，确保浏览器获得本次发布内容。
 3. 运行完整测试、发布生产环境，并验证 `https://meridian.jeffy.cc` 页面和 API。
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import socket
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -97,8 +98,8 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(counts, {"china": 22, "global": 11})
 
     def test_frontend_has_two_modes_region_columns_and_bottom_pagination(self):
-        source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
-        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         self.assertEqual(set(app.EVENT_STREAM_MODES), {"selected", "all"})
         self.assertIn('["china", "中国企业"]', source)
         self.assertIn('["global", "国外企业"]', source)
@@ -112,14 +113,14 @@ class ClassificationTests(unittest.TestCase):
         self.assertIn("${favoriteButtonMarkup(item, true)}", source)
 
     def test_sidebar_workspace_and_aihot_source_are_configured(self):
-        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.7.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.7.0"', html)
-        self.assertIn("20260717-11", html)
+        self.assertIn('<meta name="app-version" content="1.8.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.8.0"', html)
+        self.assertIn("20260720-2", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -165,7 +166,7 @@ class SecurityTests(unittest.TestCase):
             self.assertFalse(app.refresh_token_valid("wrong-token"))
 
     def test_frontend_escapes_untrusted_event_content(self):
-        source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         self.assertIn("const title = escapeHtml(contentTitle(item))", source)
         self.assertIn("escapeHtml(contentSummary(item)", source)
         self.assertNotIn('href="${item.url}"', source)
@@ -186,7 +187,7 @@ class SecurityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             web_app.validate_feedback_payload({"email": "a@example.com", "message": "unsafe\x00message", "company": ""})
         server_source = (ROOT / "main.py").read_text(encoding="utf-8")
-        frontend_source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        frontend_source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         self.assertIn("FEEDBACK_TO_EMAIL", server_source)
         self.assertNotIn("jeffy7@163.com", server_source)
         self.assertNotIn("jeffy7@163.com", frontend_source)
@@ -204,9 +205,49 @@ class SecurityTests(unittest.TestCase):
 
     def test_html_shell_is_not_cached_between_releases(self):
         server_source = (ROOT / "main.py").read_text(encoding="utf-8")
-        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('response.headers["Cache-Control"] = "no-store"', server_source)
-        self.assertIn("20260717-11", html)
+        html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+        root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
+        self.assertNotIn("StaticFiles", server_source)
+        self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
+        self.assertIn("20260720-2", html)
+
+    def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
+        source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+        bootstrap = json.loads((ROOT / "public" / "bootstrap.json").read_text(encoding="utf-8"))
+        deploy_source = (ROOT / "scripts" / "deploy-vercel.ps1").read_text(encoding="utf-8")
+        self.assertEqual(config["regions"], ["hkg1"])
+        self.assertIn(
+            {"source": "/", "destination": "/index.html", "permanent": False},
+            config["redirects"],
+        )
+        self.assertIn('fetchJson("/bootstrap.json")', source)
+        self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
+        self.assertIn("build-bootstrap.py", deploy_source)
+        self.assertIn("overview", bootstrap)
+        self.assertLessEqual(len(bootstrap["hot_topics"]["items"]), 5)
+        self.assertLessEqual(len(bootstrap["events"]["items"]), 20)
+        self.assertIn("正在加载今日关键动态", html)
+        self.assertIn("正在加载最新事件", html)
+        fallback = web_app.root()
+        self.assertEqual(fallback.status_code, 307)
+        self.assertEqual(fallback.headers["location"], "/index.html")
+
+    def test_read_only_database_mode_blocks_writes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with patch.dict("os.environ", {"MERIDIAN_DB_READ_ONLY": "1"}, clear=False):
+                    with app.connect() as connection:
+                        self.assertEqual(connection.execute("SELECT COUNT(*) FROM events").fetchone()[0], 0)
+                        with self.assertRaises(sqlite3.OperationalError):
+                            connection.execute(
+                                "INSERT INTO companies(id, name, aliases_json, themes_json) "
+                                "VALUES ('blocked', 'Blocked', '[]', '[]')"
+                            )
 
     def test_feedback_requires_a_valid_same_origin_request(self):
         request = SimpleNamespace(

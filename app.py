@@ -28,7 +28,7 @@ from defusedxml import ElementTree
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.getenv("BIGTECH_RADAR_DB_PATH", str(ROOT / "radar.db")))
 CONFIG_PATH = ROOT / "config" / "sources.json"
-STATIC_DIR = ROOT / "static"
+STATIC_DIR = ROOT / "public"
 DATA_DIR = ROOT / "data"
 WECHAT_ARTICLE_DIR = DATA_DIR / "wechat_articles"
 REFRESH_LOCK = threading.Lock()
@@ -570,7 +570,11 @@ class ClosingConnection(sqlite3.Connection):
 
 
 def connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, factory=ClosingConnection)
+    if os.getenv("MERIDIAN_DB_READ_ONLY") == "1":
+        database = f"{DB_PATH.resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(database, uri=True, factory=ClosingConnection)
+    else:
+        conn = sqlite3.connect(DB_PATH, factory=ClosingConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.create_function("event_quality_ok", 9, event_quality_ok_sql)
