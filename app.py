@@ -255,8 +255,8 @@ DISPLAY_EVENT_LABELS = {
 
 
 EVENT_STREAM_MODES = {
-    "selected": "精选",
-    "all": "全量",
+    "all": "全部事件",
+    "selected": "只看精选",
 }
 
 WECHAT_SIGNAL_TYPES = ("wechat_account_feed",)
@@ -4170,7 +4170,7 @@ def api_overview() -> dict[str, Any]:
         "all_events": all_total,
         "alert_events": alerts,
         "daily_events": daily,
-        "default_mode": "selected",
+        "default_mode": "all",
         "modes": [{"id": key, "label": value} for key, value in EVENT_STREAM_MODES.items()],
         "companies": company_items,
         "source_summary": rows_to_dicts(source_summary),
@@ -4284,6 +4284,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
         where.append("date(datetime(e.published_at, '+8 hours')) = date('now', '+8 hours')")
 
     where_sql = " AND ".join(where)
+    selected_sql, selected_params, _ = event_mode_filter("selected", 50)
     count_sql = f"""
         WITH grouped_events AS (
             SELECT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key
@@ -4303,6 +4304,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
         ),
         base_events AS (
             SELECT e.*, c.region, c.sector, c.segment,
+                   CASE WHEN {selected_sql} THEN 1 ELSE 0 END AS is_selected,
                    date(datetime(e.published_at, '+8 hours')) AS event_day,
                    COALESCE(sc.source_count, 1) AS source_count,
                    COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key,
@@ -4340,7 +4342,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
     """
     with connect() as conn:
         total = conn.execute(count_sql, params).fetchone()["n"]
-        rows = conn.execute(sql, [*params, page_size, offset]).fetchall()
+        rows = conn.execute(sql, [*selected_params, *params, page_size, offset]).fetchall()
     items = decorate_event_items(attach_event_evidence(rows_to_dicts(rows)))
     return {
         "items": items,

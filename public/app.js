@@ -1,6 +1,6 @@
 const state = {
   overview: null,
-  mode: "selected",
+  mode: "all",
   activeCompany: "",
   contentLanguage: "zh",
   sideTab: "companies",
@@ -371,8 +371,7 @@ function renderModeTabs() {
 
 function syncFilterState() {
   if (!clearFiltersBtn) return;
-  clearFiltersBtn.disabled = state.mode === "selected"
-    && !state.activeCompany
+  clearFiltersBtn.disabled = !state.activeCompany
     && !state.eventGroup
     && !state.sourceTier
     && !state.keyword;
@@ -661,7 +660,7 @@ function renderEvents(items) {
         <summary class="day-header" data-day="${escapeHtml(group.key)}">
           <span class="day-marker"></span>
           <strong>${fmtDayKey(group.key, firstItem.published_at)}</strong>
-          <span class="day-count">${group.items.length} 条整理事件</span>
+          <span class="day-count">${group.items.length} 条事件</span>
           <span class="day-toggle"></span>
         </summary>
         <div class="day-events">
@@ -693,8 +692,63 @@ function renderEventCard(item) {
   const confidence = escapeHtml(item.confidence || "低");
   const confidenceClass = item.confidence === "高" ? "high" : item.confidence === "中" ? "medium" : "low";
   const evidenceCount = Number(item.evidence_sources?.length || item.cluster_count || 1);
+  const isSelected = Number(item.is_selected ?? (state.mode === "selected" ? 1 : 0)) === 1;
+  const streamLabel = isSelected ? "精选" : "全量";
+  const streamClass = isSelected ? "selected" : "all";
+  const signals = `
+    <div class="event-signals">
+      <div class="signal-score importance-score">
+        <span>重要性</span><strong>${importance}</strong>
+        <progress value="${importance}" max="100" aria-label="重要性 ${importance} 分"></progress>
+      </div>
+      <div class="signal-score evidence-score">
+        <span>证据强度</span><strong>${evidenceScore}</strong>
+        <progress value="${evidenceScore}" max="100" aria-label="证据强度 ${evidenceScore} 分"></progress>
+      </div>
+      <span class="confidence ${confidenceClass}">${confidence}置信</span>
+      <span class="origin-label">${escapeHtml(originLabel)}</span>
+    </div>
+  `;
+  const evidenceBody = `
+    <div class="evidence-body">
+      <p>${escapeHtml(item.evidence_explanation || "暂无证据说明。")}</p>
+      <p>${escapeHtml(item.why_it_matters || "")}</p>
+      <ul>${evidence}</ul>
+    </div>
+  `;
+  if (!isSelected) {
+    return `
+      <article class="event event-compact event-all">
+        <div class="event-compact-grid">
+          <time class="event-time compact-time" datetime="${escapeHtml(item.published_at)}">
+            <strong>${fmtTime(item.published_at, item.published_precision)}</strong>
+          </time>
+          <span class="stream-tier ${streamClass}">${streamLabel}</span>
+          <div class="compact-event-copy">
+            <div class="event-kicker">
+              <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
+              <span aria-hidden="true">/</span>
+              <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
+              ${merged}
+            </div>
+            <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+          </div>
+          <span class="compact-score" aria-label="重要性 ${importance} 分">${importance}</span>
+          ${favoriteButtonMarkup(item, true)}
+          <details class="compact-detail">
+            <summary><span>详情</span></summary>
+            <div class="compact-detail-body">
+              <p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
+              ${signals}
+              ${evidenceBody}
+            </div>
+          </details>
+        </div>
+      </article>
+    `;
+  }
   return `
-    <article class="event">
+    <article class="event event-selected">
       <div class="event-head">
         <time class="event-time" datetime="${escapeHtml(item.published_at)}">
           <span>${escapeHtml(timeLabel)}</span>
@@ -702,6 +756,7 @@ function renderEventCard(item) {
         </time>
         <div class="event-content">
           <div class="event-kicker">
+            <span class="stream-tier ${streamClass}">${streamLabel}</span>
             <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
             <span aria-hidden="true">/</span>
             <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
@@ -710,25 +765,10 @@ function renderEventCard(item) {
           ${favoriteButtonMarkup(item)}
           <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
           <p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
-          <div class="event-signals">
-            <div class="signal-score importance-score">
-              <span>重要性</span><strong>${importance}</strong>
-              <progress value="${importance}" max="100" aria-label="重要性 ${importance} 分"></progress>
-            </div>
-            <div class="signal-score evidence-score">
-              <span>证据强度</span><strong>${evidenceScore}</strong>
-              <progress value="${evidenceScore}" max="100" aria-label="证据强度 ${evidenceScore} 分"></progress>
-            </div>
-            <span class="confidence ${confidenceClass}">${confidence}置信</span>
-            <span class="origin-label">${escapeHtml(originLabel)}</span>
-          </div>
+          ${signals}
           <details class="evidence-panel">
             <summary><span>证据链与判断依据</span><small>${evidenceCount} 条可追溯证据</small></summary>
-            <div class="evidence-body">
-              <p>${escapeHtml(item.evidence_explanation || "暂无证据说明。")}</p>
-              <p>${escapeHtml(item.why_it_matters || "")}</p>
-              <ul>${evidence}</ul>
-            </div>
+            ${evidenceBody}
           </details>
         </div>
       </div>
@@ -822,7 +862,7 @@ async function loadSources() {
 }
 
 async function loadHotTopics() {
-  const params = queryParams({ sort: "hot", day: "today", page: 1, page_size: 5 });
+  const params = queryParams({ mode: "selected", sort: "hot", day: "today", page: 1, page_size: 5 });
   applyHotTopics(await fetchJson(`/api/events?${params.toString()}`));
 }
 
@@ -893,7 +933,6 @@ keywordFilter.oninput = debounce(() => {
 
 if (clearFiltersBtn) {
   clearFiltersBtn.onclick = () => {
-    state.mode = "selected";
     state.activeCompany = "";
     state.eventGroup = "";
     state.sourceTier = "";

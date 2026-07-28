@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.9.0">
+  <meta name="app-version" content="1.10.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260728-1">
+  <link rel="stylesheet" href="/styles.css?v=20260728-2">
 </head>
 <body>
   <aside class="sidebar">
@@ -112,13 +112,23 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.9.0</strong>
+            <strong>v1.10.0</strong>
           </div>
             <time datetime="2026-07-28">2026.07.28</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.9.0">
+          <li class="release-entry current" data-version="1.10.0">
+            <div class="release-meta"><strong>v1.10.0</strong><time datetime="2026-07-28">2026.07.28</time></div>
+            <h3>混合节奏事件流</h3>
+            <ul>
+              <li>默认合并展示全部事件，并保留“只看精选”快速切换。</li>
+              <li>精选事件展开摘要、评分与判断依据；全量事件收紧为高密度扫描行。</li>
+              <li>使用细色带和文字标签区分层级，不以大面积颜色干扰内容阅读。</li>
+              <li>全量行支持就地展开摘要与证据，兼顾浏览效率和可追溯性。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.9.0">
             <div class="release-meta"><strong>v1.9.0</strong><time datetime="2026-07-28">2026.07.28</time></div>
             <h3>跨企业防漏显机制</h3>
             <ul>
@@ -258,8 +268,8 @@
 
       <section class="control-row">
         <section class="mode-tabs" aria-label="事件流模式">
-          <button type="button" data-mode="selected" class="active">精选</button>
-          <button type="button" data-mode="all">全量</button>
+          <button type="button" data-mode="all" class="active" aria-pressed="true">全部事件</button>
+          <button type="button" data-mode="selected" aria-pressed="false">只看精选</button>
         </section>
 
         <section class="filters" aria-label="事件筛选">
@@ -290,6 +300,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260728-1"></script>
+  <script src="/app.js?v=20260728-2"></script>
 </body>
 </html>

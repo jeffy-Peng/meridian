@@ -26,7 +26,7 @@ def build_bootstrap() -> dict[str, object]:
             "page_size": ["5"],
         }),
         "events": app.api_events({
-            "mode": ["selected"],
+            "mode": ["all"],
             "sort": ["time"],
             "page": ["1"],
             "page_size": ["20"],

@@ -184,6 +184,12 @@ class ClassificationTests(unittest.TestCase):
         self.assertNotIn("eventStats", source)
         self.assertNotIn("nav-overview", source)
         self.assertIn("${favoriteButtonMarkup(item, true)}", source)
+        self.assertIn('mode: "all"', source)
+        self.assertIn('data-mode="all" class="active"', html)
+        self.assertIn(">全部事件</button>", html)
+        self.assertIn(">只看精选</button>", html)
+        self.assertIn("event-compact event-all", source)
+        self.assertIn("event event-selected", source)
 
     def test_sidebar_workspace_and_aihot_source_are_configured(self):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
@@ -191,9 +197,9 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.9.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.9.0"', html)
-        self.assertIn("20260728-1", html)
+        self.assertIn('<meta name="app-version" content="1.10.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.10.0"', html)
+        self.assertIn("20260728-2", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -268,6 +274,15 @@ class ClassificationTests(unittest.TestCase):
                         rows,
                     )
                     health = app.visibility_health(conn)
+                all_stream = app.api_events({
+                    "mode": ["all"],
+                    "page": ["1"],
+                    "page_size": ["5"],
+                })
+                selected_by_url = {
+                    item["url"]: item["is_selected"]
+                    for item in all_stream["items"]
+                }
                 self.assertEqual(health["all_events"], 2)
                 self.assertEqual(health["selected_events"], 1)
                 self.assertEqual(health["non_selected_events"], 1)
@@ -275,6 +290,8 @@ class ClassificationTests(unittest.TestCase):
                 self.assertEqual(health["monitored_companies"], 2)
                 self.assertEqual(health["companies_without_active_sources"], 0)
                 self.assertEqual(health["status"], "ok")
+                self.assertEqual(selected_by_url["https://example.com/meituan/catpaw"], 1)
+                self.assertEqual(selected_by_url["https://example.com/google/tutorials"], 0)
 
 
 class SecurityTests(unittest.TestCase):
@@ -347,7 +364,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260728-1", html)
+        self.assertIn("20260728-2", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -366,6 +383,9 @@ class SecurityTests(unittest.TestCase):
         self.assertIn("overview", bootstrap)
         self.assertLessEqual(len(bootstrap["hot_topics"]["items"]), 5)
         self.assertLessEqual(len(bootstrap["events"]["items"]), 20)
+        self.assertEqual(bootstrap["overview"]["default_mode"], "all")
+        self.assertEqual(bootstrap["events"]["mode"]["id"], "all")
+        self.assertTrue(all("is_selected" in item for item in bootstrap["events"]["items"]))
         self.assertIn("正在加载今日关键动态", html)
         self.assertIn("正在加载最新事件", html)
         fallback = web_app.root()
