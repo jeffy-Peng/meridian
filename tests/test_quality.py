@@ -68,6 +68,79 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(a_score[2], "高")
         self.assertEqual(c_score[2], "低")
 
+    def test_authoritative_launches_are_not_hidden_by_the_quality_gate(self):
+        cases = [
+            {
+                "title": "美团发布全场景AI平台CatPaw，助力商家数字化经营",
+                "summary": "美团宣布CatPaw全新上线，已覆盖9万名员工并搭建超过3万个Agent。",
+                "source_name": "美团新闻中心",
+                "source_type": "official_html",
+                "source_tier": "A",
+                "source_category": "official",
+                "event_type": "local_services",
+                "score": 68,
+                "url": "https://www.meituan.com/news/catpaw",
+            },
+            {
+                "title": "NVIDIA发布Spectrum-6以太网交换机系统",
+                "summary": "该系统面向千兆级AI工厂。",
+                "source_name": "NVIDIA Newsroom RSS",
+                "source_type": "official_rss",
+                "source_tier": "A",
+                "source_category": "official",
+                "event_type": "ai",
+                "score": 78,
+                "url": "https://nvidianews.nvidia.com/news/spectrum-6",
+            },
+        ]
+        for item in cases:
+            with self.subTest(title=item["title"]):
+                self.assertEqual(app.event_quality_ok_sql(**item), 1)
+
+        self.assertEqual(
+            app.event_quality_ok_sql(
+                "公司发布优惠券活动",
+                "本周促销提供折扣。",
+                "Company Newsroom",
+                "official_html",
+                "A",
+                "official",
+                "commerce",
+                68,
+                "https://example.com/news/coupon",
+            ),
+            0,
+        )
+
+    def test_authoritative_launch_guarantee_applies_to_every_company(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(config["companies"]), 33)
+        for company in config["companies"]:
+            with self.subTest(company=company["id"]):
+                self.assertEqual(
+                    app.event_quality_ok_sql(
+                        f"{company['name']} announces AI platform launch",
+                        "The company officially released the product and made it generally available.",
+                        f"{company['name']} Newsroom",
+                        "official_rss",
+                        "A",
+                        "official",
+                        "ai",
+                        68,
+                        f"https://example.com/{company['id']}/launch",
+                    ),
+                    1,
+                )
+
+    def test_meituan_catpaw_alias_and_lightweight_tech_feed_are_configured(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        meituan = next(company for company in config["companies"] if company["id"] == "meituan")
+        self.assertIn("CatPaw", meituan["aliases"])
+        tech_source = next(source for source in meituan["sources"] if source["name"] == "美团技术团队")
+        self.assertEqual(tech_source["url"], "https://tech.meituan.com/rss.xml")
+        self.assertEqual(tech_source["replaces_url"], "https://tech.meituan.com/")
+        self.assertEqual(tech_source["type"], "official_rss")
+
     def test_company_roster_removes_requested_companies_and_adds_ai_leaders(self):
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
         companies = {item["id"]: item for item in config["companies"]}
@@ -118,9 +191,9 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.8.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.8.0"', html)
-        self.assertIn("20260720-2", html)
+        self.assertIn('<meta name="app-version" content="1.9.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.9.0"', html)
+        self.assertIn("20260728-1", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -136,8 +209,72 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(all_mode, "all")
         self.assertEqual(selected_mode, "selected")
         self.assertNotIn("NOT IN", all_sql)
+        self.assertNotIn("event_quality_ok", all_sql)
+        self.assertIn("event_quality_ok", selected_sql)
+        self.assertNotIn("content_origin", all_sql)
+        self.assertIn("content_origin", selected_sql)
         self.assertEqual(all_params[0], app.WECHAT_SIGNAL_TYPES[0])
         self.assertEqual(selected_params[0], app.WECHAT_SIGNAL_TYPES[0])
+
+    def test_visibility_health_reports_the_unfiltered_review_queue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            database = Path(tmp) / "visibility.db"
+            with patch.object(app, "DB_PATH", database):
+                app.init_db()
+                now = app.iso_now()
+                with app.connect() as conn:
+                    conn.executemany(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, '[]', '[]')",
+                        [("meituan", "美团"), ("google", "Google")],
+                    )
+                    conn.executemany(
+                        """
+                        INSERT INTO sources(
+                            company_id, name, url, type, credibility, tier, category, enabled
+                        )
+                        VALUES (?, ?, ?, 'official_rss', 95, 'A', 'official', 1)
+                        """,
+                        [
+                            ("meituan", "Meituan Newsroom", "https://example.com/meituan/feed"),
+                            ("google", "Google Newsroom", "https://example.com/google/feed"),
+                        ],
+                    )
+                    rows = [
+                        (
+                            "meituan", "美团", "Meituan announces CatPaw launch",
+                            "The company officially released its AI platform.",
+                            "https://example.com/meituan/catpaw", "Meituan Newsroom",
+                            "official_html", "A", "official", 95, "ai", 68, "高",
+                            "进入日报", "Official product launch.", now, now, "meituan-corp-launch",
+                        ),
+                        (
+                            "google", "Google", "Developer tutorial roundup",
+                            "A collection of introductory tutorials.",
+                            "https://example.com/google/tutorials", "Technology Media",
+                            "media_rss", "C", "top_media", 80, "general", 60, "中",
+                            "仅入库", "Background reading.", now, now, "google-tutorial-roundup",
+                        ),
+                    ]
+                    conn.executemany(
+                        """
+                        INSERT INTO events(
+                            company_id, company_name, title, summary, url, source_name,
+                            source_type, source_tier, source_category, credibility,
+                            event_type, score, confidence, push_level, why_it_matters,
+                            published_at, discovered_at, event_key
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        rows,
+                    )
+                    health = app.visibility_health(conn)
+                self.assertEqual(health["all_events"], 2)
+                self.assertEqual(health["selected_events"], 1)
+                self.assertEqual(health["non_selected_events"], 1)
+                self.assertEqual(health["guaranteed_action_visibility_violations"], 0)
+                self.assertEqual(health["monitored_companies"], 2)
+                self.assertEqual(health["companies_without_active_sources"], 0)
+                self.assertEqual(health["status"], "ok")
 
 
 class SecurityTests(unittest.TestCase):
@@ -210,7 +347,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260720-2", html)
+        self.assertIn("20260728-1", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -363,6 +500,58 @@ class RobustnessTests(unittest.TestCase):
             "2026-07-09T00:00:00Z",
         )
 
+    def test_source_url_migration_preserves_source_history(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            config = {
+                "companies": [{
+                    "id": "meituan",
+                    "name": "Meituan",
+                    "aliases": ["Meituan", "美团"],
+                    "themes": ["ai"],
+                    "sources": [{
+                        "name": "美团技术团队",
+                        "url": "https://tech.meituan.com/rss.xml",
+                        "replaces_url": "https://tech.meituan.com/",
+                        "type": "official_rss",
+                        "tier": "B",
+                        "category": "engineering_blog",
+                        "credibility": 88,
+                        "enabled": True,
+                    }],
+                }],
+                "public_sources": [],
+            }
+            with patch.object(app, "DB_PATH", db_path), patch.object(app, "load_config", return_value=config):
+                app.init_db()
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES ('meituan', 'Meituan', '[]', '[]')"
+                    )
+                    source_id = connection.execute(
+                        "INSERT INTO sources(company_id, name, url, type, credibility) "
+                        "VALUES ('meituan', '美团技术团队', 'https://tech.meituan.com/', 'official_html', 88)"
+                    ).lastrowid
+                    connection.execute(
+                        "INSERT INTO source_checks(source_id, last_status, updated_at) VALUES (?, 'error', ?)",
+                        (source_id, app.iso_now()),
+                    )
+
+                app.sync_config()
+
+                with app.connect() as connection:
+                    source = connection.execute(
+                        "SELECT id, url, type FROM sources WHERE company_id = 'meituan'"
+                    ).fetchone()
+                    check = connection.execute(
+                        "SELECT last_status FROM source_checks WHERE source_id = ?",
+                        (source_id,),
+                    ).fetchone()
+                self.assertEqual(source["id"], source_id)
+                self.assertEqual(source["url"], "https://tech.meituan.com/rss.xml")
+                self.assertEqual(source["type"], "official_rss")
+                self.assertEqual(check["last_status"], "error")
+
     def test_unconfigured_company_cleanup_removes_sources_and_checks(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
@@ -449,11 +638,13 @@ class RobustnessTests(unittest.TestCase):
         assessed = {"title": "Example 发布模型", "summary": "Example 发布模型并宣称性能提升 40%。"}
         self.assertFalse(app.ai_assessment_is_grounded(item, "", assessed))
 
-    def test_public_event_stream_requires_current_ai_compression(self):
-        sql, _, _ = app.event_mode_filter("all", 50)
-        self.assertIn("llm_required, 0) = 0", sql)
-        self.assertIn("content_origin = 'llm'", sql)
-        self.assertIn("llm_model = 'deepseek-v4-flash'", sql)
+    def test_selected_event_stream_requires_current_ai_compression(self):
+        selected_sql, _, _ = app.event_mode_filter("selected", 50)
+        all_sql, _, _ = app.event_mode_filter("all", 0)
+        self.assertIn("llm_required, 0) = 0", selected_sql)
+        self.assertIn("content_origin = 'llm'", selected_sql)
+        self.assertIn("llm_model = 'deepseek-v4-flash'", selected_sql)
+        self.assertNotIn("content_origin", all_sql)
         self.assertTrue(app.needs_llm_enrichment({"content_origin": "rule", "llm_model": ""}))
         self.assertFalse(app.needs_llm_enrichment({"content_origin": "llm", "llm_model": "deepseek-v4-flash"}))
 

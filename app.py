@@ -360,6 +360,12 @@ WEAK_HIGH_VALUE_TERMS = [
     "发布", "推出", "上线", "升级", "合作", "签署", "model", "模型",
 ]
 
+AUTHORITATIVE_ACTION_TERMS = [
+    "launch", "release", "announce", "unveil", "open source", "open-source",
+    "general availability", "preview",
+    "发布", "推出", "上线", "开源", "首发", "升级",
+]
+
 
 HARD_LOW_VALUE_TERMS = [
     "港股异动", "美股异动", "目标价", "评级", "杠杆ETF", "ETF风险",
@@ -423,6 +429,18 @@ def event_quality_ok_sql(
 
     if contains_any(text, HARD_LOW_VALUE_TERMS) and not has_high_value:
         return 0
+
+    is_authoritative = source_tier == "A" and source_type in {
+        "official_rss",
+        "official_html",
+        "sec_filings",
+        "hkex_announcements",
+    }
+    if is_authoritative and (
+        score_value >= 72
+        or (score_value >= 68 and contains_any(evidence_text, AUTHORITATIVE_ACTION_TERMS))
+    ):
+        return 1
 
     if contains_any(str(source_name or ""), LOW_VALUE_SOURCE_HINTS) and score_value < 76 and not has_high_value:
         return 0
@@ -862,6 +880,20 @@ def sync_config() -> None:
                 ),
             )
             for source in company.get("sources", []):
+                previous_url = str(source.get("replaces_url") or "").strip()
+                if previous_url and previous_url != source["url"]:
+                    conn.execute(
+                        """
+                        UPDATE sources
+                        SET url = ?
+                        WHERE company_id = ? AND url = ?
+                          AND NOT EXISTS (
+                              SELECT 1 FROM sources current
+                              WHERE current.company_id = ? AND current.url = ?
+                          )
+                        """,
+                        (source["url"], company["id"], previous_url, company["id"], source["url"]),
+                    )
                 configured_sources.add((company["id"], source["url"]))
                 conn.execute(
                     """
@@ -3846,7 +3878,7 @@ def event_mode_filter(mode: str, min_score: int, alias: str = "e", allow_templat
     converged_sources = f"({converged_non_signal} OR {source_type} IN ({wechat_placeholders}))"
     if normalized == "all":
         return (
-            f"{converged_sources} AND {alias}.score >= ? AND {quality_gate} AND {template_gate} AND {llm_gate}",
+            f"{converged_sources} AND {alias}.score >= ?",
             [*WECHAT_SIGNAL_TYPES, min_score],
             normalized,
         )
@@ -3862,8 +3894,9 @@ def event_mode_filter(mode: str, min_score: int, alias: str = "e", allow_templat
     )
 
 
-def count_events(conn: sqlite3.Connection, mode: str, min_score: int = 50, day: str = "") -> int:
-    where_sql, params, _ = event_mode_filter(mode, min_score)
+def count_events(conn: sqlite3.Connection, mode: str, min_score: int | None = None, day: str = "") -> int:
+    effective_min_score = (0 if mode == "all" else 50) if min_score is None else min_score
+    where_sql, params, _ = event_mode_filter(mode, effective_min_score)
     where = [where_sql, "e.url NOT LIKE 'demo://%'"]
     if day:
         where.append("date(datetime(e.published_at, '+8 hours')) = ?")
@@ -3874,6 +3907,105 @@ def count_events(conn: sqlite3.Connection, mode: str, min_score: int = 50, day: 
         WHERE {" AND ".join(where)}
     """
     return conn.execute(sql, params).fetchone()["n"]
+
+
+def visibility_health(conn: sqlite3.Connection, window_days: int = 14) -> dict[str, Any]:
+    recent_sql = f"datetime(e.published_at) >= datetime('now', '-{int(window_days)} days')"
+
+    def recent_count(mode: str) -> int:
+        where_sql, params, _ = event_mode_filter(mode, 0 if mode == "all" else 50)
+        return int(conn.execute(
+            f"""
+            SELECT COUNT(DISTINCT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id)) AS n
+            FROM events e
+            WHERE {where_sql} AND {recent_sql} AND e.url NOT LIKE 'demo://%'
+            """,
+            params,
+        ).fetchone()["n"] or 0)
+
+    authoritative = conn.execute(
+        f"""
+        SELECT title, summary, source_name, source_type, source_tier, source_category,
+               event_type, score, url
+        FROM events e
+        WHERE {recent_sql}
+          AND e.url NOT LIKE 'demo://%'
+          AND e.source_tier = 'A'
+          AND e.source_type IN ('official_rss', 'official_html', 'sec_filings', 'hkex_announcements')
+          AND e.score >= 68
+        """
+    ).fetchall()
+    authoritative_quality_review = 0
+    guaranteed_action_violations = 0
+    for row in authoritative:
+        item = dict(row)
+        visible = bool(event_quality_ok_sql(**item))
+        if visible:
+            continue
+        authoritative_quality_review += 1
+        evidence_text = " ".join(
+            str(item.get(key) or "")
+            for key in ("title", "summary", "source_name", "url")
+        )
+        if int(item.get("score") or 0) >= 72 or contains_any(evidence_text, AUTHORITATIVE_ACTION_TERMS):
+            guaranteed_action_violations += 1
+
+    all_events = recent_count("all")
+    selected_events = recent_count("selected")
+    company_scope = "substr(c.id, 1, 2) <> '__'"
+    monitored_companies = int(conn.execute(
+        f"SELECT COUNT(*) AS n FROM companies c WHERE {company_scope}"
+    ).fetchone()["n"] or 0)
+    companies_without_active_sources = int(conn.execute(
+        f"""
+        SELECT COUNT(*) AS n
+        FROM companies c
+        WHERE {company_scope}
+          AND NOT EXISTS (
+            SELECT 1 FROM sources s
+            WHERE s.company_id = c.id AND s.enabled = 1
+        )
+        """
+    ).fetchone()["n"] or 0)
+    companies_with_all_sources_failing = int(conn.execute(
+        f"""
+        SELECT COUNT(*) AS n
+        FROM companies c
+        WHERE {company_scope}
+          AND EXISTS (
+            SELECT 1 FROM sources s
+            WHERE s.company_id = c.id AND s.enabled = 1
+        )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM sources s
+            LEFT JOIN source_checks sc ON sc.source_id = s.id
+            WHERE s.company_id = c.id
+              AND s.enabled = 1
+              AND COALESCE(sc.consecutive_errors, 0) < 3
+        )
+        """
+    ).fetchone()["n"] or 0)
+    health_status = (
+        "ok"
+        if guaranteed_action_violations == 0
+        and companies_without_active_sources == 0
+        and companies_with_all_sources_failing == 0
+        else "critical"
+    )
+    return {
+        "window_days": int(window_days),
+        "all_events": all_events,
+        "selected_events": selected_events,
+        "non_selected_events": max(0, all_events - selected_events),
+        "authoritative_events": len(authoritative),
+        "authoritative_quality_review_events": authoritative_quality_review,
+        "guaranteed_action_visibility_violations": guaranteed_action_violations,
+        "monitored_companies": monitored_companies,
+        "companies_without_active_sources": companies_without_active_sources,
+        "companies_with_all_sources_failing": companies_with_all_sources_failing,
+        "status": health_status,
+    }
 
 
 def refresh_status() -> dict[str, Any]:
@@ -3921,6 +4053,7 @@ def refresh_status() -> dict[str, Any]:
             LEFT JOIN source_checks sc ON sc.source_id = s.id
             """
         ).fetchone()
+        visibility = visibility_health(conn)
 
     last_refresh = dict(last) if last else None
     if last_refresh:
@@ -3966,6 +4099,7 @@ def refresh_status() -> dict[str, Any]:
             "failing_sources": int(source_health["failing_sources"] or 0),
             "repeatedly_failing_sources": int(source_health["repeatedly_failing_sources"] or 0),
         },
+        "visibility_health": visibility,
     }
     return status
 
@@ -4087,8 +4221,8 @@ def event_group_type_ids(config: dict[str, Any], group_id: str) -> list[str]:
 
 
 def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
-    min_score = query_int(query, "min_score", 50, 0, 100)
     mode = (query.get("mode", ["selected"])[0] or "selected")[:20]
+    min_score = query_int(query, "min_score", 0 if mode == "all" else 50, 0, 100)
     company = query.get("company", [""])[0][:80]
     region = query.get("region", [""])[0][:20]
     segment = query.get("segment", [""])[0][:40]

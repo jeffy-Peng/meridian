@@ -1681,6 +1681,8 @@
         "龙猫",
         "龙猫大模型",
         "美团LongCat",
+        "CatPaw",
+        "catpaw.meituan.com",
         "美团技术团队"
       ],
       "themes": [
@@ -1801,8 +1803,9 @@
         },
         {
           "name": "美团技术团队",
-          "url": "https://tech.meituan.com/",
-          "type": "official_html",
+          "url": "https://tech.meituan.com/rss.xml",
+          "replaces_url": "https://tech.meituan.com/",
+          "type": "official_rss",
           "tier": "B",
           "category": "engineering_blog",
           "credibility": 88,
