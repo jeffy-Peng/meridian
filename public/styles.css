@@ -1615,6 +1615,10 @@ button:hover:not(:disabled) {
   font-size: 9px;
 }
 
+.hot-score.is-pending strong {
+  color: var(--subtle);
+}
+
 .hot-empty {
   display: flex;
   align-items: center;
@@ -1889,7 +1893,7 @@ input::placeholder {
   grid-template-columns: auto 28px;
   gap: 3px 8px;
   align-items: center;
-  width: 125px;
+  width: 150px;
 }
 
 .signal-score span {
@@ -1934,6 +1938,21 @@ input::placeholder {
 
 .evidence-score progress::-webkit-progress-value {
   background: var(--green);
+}
+
+.signal-score.is-pending strong {
+  color: var(--subtle);
+}
+
+.signal-score .score-pending {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line-soft);
+  color: transparent;
+  font-size: 0;
 }
 
 .confidence,
@@ -1987,10 +2006,6 @@ input::placeholder {
   color: var(--text);
   font-size: 12px;
   font-weight: 800;
-}
-
-.evidence-axis strong {
-  color: var(--green);
 }
 
 .readiness-axis strong {
@@ -2564,7 +2579,7 @@ input::placeholder {
 
 .event-compact-grid {
   display: grid;
-  grid-template-columns: 78px 64px minmax(0, 1fr) 92px 30px;
+  grid-template-columns: 78px 64px minmax(0, 1fr) 106px 30px;
   gap: 10px;
   align-items: center;
 }
@@ -2599,10 +2614,36 @@ input::placeholder {
 }
 
 .compact-state {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 750;
   text-align: right;
+}
+
+.compact-state > span:not(.compact-pending) {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.compact-state strong {
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+}
+
+.compact-state small {
+  color: var(--subtle);
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.compact-state.is-pending {
+  color: var(--subtle);
 }
 
 .compact-detail {
@@ -2947,6 +2988,7 @@ input::placeholder {
   .event-compact .compact-state {
     grid-column: 1 / 3;
     grid-row: 3;
+    justify-content: flex-start;
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;

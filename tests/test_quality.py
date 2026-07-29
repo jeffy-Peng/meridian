@@ -197,9 +197,9 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.11.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.11.0"', html)
-        self.assertIn("20260729-3", html)
+        self.assertIn('<meta name="app-version" content="1.11.1">', html)
+        self.assertIn('class="release-entry current" data-version="1.11.1"', html)
+        self.assertIn("20260729-4", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -389,6 +389,11 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn('href="${item.url}"', source)
         self.assertNotIn('"规则评分"', source)
         self.assertIn("结构化评审未完成，不展示规则分", source)
+        self.assertIn('class="signal-score importance-score', source)
+        self.assertIn('class="signal-score evidence-score', source)
+        self.assertIn('aria-label="重要性 ${importance} 分"', source)
+        self.assertIn('aria-label="证据置信 ${evidenceScore} 分"', source)
+        self.assertIn('<span class="compact-pending">待评审</span>', source)
 
     def test_feedback_validation_and_recipient_privacy(self):
         email, message, is_bot = web_app.validate_feedback_payload({
@@ -429,7 +434,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260729-3", html)
+        self.assertIn("20260729-4", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -442,7 +447,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260729-3")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260729-4")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.11.0">
+  <meta name="app-version" content="1.11.1">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260729-3">
+  <link rel="stylesheet" href="/styles.css?v=20260729-4">
 </head>
 <body>
   <aside class="sidebar">
@@ -78,7 +78,8 @@
           <h3>筛选逻辑</h3>
           <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
-          <p><strong>决策层：</strong>影响、证据、处理和范围分别记录；“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项。</p>
+          <p><strong>决策层：</strong>已完成 AI 评审的事件展示重要性与证据置信分值；未完成评审时只显示“待评审”，不以规则分替代。</p>
+          <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项，处理与范围状态独立保留。</p>
           <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
           <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
@@ -113,13 +114,23 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.11.0</strong>
+            <strong>v1.11.1</strong>
           </div>
             <time datetime="2026-07-29">2026.07.29</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.11.0">
+          <li class="release-entry current" data-version="1.11.1">
+            <div class="release-meta"><strong>v1.11.1</strong><time datetime="2026-07-29">2026.07.29</time></div>
+            <h3>分值呈现回归</h3>
+            <ul>
+              <li>已完成 AI 评审的事件卡片恢复重要性与证据置信分值和进度条，便于横向比较。</li>
+              <li>全量事件的紧凑行同步显示两个分值，精选与全量采用同一评审口径。</li>
+              <li>未完成结构化评审的事件继续显示“待评审”，不展示内部规则分或虚构的零分。</li>
+              <li>处理状态、评审来源和入选原因继续保留，分值只改变呈现方式，不改变筛选机制。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.11.0">
             <div class="release-meta"><strong>v1.11.0</strong><time datetime="2026-07-29">2026.07.29</time></div>
             <h3>可解释评审与防倒挂</h3>
             <ul>
@@ -311,6 +322,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260729-3"></script>
+  <script src="/app.js?v=20260729-4"></script>
 </body>
 </html>

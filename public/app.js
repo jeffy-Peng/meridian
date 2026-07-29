@@ -612,7 +612,11 @@ function renderHotTopics(items) {
     const title = escapeHtml(contentTitle(item));
     const company = escapeHtml(item.display_company_name || item.company_name || "科技行业");
     const type = escapeHtml(item.event_label || eventTypeLabel(item.event_type));
-    const impactLabel = escapeHtml(item.impact_label || "待评审");
+    const importance = item.importance_score !== null && item.importance_score !== undefined
+      && Number.isFinite(Number(item.importance_score))
+      ? Math.max(0, Math.min(100, Number(item.importance_score)))
+      : null;
+    const scoreLabel = importance === null ? "待评审" : `${importance} 分`;
     return `
       <article class="hot-item">
         <div class="hot-rank">${String(index + 1).padStart(2, "0")}</div>
@@ -620,7 +624,9 @@ function renderHotTopics(items) {
           <p>${company}<span>·</span>${type}</p>
           <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
         </div>
-        <div class="hot-score" aria-label="影响等级 ${impactLabel}"><strong>${impactLabel}</strong><span>影响</span></div>
+        <div class="hot-score${importance === null ? " is-pending" : ""}" aria-label="重要性 ${scoreLabel}">
+          <strong>${importance === null ? "—" : importance}</strong><span>${importance === null ? "待评审" : "重要性"}</span>
+        </div>
         ${favoriteButtonMarkup(item, true)}
       </article>
     `;
@@ -688,9 +694,13 @@ function renderEventCard(item) {
   }).join("");
   const title = escapeHtml(contentTitle(item));
   const importance = item.importance_score !== null && item.importance_score !== undefined
-    && Number.isFinite(Number(item.importance_score)) ? Number(item.importance_score) : null;
+    && Number.isFinite(Number(item.importance_score))
+    ? Math.max(0, Math.min(100, Number(item.importance_score)))
+    : null;
   const evidenceScore = item.evidence_score !== null && item.evidence_score !== undefined
-    && Number.isFinite(Number(item.evidence_score)) ? Number(item.evidence_score) : null;
+    && Number.isFinite(Number(item.evidence_score))
+    ? Math.max(0, Math.min(100, Number(item.evidence_score)))
+    : null;
   const impactLabel = escapeHtml(item.impact_label || "待评审");
   const evidenceLabel = escapeHtml(item.evidence_label || "待评审");
   const readinessLabel = escapeHtml(item.readiness_label || "待处理");
@@ -699,18 +709,24 @@ function renderEventCard(item) {
   const streamLabel = escapeHtml(item.selection_label || (isSelected ? "精选" : "观察"));
   const streamClass = escapeHtml(item.selection_status || (isSelected ? "selected" : "observed"));
   const numericAudit = importance !== null && evidenceScore !== null
-    ? `<p class="assessment-audit">内部评审值：影响 ${importance}/100 · 证据 ${evidenceScore}/100</p>`
+    ? ""
     : `<p class="assessment-audit">结构化评审未完成，不展示规则分。</p>`;
   const structuredAudit = item.impact_components && item.evidence_components
     ? `<p class="assessment-audit">结构化子分已校验：影响五项合计 ${importance}，证据四项合计 ${evidenceScore}；主要主张类型为 ${escapeHtml(item.claim_type || "fact")}。</p>`
     : "";
   const signals = `
     <div class="event-signals">
-      <div class="decision-axis impact-axis">
-        <span>影响</span><strong>${impactLabel}</strong>
+      <div class="signal-score importance-score${importance === null ? " is-pending" : ""}">
+        <span>重要性 · ${impactLabel}</span><strong>${importance === null ? "—" : importance}</strong>
+        ${importance === null
+          ? `<span class="score-pending">待评审</span>`
+          : `<progress value="${importance}" max="100" aria-label="重要性 ${importance} 分"></progress>`}
       </div>
-      <div class="decision-axis evidence-axis">
-        <span>证据</span><strong>${evidenceLabel}</strong>
+      <div class="signal-score evidence-score${evidenceScore === null ? " is-pending" : ""}">
+        <span>证据置信 · ${evidenceLabel}</span><strong>${evidenceScore === null ? "—" : evidenceScore}</strong>
+        ${evidenceScore === null
+          ? `<span class="score-pending">待评审</span>`
+          : `<progress value="${evidenceScore}" max="100" aria-label="证据置信 ${evidenceScore} 分"></progress>`}
       </div>
       <div class="decision-axis readiness-axis">
         <span>处理</span><strong>${readinessLabel}</strong>
@@ -745,7 +761,14 @@ function renderEventCard(item) {
             </div>
             <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
           </div>
-          <span class="compact-state" aria-label="影响等级 ${impactLabel}">影响·${impactLabel}</span>
+          <span class="compact-state${importance === null || evidenceScore === null ? " is-pending" : ""}"
+                aria-label="${importance === null || evidenceScore === null
+                  ? "重要性与证据置信待评审"
+                  : `重要性 ${importance} 分，证据置信 ${evidenceScore} 分`}">
+            ${importance === null || evidenceScore === null
+              ? `<span class="compact-pending">待评审</span>`
+              : `<span><strong>${importance}</strong><small>重要</small></span><span><strong>${evidenceScore}</strong><small>置信</small></span>`}
+          </span>
           ${favoriteButtonMarkup(item, true)}
           <details class="compact-detail">
             <summary><span>详情</span></summary>
@@ -1036,7 +1059,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260729-3");
+    const data = await fetchJson("/bootstrap.json?v=20260729-4");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     applyHotTopics(data.hot_topics);
