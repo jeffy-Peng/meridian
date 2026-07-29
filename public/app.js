@@ -684,15 +684,10 @@ function renderEventCard(item) {
     ? "发现时间（原文未标注）"
     : item.published_precision === "date" ? "新闻日期" : "新闻时间";
   const originLabel = item.assessment_label || "待结构化评审";
-  const evidence = (item.evidence_sources || []).map((source) => {
-    const sourceUrl = safeHttpUrl(source.url);
-    const sourceName = escapeHtml(source.source_name || "未命名信源");
-    return `<li>
-      ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceName}</a>` : sourceName}
-      <span>${escapeHtml(source.source_tier || "C")} 类 · ${escapeHtml(fmtDate(source.published_at))}</span>
-    </li>`;
-  }).join("");
   const title = escapeHtml(contentTitle(item));
+  const originalLink = href
+    ? `<a class="event-source-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`
+    : "";
   const importance = item.importance_score !== null && item.importance_score !== undefined
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
@@ -703,17 +698,9 @@ function renderEventCard(item) {
     : null;
   const impactLabel = escapeHtml(item.impact_label || "待评审");
   const evidenceLabel = escapeHtml(item.evidence_label || "待评审");
-  const readinessLabel = escapeHtml(item.readiness_label || "待处理");
-  const evidenceCount = Number(item.evidence_sources?.length || item.cluster_count || 1);
   const isSelected = Number(item.is_selected ?? (state.mode === "selected" ? 1 : 0)) === 1;
   const streamLabel = escapeHtml(item.selection_label || (isSelected ? "精选" : "观察"));
   const streamClass = escapeHtml(item.selection_status || (isSelected ? "selected" : "observed"));
-  const numericAudit = importance !== null && evidenceScore !== null
-    ? ""
-    : `<p class="assessment-audit">结构化评审未完成，不展示规则分。</p>`;
-  const structuredAudit = item.impact_components && item.evidence_components
-    ? `<p class="assessment-audit">结构化子分已校验：影响五项合计 ${importance}，证据四项合计 ${evidenceScore}；主要主张类型为 ${escapeHtml(item.claim_type || "fact")}。</p>`
-    : "";
   const signals = `
     <div class="event-signals">
       <div class="signal-score importance-score${importance === null ? " is-pending" : ""}">
@@ -728,20 +715,7 @@ function renderEventCard(item) {
           ? `<span class="score-pending">待评审</span>`
           : `<progress value="${evidenceScore}" max="100" aria-label="证据置信 ${evidenceScore} 分"></progress>`}
       </div>
-      <div class="decision-axis readiness-axis">
-        <span>处理</span><strong>${readinessLabel}</strong>
-      </div>
       <span class="origin-label">${escapeHtml(originLabel)}</span>
-    </div>
-  `;
-  const evidenceBody = `
-    <div class="evidence-body">
-      <p class="decision-explanation">${escapeHtml(item.selection_explanation || "")}</p>
-      <p>${escapeHtml(item.evidence_explanation || "暂无证据说明。")}</p>
-      ${item.assessment_origin === "pending" ? "" : `<p>${escapeHtml(item.why_it_matters || "")}</p>`}
-      ${numericAudit}
-      ${structuredAudit}
-      <ul>${evidence}</ul>
     </div>
   `;
   if (!isSelected) {
@@ -758,8 +732,10 @@ function renderEventCard(item) {
               <span aria-hidden="true">/</span>
               <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
               ${merged}
+              ${originalLink}
             </div>
             <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+            <p class="compact-summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
           </div>
           <span class="compact-state${importance === null || evidenceScore === null ? " is-pending" : ""}"
                 aria-label="${importance === null || evidenceScore === null
@@ -770,14 +746,6 @@ function renderEventCard(item) {
               : `<span><strong>${importance}</strong><small>重要</small></span><span><strong>${evidenceScore}</strong><small>置信</small></span>`}
           </span>
           ${favoriteButtonMarkup(item, true)}
-          <details class="compact-detail">
-            <summary><span>详情</span></summary>
-            <div class="compact-detail-body">
-              <p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
-              ${signals}
-              ${evidenceBody}
-            </div>
-          </details>
         </div>
       </article>
     `;
@@ -796,15 +764,12 @@ function renderEventCard(item) {
             <span aria-hidden="true">/</span>
             <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
             ${merged}
+            ${originalLink}
           </div>
           ${favoriteButtonMarkup(item)}
           <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
           <p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
           ${signals}
-          <details class="evidence-panel">
-            <summary><span>证据链与判断依据</span><small>${evidenceCount} 条可追溯证据</small></summary>
-            ${evidenceBody}
-          </details>
         </div>
       </div>
     </article>
@@ -1059,7 +1024,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260729-4");
+    const data = await fetchJson("/bootstrap.json?v=20260729-5");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     applyHotTopics(data.hot_topics);

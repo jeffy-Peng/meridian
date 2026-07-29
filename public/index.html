@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.11.1">
+  <meta name="app-version" content="1.11.2">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260729-4">
+  <link rel="stylesheet" href="/styles.css?v=20260729-5">
 </head>
 <body>
   <aside class="sidebar">
@@ -79,7 +79,7 @@
           <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
           <p><strong>决策层：</strong>已完成 AI 评审的事件展示重要性与证据置信分值；未完成评审时只显示“待评审”，不以规则分替代。</p>
-          <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项，处理与范围状态独立保留。</p>
+          <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项；卡片只呈现摘要、分值和原文入口。</p>
           <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
           <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
@@ -114,13 +114,23 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.11.1</strong>
+            <strong>v1.11.2</strong>
           </div>
             <time datetime="2026-07-29">2026.07.29</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.11.1">
+          <li class="release-entry current" data-version="1.11.2">
+            <div class="release-meta"><strong>v1.11.2</strong><time datetime="2026-07-29">2026.07.29</time></div>
+            <h3>事件卡片减法</h3>
+            <ul>
+              <li>移除每条事件的“处理”模块，卡片只保留阅读决策真正需要的信息。</li>
+              <li>移除“证据链与判断依据”展开区，不再用内部审计内容打断浏览。</li>
+              <li>全量事件直接展示简短摘要，无需展开详情；每条事件提供明确的“原文 ↗”入口。</li>
+              <li>保留重要性、证据置信、精选状态和评审来源，待评审事件继续不展示规则分。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.11.1">
             <div class="release-meta"><strong>v1.11.1</strong><time datetime="2026-07-29">2026.07.29</time></div>
             <h3>分值呈现回归</h3>
             <ul>
@@ -322,6 +332,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260729-4"></script>
+  <script src="/app.js?v=20260729-5"></script>
 </body>
 </html>
