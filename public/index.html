@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.10.0">
+  <meta name="app-version" content="1.11.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260728-2">
+  <link rel="stylesheet" href="/styles.css?v=20260729-3">
 </head>
 <body>
   <aside class="sidebar">
@@ -78,6 +78,7 @@
           <h3>筛选逻辑</h3>
           <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
+          <p><strong>决策层：</strong>影响、证据、处理和范围分别记录；“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项。</p>
           <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
           <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
@@ -112,13 +113,23 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.10.0</strong>
+            <strong>v1.11.0</strong>
           </div>
-            <time datetime="2026-07-28">2026.07.28</time>
+            <time datetime="2026-07-29">2026.07.29</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.10.0">
+          <li class="release-entry current" data-version="1.11.0">
+            <div class="release-meta"><strong>v1.11.0</strong><time datetime="2026-07-29">2026.07.29</time></div>
+            <h3>可解释评审与防倒挂</h3>
+            <ul>
+              <li>事件判断拆为影响、证据、处理和范围四个独立维度，精选不再由隐藏门槛暗中决定。</li>
+              <li>新事件保存可校验的影响与证据子分，并按事实、因果、机制、市场和预测主张采用不同证据门槛。</li>
+              <li>规则结果只用于内部排队，未完成结构化评审时不再展示为可与 AI 评审比较的数字。</li>
+              <li>所有企业的 A 类官方关键动作进入精选或优先待审，并明确显示未精选原因。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.10.0">
             <div class="release-meta"><strong>v1.10.0</strong><time datetime="2026-07-28">2026.07.28</time></div>
             <h3>混合节奏事件流</h3>
             <ul>
@@ -269,7 +280,7 @@
       <section class="control-row">
         <section class="mode-tabs" aria-label="事件流模式">
           <button type="button" data-mode="all" class="active" aria-pressed="true">全部事件</button>
-          <button type="button" data-mode="selected" aria-pressed="false">只看精选</button>
+          <button type="button" data-mode="selected" aria-pressed="false">重点事件</button>
         </section>
 
         <section class="filters" aria-label="事件筛选">
@@ -300,6 +311,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260728-2"></script>
+  <script src="/app.js?v=20260729-3"></script>
 </body>
 </html>

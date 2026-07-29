@@ -187,7 +187,7 @@ class ClassificationTests(unittest.TestCase):
         self.assertIn('mode: "all"', source)
         self.assertIn('data-mode="all" class="active"', html)
         self.assertIn(">全部事件</button>", html)
-        self.assertIn(">只看精选</button>", html)
+        self.assertIn(">重点事件</button>", html)
         self.assertIn("event-compact event-all", source)
         self.assertIn("event event-selected", source)
 
@@ -197,9 +197,9 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.10.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.10.0"', html)
-        self.assertIn("20260728-2", html)
+        self.assertIn('<meta name="app-version" content="1.11.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.11.0"', html)
+        self.assertIn("20260729-3", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -280,7 +280,7 @@ class ClassificationTests(unittest.TestCase):
                     "page_size": ["5"],
                 })
                 selected_by_url = {
-                    item["url"]: item["is_selected"]
+                    item["url"]: item
                     for item in all_stream["items"]
                 }
                 self.assertEqual(health["all_events"], 2)
@@ -290,8 +290,71 @@ class ClassificationTests(unittest.TestCase):
                 self.assertEqual(health["monitored_companies"], 2)
                 self.assertEqual(health["companies_without_active_sources"], 0)
                 self.assertEqual(health["status"], "ok")
-                self.assertEqual(selected_by_url["https://example.com/meituan/catpaw"], 1)
-                self.assertEqual(selected_by_url["https://example.com/google/tutorials"], 0)
+                catpaw = selected_by_url["https://example.com/meituan/catpaw"]
+                tutorial = selected_by_url["https://example.com/google/tutorials"]
+                self.assertEqual(catpaw["is_selected"], 1)
+                self.assertEqual(catpaw["selection_status"], "priority_review")
+                self.assertEqual(catpaw["selection_label"], "优先待审")
+                self.assertIsNone(catpaw["importance_score"])
+                self.assertIsNone(catpaw["evidence_score"])
+                self.assertIn("official_action_protection", catpaw["selection_reason_codes"])
+                self.assertEqual(tutorial["is_selected"], 0)
+                self.assertEqual(tutorial["selection_status"], "review")
+                self.assertIsNone(tutorial["importance_score"])
+                self.assertIsNone(tutorial["evidence_score"])
+
+    def test_selected_stream_applies_claim_specific_evidence_thresholds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            database = Path(tmp) / "claims.db"
+            with patch.object(app, "DB_PATH", database):
+                app.init_db()
+                now = app.iso_now()
+                with app.connect() as conn:
+                    conn.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) "
+                        "VALUES ('example', 'Example', '[]', '[]')"
+                    )
+                    common = (
+                        "example", "Example", "Technology Media", "public_media_rss",
+                        "C", "top_media", 88, "capital", 78, "中", "进入日报",
+                        "Material corporate action.", now, now, "llm", app.PRESENTATION_LLM_MODEL,
+                        1, app.PRESENTATION_LLM_MODEL, app.AI_ASSESSMENT_VERSION,
+                    )
+                    cases = [
+                        ("Fact acquisition announcement", "fact", 75, 0, "fact"),
+                        ("Causal acquisition impact", "causal", 85, 0, "causal-unverified"),
+                        ("Causal acquisition impact corroborated", "causal", 85, 10, "causal-corroborated"),
+                    ]
+                    for title, claim_type, evidence_score, independence, slug in cases:
+                        conn.execute(
+                            """
+                            INSERT INTO events(
+                                company_id, company_name, title, summary, url, source_name,
+                                source_type, source_tier, source_category, credibility,
+                                event_type, score, confidence, push_level, why_it_matters,
+                                published_at, discovered_at, content_origin, llm_model, llm_required,
+                                assessment_model, assessment_version, evidence_score, claim_type,
+                                evidence_independence
+                            )
+                            VALUES (?, ?, ?, 'Company announces an acquisition with material strategic scope.',
+                                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                common[0], common[1], title, f"https://example.com/{slug}",
+                                *common[2:], evidence_score, claim_type, independence,
+                            ),
+                        )
+                    selected_sql, params, _ = app.event_mode_filter("selected", 50)
+                    selected = {
+                        row["title"]
+                        for row in conn.execute(
+                            f"SELECT e.title FROM events e WHERE {selected_sql}",
+                            params,
+                        ).fetchall()
+                    }
+                self.assertIn("Fact acquisition announcement", selected)
+                self.assertNotIn("Causal acquisition impact", selected)
+                self.assertIn("Causal acquisition impact corroborated", selected)
 
 
 class SecurityTests(unittest.TestCase):
@@ -324,6 +387,8 @@ class SecurityTests(unittest.TestCase):
         self.assertIn("const title = escapeHtml(contentTitle(item))", source)
         self.assertIn("escapeHtml(contentSummary(item)", source)
         self.assertNotIn('href="${item.url}"', source)
+        self.assertNotIn('"规则评分"', source)
+        self.assertIn("结构化评审未完成，不展示规则分", source)
 
     def test_feedback_validation_and_recipient_privacy(self):
         email, message, is_bot = web_app.validate_feedback_payload({
@@ -364,7 +429,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260728-2", html)
+        self.assertIn("20260729-3", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -377,7 +442,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260729-3")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)
@@ -608,6 +673,20 @@ class RobustnessTests(unittest.TestCase):
                 "request_id": "fixed-request-id",
                 "title_zh": "DeepSeek 发布新模型",
                 "summary_zh": "DeepSeek 发布新一代模型并开放 API，重点提升推理效率与调用速度，为开发者降低高频智能应用的响应延迟和使用成本。",
+                "claim_type": "fact",
+                "impact_components": {
+                    "change_magnitude": 24,
+                    "impact_scope": 19,
+                    "commitment": 15,
+                    "persistence": 12,
+                    "novelty": 8,
+                },
+                "evidence_components": {
+                    "directness": 32,
+                    "verifiability": 24,
+                    "source_reliability": 20,
+                    "independence": 10,
+                },
                 "importance_score": 78,
                 "evidence_score": 86,
                 "importance_reason_zh": "模型能力和接口效率变化会直接影响开发者采用与调用成本。",
@@ -641,6 +720,31 @@ class RobustnessTests(unittest.TestCase):
         }, ensure_ascii=False)
         self.assertIsNone(app.parse_ai_assessment_json(content))
 
+    def test_ai_assessment_rejects_component_totals_that_do_not_match(self):
+        content = json.dumps({
+            "title_zh": "公司发布新模型",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "claim_type": "fact",
+            "impact_components": {
+                "change_magnitude": 20,
+                "impact_scope": 20,
+                "commitment": 15,
+                "persistence": 10,
+                "novelty": 5,
+            },
+            "evidence_components": {
+                "directness": 30,
+                "verifiability": 20,
+                "source_reliability": 20,
+                "independence": 10,
+            },
+            "importance_score": 71,
+            "evidence_score": 80,
+            "importance_reason_zh": "该动作会影响开发者采用。",
+            "evidence_reason_zh": "信息来自可核验的一手公告。",
+        }, ensure_ascii=False)
+        self.assertIsNone(app.parse_ai_assessment_json(content))
+
     def test_ai_assessment_rejects_cross_request_response(self):
         content = json.dumps({
             "request_id": "another-request",
@@ -664,6 +768,9 @@ class RobustnessTests(unittest.TestCase):
         self.assertIn("llm_required, 0) = 0", selected_sql)
         self.assertIn("content_origin = 'llm'", selected_sql)
         self.assertIn("llm_model = 'deepseek-v4-flash'", selected_sql)
+        self.assertIn("assessment_version", selected_sql)
+        self.assertIn("evidence_independence", selected_sql)
+        self.assertIn("authoritative_action_ok", selected_sql)
         self.assertNotIn("content_origin", all_sql)
         self.assertTrue(app.needs_llm_enrichment({"content_origin": "rule", "llm_model": ""}))
         self.assertFalse(app.needs_llm_enrichment({"content_origin": "llm", "llm_model": "deepseek-v4-flash"}))
@@ -706,6 +813,20 @@ class RobustnessTests(unittest.TestCase):
                         "summary": "示例公司发布一项常规产品更新，调整现有功能的使用方式并向用户开放。该事件信息量有限，但仍经过模型压缩后才进入数据层。",
                         "content_origin": "llm",
                         "llm_model": "deepseek-v4-flash",
+                        "claim_type": "fact",
+                        "impact_components": {
+                            "change_magnitude": 12,
+                            "impact_scope": 10,
+                            "commitment": 8,
+                            "persistence": 7,
+                            "novelty": 5,
+                        },
+                        "evidence_components": {
+                            "directness": 34,
+                            "verifiability": 24,
+                            "source_reliability": 20,
+                            "independence": 10,
+                        },
                         "importance_score": 42,
                         "evidence_score": 88,
                         "importance_reason": "仅调整现有功能，影响范围和资源承诺有限。",

@@ -45,7 +45,23 @@ PUBLIC_SOURCE_COMPANY_ID = "__public__"
 LLM_LAST_ERROR = ""
 LLM_CIRCUIT_OPEN = False
 PRESENTATION_LLM_MODEL = "deepseek-v4-flash"
-AI_ASSESSMENT_VERSION = 1
+AI_ASSESSMENT_VERSION = 2
+SUPPORTED_AI_ASSESSMENT_VERSIONS = (1, AI_ASSESSMENT_VERSION)
+
+CLAIM_TYPES = {"fact", "causal", "mechanism", "market", "forecast"}
+IMPACT_COMPONENT_LIMITS = {
+    "change_magnitude": 30,
+    "impact_scope": 25,
+    "commitment": 20,
+    "persistence": 15,
+    "novelty": 10,
+}
+EVIDENCE_COMPONENT_LIMITS = {
+    "directness": 35,
+    "verifiability": 25,
+    "source_reliability": 20,
+    "independence": 20,
+}
 
 SCORING_VERSION = 3
 DATA_STALE_AFTER_HOURS = 2
@@ -256,7 +272,7 @@ DISPLAY_EVENT_LABELS = {
 
 EVENT_STREAM_MODES = {
     "all": "全部事件",
-    "selected": "只看精选",
+    "selected": "重点事件",
 }
 
 WECHAT_SIGNAL_TYPES = ("wechat_account_feed",)
@@ -482,6 +498,29 @@ def event_quality_ok_sql(
     return 1
 
 
+def authoritative_action_ok_sql(
+    title: str | None,
+    summary: str | None,
+    source_type: str | None,
+    source_tier: str | None,
+    score: int | float | None,
+    url: str | None,
+) -> int:
+    if str(source_tier or "") != "A":
+        return 0
+    if str(source_type or "") not in {
+        "official_rss",
+        "official_html",
+        "sec_filings",
+        "hkex_announcements",
+    }:
+        return 0
+    if int(score or 0) < 68:
+        return 0
+    evidence_text = " ".join((str(title or ""), str(summary or ""), str(url or "")))
+    return int(contains_any(evidence_text, AUTHORITATIVE_ACTION_TERMS))
+
+
 DEMO_EVENTS = [
     {
         "company_id": "apple",
@@ -596,6 +635,7 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.create_function("event_quality_ok", 9, event_quality_ok_sql)
+    conn.create_function("authoritative_action_ok", 6, authoritative_action_ok_sql)
     return conn
 
 
@@ -746,6 +786,16 @@ def init_db() -> None:
         add_column(conn, "events", "evidence_reason", "TEXT NOT NULL DEFAULT ''")
         add_column(conn, "events", "assessment_model", "TEXT NOT NULL DEFAULT ''")
         add_column(conn, "events", "assessment_version", "INTEGER NOT NULL DEFAULT 0")
+        add_column(conn, "events", "claim_type", "TEXT NOT NULL DEFAULT 'fact'")
+        add_column(conn, "events", "impact_change", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "impact_scope", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "impact_commitment", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "impact_persistence", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "impact_novelty", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "evidence_directness", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "evidence_verifiability", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "evidence_reliability", "INTEGER NOT NULL DEFAULT -1")
+        add_column(conn, "events", "evidence_independence", "INTEGER NOT NULL DEFAULT -1")
         add_column(conn, "raw_items", "published_precision", "TEXT NOT NULL DEFAULT 'datetime'")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_source ON raw_items(source_id, published_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_event_key ON raw_items(event_key)")
@@ -1484,6 +1534,26 @@ def assessment_material(item: dict[str, Any], event_type: str, article_text: str
     }
 
 
+def parse_score_components(
+    parsed: dict[str, Any],
+    field: str,
+    limits: dict[str, int],
+    expected_total: int,
+) -> dict[str, int] | None:
+    values = parsed.get(field)
+    if not isinstance(values, dict) or set(values) != set(limits):
+        return None
+    normalized: dict[str, int] = {}
+    for key, maximum in limits.items():
+        value = values.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= maximum:
+            return None
+        normalized[key] = value
+    if sum(normalized.values()) != expected_total:
+        return None
+    return normalized
+
+
 def parse_ai_assessment_json(content: str, expected_request_id: str = "") -> dict[str, Any] | None:
     try:
         start = content.find("{")
@@ -1506,6 +1576,21 @@ def parse_ai_assessment_json(content: str, expected_request_id: str = "") -> dic
             or not 0 <= evidence_score <= 100
         ):
             return None
+        claim_type = str(parsed.get("claim_type", "")).strip().lower()
+        impact_components = parse_score_components(
+            parsed,
+            "impact_components",
+            IMPACT_COMPONENT_LIMITS,
+            importance_score,
+        )
+        evidence_components = parse_score_components(
+            parsed,
+            "evidence_components",
+            EVIDENCE_COMPONENT_LIMITS,
+            evidence_score,
+        )
+        if claim_type not in CLAIM_TYPES or impact_components is None or evidence_components is None:
+            return None
         title = compact_text(str(parsed.get("title_zh", "")), 80)
         summary = normalize_generated_summary(str(parsed.get("summary_zh", "")))
         importance_reason = compact_text(str(parsed.get("importance_reason_zh", "")), 180)
@@ -1519,11 +1604,31 @@ def parse_ai_assessment_json(content: str, expected_request_id: str = "") -> dic
             "summary": summary,
             "importance_score": importance_score,
             "evidence_score": evidence_score,
+            "claim_type": claim_type,
+            "impact_components": impact_components,
+            "evidence_components": evidence_components,
             "importance_reason": importance_reason,
             "evidence_reason": evidence_reason,
         }
     except (TypeError, ValueError, json.JSONDecodeError):
         return None
+
+
+def assessment_storage_values(assessment: dict[str, Any]) -> tuple[Any, ...]:
+    impact = assessment["impact_components"]
+    evidence = assessment["evidence_components"]
+    return (
+        assessment["claim_type"],
+        impact["change_magnitude"],
+        impact["impact_scope"],
+        impact["commitment"],
+        impact["persistence"],
+        impact["novelty"],
+        evidence["directness"],
+        evidence["verifiability"],
+        evidence["source_reliability"],
+        evidence["independence"],
+    )
 
 
 def ai_assessment_is_grounded(item: dict[str, Any], article_text: str, assessed: dict[str, Any]) -> bool:
@@ -1576,17 +1681,22 @@ def llm_localize_event(item: dict[str, Any], event_type: str, article_text: str)
                         "content": (
                             "阅读下方 JSON 材料，严格按此示例结构返回 JSON："
                             f"{{\"request_id\":\"{request_id}\",\"title_zh\":\"中文事实标题\",\"summary_zh\":\"中文压缩摘要\"," 
-                            "\"importance_score\":72,\"evidence_score\":81," 
+                            "\"claim_type\":\"fact\","
+                            "\"impact_components\":{\"change_magnitude\":22,\"impact_scope\":18,\"commitment\":14,\"persistence\":11,\"novelty\":7},"
+                            "\"evidence_components\":{\"directness\":30,\"verifiability\":22,\"source_reliability\":19,\"independence\":10},"
+                            "\"importance_score\":72,\"evidence_score\":81,"
                             "\"importance_reason_zh\":\"中文判断依据\",\"evidence_reason_zh\":\"中文判断依据\"}. "
                             "先提取事实再判断。标题不超过 36 个中文字符；摘要为 70-140 个中文字符的单段，绝不超过 160 字。"
                             "摘要必须保留所有影响判断的明确事实，包括主体、动作、对象、关键性能、日期和数字；材料已有明确细节时，不得改写成“细节未公开”。"
                             "不要复述标题、添加套话或虚构因果；保留不确定性和归因。重要性不能由信源名气决定，综合判断实际变化幅度（0-30）、"
                             "影响范围（0-25）、资源承诺或不可逆性（0-20）、持续时间（0-15）和新颖性（0-10）。证据强度综合判断直接性（0-35）、"
-                            "可核验细节（0-25）、信源可靠性（0-20）和独立交叉验证（0-20）。两个总分均为 0-100 的整数。"
-                            "两段依据必须用自然语言简洁说明决定性因素，不要逐项列出子分、括号分值或套用固定模板。依据可以推断潜在影响，"
+                            "可核验细节（0-25）、信源可靠性（0-20）和独立交叉验证（0-20）。两个总分必须分别等于对应五项和四项子分之和。"
+                            "claim_type 按主要承重主张选择 fact、causal、mechanism、market 或 forecast；不要把事实发布误判成效果、因果或市场结论。"
+                            "官方材料可直接证明公司宣布或执行了某动作，但不能单独证明其自述效果、行业影响或市场采用。转载同源消息的 independence 必须为 0。"
+                            "两段依据必须用自然语言简洁说明决定性因素，不要在文字依据中重复列出子分、括号分值或套用固定模板。依据可以推断潜在影响，"
                             "但必须用“可能”等措辞标明推断，且不得补充材料之外的事件事实。"
                             "材料未明确提到价格、融资额、裁员、客户、日期、基准、市场份额或政策效果时，不得提到这些事实；未知因素保持未知，不用常识补全。"
-                            "转载同一消息不算独立验证。article_text 为空时，只能使用 title、rss_summary 和 evidence_sources。材料：\n"
+                            "article_text 为空时，只能使用 title、rss_summary 和 evidence_sources。材料：\n"
                         + json.dumps(prompt, ensure_ascii=False)
                     ),
                 },
@@ -1595,7 +1705,7 @@ def llm_localize_event(item: dict[str, Any], event_type: str, article_text: str)
         if urllib.parse.urlparse(base_url).hostname == "api.deepseek.com":
             request_payload["thinking"] = {"type": "disabled"}
             request_payload["response_format"] = {"type": "json_object"}
-            request_payload["max_tokens"] = 768
+            request_payload["max_tokens"] = 1024
         resp = None
         for attempt in range(3):
             resp = requests.post(
@@ -1667,13 +1777,17 @@ def anthropic_localize_event(api_key: str, item: dict[str, Any], event_type: str
                         "role": "user",
                         "content": (
                             "Read the following JSON material and return the same assessment schema requested by the system: "
-                            "{\"title_zh\":\"中文事实标题\",\"summary_zh\":\"中文压缩摘要\"," 
-                            "\"importance_score\":72,\"evidence_score\":81," 
+                            "{\"title_zh\":\"中文事实标题\",\"summary_zh\":\"中文压缩摘要\",\"claim_type\":\"fact\","
+                            "\"impact_components\":{\"change_magnitude\":22,\"impact_scope\":18,\"commitment\":14,\"persistence\":11,\"novelty\":7},"
+                            "\"evidence_components\":{\"directness\":30,\"verifiability\":22,\"source_reliability\":19,\"independence\":10},"
+                            "\"importance_score\":72,\"evidence_score\":81,"
                             "\"importance_reason_zh\":\"中文判断依据\",\"evidence_reason_zh\":\"中文判断依据\"}. "
                             "Compress the event rather than retelling it: state who did what, preserve key dates or numbers, "
                             "and explain the direct significance only when supported. Do not copy the opening characters, repeat the title, add generic commentary, "
                             "or invent causality. Preserve uncertainty and attribution. Score importance using actual change, scope, committed resources, persistence, and novelty; "
-                            "score evidence using directness, verifiable detail, source reliability, and independent corroboration. Scores must be calibrated integers from 0 to 100. "
+                            "score evidence using directness, verifiable detail, source reliability, and independent corroboration. "
+                            "Each total must equal the exact sum of its component object. Classify the load-bearing claim as fact, causal, mechanism, market, or forecast. "
+                            "An official source can prove its own action or statement, but not claimed effectiveness or market impact without independent evidence. "
                             "Title must be within 36 Chinese characters and summary must be 70-140 Chinese characters, never above 160. Material:\n"
                         + json.dumps(payload, ensure_ascii=False)
                     ),
@@ -1865,6 +1979,11 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
                     score = ?, evidence_score = ?, confidence = ?, push_level = ?,
                     why_it_matters = ?, importance_reason = ?, evidence_reason = ?,
                     assessment_model = ?, assessment_version = ?,
+                    claim_type = ?,
+                    impact_change = ?, impact_scope = ?, impact_commitment = ?,
+                    impact_persistence = ?, impact_novelty = ?,
+                    evidence_directness = ?, evidence_verifiability = ?,
+                    evidence_reliability = ?, evidence_independence = ?,
                     llm_attempts = COALESCE(llm_attempts, 0) + 1,
                     llm_last_error = '',
                     llm_enriched_at = ?,
@@ -1887,6 +2006,7 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
                     localized["evidence_reason"],
                     target_model,
                     AI_ASSESSMENT_VERSION,
+                    *assessment_storage_values(localized),
                     iso_now(),
                     target_model,
                     target_model,
@@ -2886,7 +3006,7 @@ def update_event_evidence(conn: sqlite3.Connection, event_id: int, reassess_ai: 
     ).fetchall()
     has_ai_assessment = (
         str(event["assessment_model"] or "") == configured_llm_model()
-        and int(event["assessment_version"] or 0) == AI_ASSESSMENT_VERSION
+        and int(event["assessment_version"] or 0) in SUPPORTED_AI_ASSESSMENT_VERSIONS
         and int(event["evidence_score"] if event["evidence_score"] is not None else -1) >= 0
     )
     if has_ai_assessment:
@@ -2902,6 +3022,11 @@ def update_event_evidence(conn: sqlite3.Connection, event_id: int, reassess_ai: 
                         score = ?, evidence_score = ?, confidence = ?, push_level = ?,
                         why_it_matters = ?, importance_reason = ?, evidence_reason = ?,
                         assessment_model = ?, assessment_version = ?, llm_enriched_at = ?,
+                        claim_type = ?,
+                        impact_change = ?, impact_scope = ?, impact_commitment = ?,
+                        impact_persistence = ?, impact_novelty = ?,
+                        evidence_directness = ?, evidence_verifiability = ?,
+                        evidence_reliability = ?, evidence_independence = ?,
                         llm_model = ?, content_origin = 'llm', llm_last_error = ''
                     WHERE id = ?
                     """,
@@ -2920,6 +3045,7 @@ def update_event_evidence(conn: sqlite3.Connection, event_id: int, reassess_ai: 
                         configured_llm_model(),
                         AI_ASSESSMENT_VERSION,
                         iso_now(),
+                        *assessment_storage_values(assessed),
                         configured_llm_model(),
                         event_id,
                     ),
@@ -3054,6 +3180,7 @@ def persist_event(conn: sqlite3.Connection, item: dict[str, Any], raw_item_id: i
     assessment_version = 0
     importance_reason = ""
     evidence_reason = ""
+    assessment_fields: tuple[Any, ...] = ("fact", *([-1] * 9))
     if localized.get("content_origin") == "llm":
         score = int(localized["importance_score"])
         evidence_score = int(localized["evidence_score"])
@@ -3064,6 +3191,7 @@ def persist_event(conn: sqlite3.Connection, item: dict[str, Any], raw_item_id: i
         evidence_reason = str(localized["evidence_reason"])
         assessment_model = str(localized.get("llm_model") or configured_llm_model())
         assessment_version = AI_ASSESSMENT_VERSION
+        assessment_fields = assessment_storage_values(localized)
     try:
         conn.execute(
             """
@@ -3073,9 +3201,12 @@ def persist_event(conn: sqlite3.Connection, item: dict[str, Any], raw_item_id: i
                 event_type, score, confidence, push_level, why_it_matters,
                 published_at, published_precision, discovered_at, title_fingerprint, content_hash, event_key,
                 content_origin, llm_model, llm_enriched_at, llm_required, scoring_version,
-                evidence_score, importance_reason, evidence_reason, assessment_model, assessment_version
+                evidence_score, importance_reason, evidence_reason, assessment_model, assessment_version,
+                claim_type, impact_change, impact_scope, impact_commitment, impact_persistence, impact_novelty,
+                evidence_directness, evidence_verifiability, evidence_reliability, evidence_independence
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 normalized["company_id"],
@@ -3110,6 +3241,7 @@ def persist_event(conn: sqlite3.Connection, item: dict[str, Any], raw_item_id: i
                 evidence_reason,
                 assessment_model,
                 assessment_version,
+                *assessment_fields,
             ),
         )
         event_id = int(conn.execute("SELECT last_insert_rowid() AS id").fetchone()["id"])
@@ -3522,6 +3654,153 @@ def escape_like_term(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def has_supported_ai_assessment(item: dict[str, Any]) -> bool:
+    return (
+        str(item.get("assessment_model") or "") == PRESENTATION_LLM_MODEL
+        and int(item.get("assessment_version") or 0) in SUPPORTED_AI_ASSESSMENT_VERSIONS
+        and int(item.get("evidence_score") if item.get("evidence_score") is not None else -1) >= 0
+    )
+
+
+def impact_band(score: int | None) -> tuple[int | None, str]:
+    if score is None:
+        return None, "待评审"
+    if score >= 85:
+        return 5, "结构性"
+    if score >= 75:
+        return 4, "重大"
+    if score >= 68:
+        return 3, "显著"
+    if score >= 55:
+        return 2, "值得关注"
+    return 1, "常规"
+
+
+def template_content_pending(item: dict[str, Any]) -> bool:
+    title = str(item.get("title") or "")
+    summary = str(item.get("summary") or "")
+    return (
+        "相关动态" in title
+        or "配置 LLM 摘要后" in summary
+        or "等待 AI 压缩概括" in summary
+        or "系统已抓取原文并纳入时间线" in summary
+    )
+
+
+def event_readiness(item: dict[str, Any], has_ai_assessment: bool) -> tuple[str, str]:
+    if template_content_pending(item):
+        return "template", "模板待替换"
+    if int(item.get("llm_required") or 0) == 1 and (
+        str(item.get("content_origin") or "") != "llm"
+        or str(item.get("llm_model") or "") != PRESENTATION_LLM_MODEL
+    ):
+        return "pending_ai", "待 AI 整理"
+    if int(item.get("llm_required") or 0) == 1 and not has_ai_assessment:
+        return "pending_assessment", "待结构化评审"
+    quality_ok = event_quality_ok_sql(
+        item.get("title"),
+        item.get("summary"),
+        item.get("source_name"),
+        item.get("source_type"),
+        item.get("source_tier"),
+        item.get("source_category"),
+        item.get("event_type"),
+        item.get("score"),
+        item.get("url"),
+    )
+    if not quality_ok:
+        return "needs_review", "内容待复核"
+    if int(item.get("assessment_version") or 0) == 1:
+        return "ready_legacy", "已评审（旧版）"
+    return "ready", "已完成"
+
+
+def claim_evidence_status(
+    item: dict[str, Any],
+    has_ai_assessment: bool,
+) -> tuple[str, str, bool]:
+    if not has_ai_assessment:
+        return "pending", "待评审", False
+    score = int(item.get("evidence_score") or 0)
+    assessment_version = int(item.get("assessment_version") or 0)
+    if assessment_version == 1:
+        return (
+            ("direct", "有直接依据", True)
+            if score >= 60
+            else ("pending", "待交叉验证", False)
+        )
+    claim_type = str(item.get("claim_type") or "fact")
+    independence = int(item.get("evidence_independence") or -1)
+    source_tier = str(item.get("source_tier") or "C")
+    if claim_type == "fact" and source_tier == "A" and score >= 60:
+        return "confirmed", "事实已确认", True
+    if claim_type == "forecast":
+        adequate = score >= 75 and independence >= 10
+    elif claim_type in {"causal", "mechanism", "market"}:
+        adequate = score >= 70 and independence >= 5
+    else:
+        adequate = score >= 60
+    if adequate and independence >= 5:
+        return "corroborated", "已交叉确认", True
+    if adequate:
+        return "direct", "有直接依据", True
+    if source_tier == "D":
+        return "lead", "仅为线索", False
+    return "pending", "待交叉验证", False
+
+
+def event_decision_fields(
+    item: dict[str, Any],
+    readiness_status: str,
+    evidence_adequate: bool,
+) -> dict[str, Any]:
+    protected = bool(authoritative_action_ok_sql(
+        item.get("title"),
+        item.get("summary"),
+        item.get("source_type"),
+        item.get("source_tier"),
+        item.get("score"),
+        item.get("url"),
+    ))
+    is_selected = int(item.get("is_selected") or 0) == 1
+    ready = readiness_status in {"ready", "ready_legacy"}
+    if protected and (not ready or not evidence_adequate):
+        return {
+            "selection_status": "priority_review",
+            "selection_label": "优先待审",
+            "selection_reason_codes": ["official_action_protection", readiness_status],
+            "selection_explanation": "A级官方关键动作已进入优先待审，不会被内容质量或处理状态静默隐藏。",
+        }
+    if is_selected:
+        return {
+            "selection_status": "selected",
+            "selection_label": "精选",
+            "selection_reason_codes": ["impact_pass", "evidence_pass", "readiness_pass"],
+            "selection_explanation": "影响达到精选门槛，主要主张证据充分，内容已完成整理。",
+        }
+    readiness_explanations = {
+        "template": "事件已抓取，但标题或摘要模板尚未替换。",
+        "pending_ai": "事件已抓取，正在等待 AI 整理。",
+        "pending_assessment": "内容已整理，正在等待结构化影响与证据评审。",
+        "needs_review": "事件影响可能较高，但内容质量或范围需要复核。",
+    }
+    if not ready:
+        explanation = readiness_explanations.get(readiness_status, "事件正在等待处理。")
+        reason = readiness_status
+    elif not evidence_adequate:
+        explanation = "事件可能重要，但主要主张尚未达到对应证据门槛。"
+        reason = "evidence_below_claim_threshold"
+    else:
+        explanation = "事件已完成评审，但影响等级或范围未达到精选门槛。"
+        reason = "impact_or_scope_below_threshold"
+    return {
+        "selection_status": "review" if not ready or not evidence_adequate else "observed",
+        "selection_label": "待审" if not ready or not evidence_adequate else "观察",
+        "selection_reason_codes": [reason],
+        "selection_explanation": explanation,
+    }
+
+
 def attach_event_evidence(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     event_ids = [int(item["id"]) for item in items if item.get("id") is not None]
     evidence_by_event: dict[int, list[dict[str, Any]]] = {event_id: [] for event_id in event_ids}
@@ -3571,32 +3850,67 @@ def attach_event_evidence(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "published_at": item.get("published_at", ""),
             }]
         best_tier = str(evidence[0].get("source_tier") or item.get("source_tier") or "C")
-        has_ai_assessment = (
-            str(item.get("assessment_model") or "") == PRESENTATION_LLM_MODEL
-            and int(item.get("assessment_version") or 0) == AI_ASSESSMENT_VERSION
-            and int(item.get("evidence_score") if item.get("evidence_score") is not None else -1) >= 0
-        )
-        evidence_score = (
-            int(item["evidence_score"])
-            if has_ai_assessment
-            else evidence_score_for(best_tier, int(item.get("credibility") or 50), len(evidence))
-        )
+        has_ai_assessment = has_supported_ai_assessment(item)
+        internal_score = int(item.get("score") or 0)
+        evidence_score = int(item["evidence_score"]) if has_ai_assessment else None
+        importance_score = internal_score if has_ai_assessment else None
         item["evidence_sources"] = evidence
         original = original_by_event.get(int(item.get("id") or 0), {})
         item["original_title"] = original.get("title") or item.get("title") or ""
         item["original_summary"] = original.get("summary") or item.get("summary") or ""
         item["evidence_score"] = evidence_score
-        item["importance_score"] = int(item.get("score") or 0)
-        item["confidence"] = confidence_for_evidence(evidence_score)
-        item["assessment_origin"] = "ai" if has_ai_assessment else "rule"
+        item["importance_score"] = importance_score
+        item["confidence"] = confidence_for_evidence(evidence_score) if evidence_score is not None else None
+        assessment_version = int(item.get("assessment_version") or 0)
+        item["assessment_origin"] = (
+            "ai_structured" if assessment_version == AI_ASSESSMENT_VERSION
+            else "ai_legacy" if has_ai_assessment
+            else "pending"
+        )
+        item["assessment_label"] = {
+            "ai_structured": "结构化 AI 评审",
+            "ai_legacy": "旧版 AI 评审",
+            "pending": "待结构化评审",
+        }[item["assessment_origin"]]
         item["evidence_explanation"] = (
             str(item.get("evidence_reason") or "")
             if has_ai_assessment
-            else (
-                f"最佳来源为 {best_tier} 类，共 {len(evidence)} 条可追溯证据；"
-                f"证据强度 {evidence_score}/100。"
-            )
+            else f"已保留 {len(evidence)} 条可追溯材料；完成结构化评审前不展示规则分。"
         )
+        impact_level, impact_label = impact_band(importance_score)
+        item["impact_level"] = impact_level
+        item["impact_label"] = impact_label
+        evidence_status, evidence_label, evidence_adequate = claim_evidence_status(
+            item,
+            has_ai_assessment,
+        )
+        item["evidence_status"] = evidence_status
+        item["evidence_label"] = evidence_label
+        item["claim_type"] = str(item.get("claim_type") or "fact")
+        readiness_status, readiness_label = event_readiness(item, has_ai_assessment)
+        item["readiness_status"] = readiness_status
+        item["readiness_label"] = readiness_label
+        item["relevance_status"] = "in_scope"
+        item["relevance_label"] = "监测范围内"
+        item.update(event_decision_fields(item, readiness_status, evidence_adequate))
+        item["score"] = importance_score
+        if assessment_version == AI_ASSESSMENT_VERSION:
+            item["impact_components"] = {
+                "change_magnitude": int(item.get("impact_change") or 0),
+                "impact_scope": int(item.get("impact_scope") or 0),
+                "commitment": int(item.get("impact_commitment") or 0),
+                "persistence": int(item.get("impact_persistence") or 0),
+                "novelty": int(item.get("impact_novelty") or 0),
+            }
+            item["evidence_components"] = {
+                "directness": int(item.get("evidence_directness") or 0),
+                "verifiability": int(item.get("evidence_verifiability") or 0),
+                "source_reliability": int(item.get("evidence_reliability") or 0),
+                "independence": int(item.get("evidence_independence") or 0),
+            }
+        else:
+            item["impact_components"] = None
+            item["evidence_components"] = None
     return items
 
 
@@ -3868,6 +4182,24 @@ def event_mode_filter(mode: str, min_score: int, alias: str = "e", allow_templat
         f"(COALESCE({alias}.llm_required, 0) = 0 OR "
         f"({alias}.content_origin = 'llm' AND {alias}.llm_model = '{PRESENTATION_LLM_MODEL}'))"
     )
+    supported_versions = ",".join(str(version) for version in SUPPORTED_AI_ASSESSMENT_VERSIONS)
+    assessment_gate = (
+        f"{alias}.assessment_model = '{PRESENTATION_LLM_MODEL}' "
+        f"AND COALESCE({alias}.assessment_version, 0) IN ({supported_versions}) "
+        f"AND COALESCE({alias}.evidence_score, -1) >= 0"
+    )
+    evidence_gate = (
+        f"((COALESCE({alias}.assessment_version, 0) = 1 AND {alias}.evidence_score >= 60) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') = 'fact' AND {alias}.evidence_score >= 60) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') IN ('causal', 'mechanism', 'market') "
+        f"AND {alias}.evidence_score >= 70 AND COALESCE({alias}.evidence_independence, -1) >= 5) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') = 'forecast' "
+        f"AND {alias}.evidence_score >= 75 AND COALESCE({alias}.evidence_independence, -1) >= 10))"
+    )
+    protected_action = (
+        f"authoritative_action_ok({alias}.title, {alias}.summary, {source_type}, "
+        f"{source_tier}, {alias}.score, {alias}.url) = 1"
+    )
     converged_non_signal = (
         f"({source_type} IN ('official_rss', 'official_html', 'sec_filings', 'hkex_announcements') "
         f"OR {source_type} IN ('public_media_rss', 'public_media_html', 'public_wechat_account_feed') "
@@ -3886,9 +4218,12 @@ def event_mode_filter(mode: str, min_score: int, alias: str = "e", allow_templat
     selected_min_score = max(68, min_score)
     placeholders = ",".join("?" for _ in SELECTED_EVENT_TYPES)
     return (
-        f"{converged_sources} AND {alias}.score >= ? "
+        f"{converged_sources} AND (("
+        f"{alias}.score >= ? "
         f"AND ({alias}.source_tier = ? OR {alias}.score >= ? OR {alias}.event_type IN ({placeholders})) "
-        f"AND {quality_gate} AND {template_gate} AND {llm_gate}",
+        f"AND {quality_gate} AND {template_gate} AND {llm_gate} "
+        f"AND {assessment_gate} AND {evidence_gate}"
+        f") OR ({protected_action}))",
         [*WECHAT_SIGNAL_TYPES, selected_min_score, "A", 76, *SELECTED_EVENT_TYPES],
         normalized,
     )
