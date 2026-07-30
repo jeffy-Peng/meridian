@@ -197,9 +197,9 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.11.2">', html)
-        self.assertIn('class="release-entry current" data-version="1.11.2"', html)
-        self.assertIn("20260729-5", html)
+        self.assertIn('<meta name="app-version" content="1.11.3">', html)
+        self.assertIn('class="release-entry current" data-version="1.11.3"', html)
+        self.assertIn("20260730-1", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -394,15 +394,24 @@ class SecurityTests(unittest.TestCase):
         self.assertIn('aria-label="重要性 ${importance} 分"', source)
         self.assertIn('aria-label="证据置信 ${evidenceScore} 分"', source)
         self.assertIn('<span class="compact-pending">待评审</span>', source)
-        self.assertIn('class="event-source-link"', source)
         self.assertIn('class="compact-summary"', source)
+        self.assertIn('content: " ↗"', styles)
         self.assertNotIn("证据链与判断依据", source)
         self.assertNotIn('class="evidence-panel"', source)
         self.assertNotIn('class="compact-detail"', source)
         self.assertNotIn("<span>处理</span>", source)
+        self.assertNotIn('class="event-source-link"', source)
+        self.assertNotIn('class="origin-label"', source)
+        self.assertNotIn('class="stream-tier', source)
+        self.assertNotIn("发现时间（原文未标注）", source)
+        self.assertNotIn("新闻日期", source)
+        self.assertNotIn("新闻时间", source)
         self.assertNotIn(".evidence-panel", styles)
         self.assertNotIn(".compact-detail", styles)
         self.assertNotIn(".decision-axis", styles)
+        self.assertNotIn(".event-source-link", styles)
+        self.assertNotIn(".origin-label", styles)
+        self.assertNotIn(".stream-tier", styles)
 
     def test_feedback_validation_and_recipient_privacy(self):
         email, message, is_bot = web_app.validate_feedback_payload({
@@ -443,7 +452,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260729-5", html)
+        self.assertIn("20260730-1", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -456,7 +465,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260729-5")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260730-1")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)

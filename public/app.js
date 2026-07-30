@@ -680,14 +680,7 @@ function renderEvents(items) {
 function renderEventCard(item) {
   const href = safeHttpUrl(item.url);
   const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 条信源合并</span>` : "";
-  const timeLabel = item.published_precision === "unknown"
-    ? "发现时间（原文未标注）"
-    : item.published_precision === "date" ? "新闻日期" : "新闻时间";
-  const originLabel = item.assessment_label || "待结构化评审";
   const title = escapeHtml(contentTitle(item));
-  const originalLink = href
-    ? `<a class="event-source-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`
-    : "";
   const importance = item.importance_score !== null && item.importance_score !== undefined
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
@@ -699,8 +692,6 @@ function renderEventCard(item) {
   const impactLabel = escapeHtml(item.impact_label || "待评审");
   const evidenceLabel = escapeHtml(item.evidence_label || "待评审");
   const isSelected = Number(item.is_selected ?? (state.mode === "selected" ? 1 : 0)) === 1;
-  const streamLabel = escapeHtml(item.selection_label || (isSelected ? "精选" : "观察"));
-  const streamClass = escapeHtml(item.selection_status || (isSelected ? "selected" : "observed"));
   const signals = `
     <div class="event-signals">
       <div class="signal-score importance-score${importance === null ? " is-pending" : ""}">
@@ -715,7 +706,6 @@ function renderEventCard(item) {
           ? `<span class="score-pending">待评审</span>`
           : `<progress value="${evidenceScore}" max="100" aria-label="证据置信 ${evidenceScore} 分"></progress>`}
       </div>
-      <span class="origin-label">${escapeHtml(originLabel)}</span>
     </div>
   `;
   if (!isSelected) {
@@ -725,14 +715,12 @@ function renderEventCard(item) {
           <time class="event-time compact-time" datetime="${escapeHtml(item.published_at)}">
             <strong>${fmtTime(item.published_at, item.published_precision)}</strong>
           </time>
-          <span class="stream-tier ${streamClass}">${streamLabel}</span>
           <div class="compact-event-copy">
             <div class="event-kicker">
               <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
               <span aria-hidden="true">/</span>
               <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
               ${merged}
-              ${originalLink}
             </div>
             <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
             <p class="compact-summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
@@ -754,17 +742,14 @@ function renderEventCard(item) {
     <article class="event event-selected">
       <div class="event-head">
         <time class="event-time" datetime="${escapeHtml(item.published_at)}">
-          <span>${escapeHtml(timeLabel)}</span>
           <strong>${fmtTime(item.published_at, item.published_precision)}</strong>
         </time>
         <div class="event-content">
           <div class="event-kicker">
-            <span class="stream-tier ${streamClass}">${streamLabel}</span>
             <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
             <span aria-hidden="true">/</span>
             <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
             ${merged}
-            ${originalLink}
           </div>
           ${favoriteButtonMarkup(item)}
           <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
@@ -1024,7 +1009,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260729-5");
+    const data = await fetchJson("/bootstrap.json?v=20260730-1");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     applyHotTopics(data.hot_topics);
