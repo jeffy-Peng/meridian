@@ -742,12 +742,20 @@ input:focus {
 
 .event-time {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   padding-top: 2px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
+}
+
+.event-time .event-date {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .04em;
 }
 
 .event-time strong {
@@ -1756,7 +1764,7 @@ input::placeholder {
 }
 
 .event-time {
-  gap: 6px;
+  gap: 3px;
   padding-top: 2px;
 }
 
@@ -2410,16 +2418,6 @@ input::placeholder {
   white-space: nowrap;
 }
 
-.compact-summary {
-  overflow: hidden;
-  margin: 3px 0 0;
-  color: var(--subtle);
-  font-size: 10px;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .compact-state {
   display: flex;
   justify-content: flex-end;
@@ -2684,9 +2682,9 @@ input::placeholder {
   }
 
   .event-time {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: grid;
+    justify-items: start;
+    gap: 2px;
     padding: 0;
   }
 
@@ -2732,13 +2730,6 @@ input::placeholder {
     display: -webkit-box;
     overflow: hidden;
     font-size: 13px;
-    white-space: normal;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .compact-summary {
-    display: -webkit-box;
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

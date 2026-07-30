@@ -335,8 +335,8 @@ function fmtDayKey(key, fallbackValue) {
   return `${month}月${day}日 ${weekday}`;
 }
 
-function fmtTime(value, precision = "datetime") {
-  if (!value) return "--:--";
+function fmtTimeParts(value, precision = "datetime") {
+  if (!value) return { date: "--", time: "--:--" };
   const parts = new Intl.DateTimeFormat("zh-CN", {
     timeZone: DISPLAY_TIME_ZONE,
     month: "2-digit",
@@ -346,10 +346,16 @@ function fmtTime(value, precision = "datetime") {
   }).formatToParts(new Date(value));
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
-  if (precision === "date") return `${month}-${day}`;
+  const date = `${month}-${day}`;
+  if (precision === "date") return { date, time: "" };
   const hour = parts.find((part) => part.type === "hour")?.value;
   const minute = parts.find((part) => part.type === "minute")?.value;
-  return `${month}-${day} ${hour}:${minute}`;
+  return { date, time: `${hour}:${minute}` };
+}
+
+function fmtTime(value, precision = "datetime") {
+  const { date, time } = fmtTimeParts(value, precision);
+  return [date, time].filter(Boolean).join(" ");
 }
 
 function eventTypeLabel(id) {
@@ -681,6 +687,11 @@ function renderEventCard(item) {
   const href = safeHttpUrl(item.url);
   const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 条信源合并</span>` : "";
   const title = escapeHtml(contentTitle(item));
+  const eventTime = fmtTimeParts(item.published_at, item.published_precision);
+  const eventTimeMarkup = `
+    <span class="event-date">${escapeHtml(eventTime.date)}</span>
+    ${eventTime.time ? `<strong class="event-clock">${escapeHtml(eventTime.time)}</strong>` : ""}
+  `;
   const importance = item.importance_score !== null && item.importance_score !== undefined
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
@@ -713,7 +724,7 @@ function renderEventCard(item) {
       <article class="event event-compact event-all">
         <div class="event-compact-grid">
           <time class="event-time compact-time" datetime="${escapeHtml(item.published_at)}">
-            <strong>${fmtTime(item.published_at, item.published_precision)}</strong>
+            ${eventTimeMarkup}
           </time>
           <div class="compact-event-copy">
             <div class="event-kicker">
@@ -723,7 +734,6 @@ function renderEventCard(item) {
               ${merged}
             </div>
             <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
-            <p class="compact-summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
           </div>
           <span class="compact-state${importance === null || evidenceScore === null ? " is-pending" : ""}"
                 aria-label="${importance === null || evidenceScore === null
@@ -742,7 +752,7 @@ function renderEventCard(item) {
     <article class="event event-selected">
       <div class="event-head">
         <time class="event-time" datetime="${escapeHtml(item.published_at)}">
-          <strong>${fmtTime(item.published_at, item.published_precision)}</strong>
+          ${eventTimeMarkup}
         </time>
         <div class="event-content">
           <div class="event-kicker">
@@ -1009,7 +1019,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260730-1");
+    const data = await fetchJson("/bootstrap.json?v=20260730-2");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     applyHotTopics(data.hot_topics);

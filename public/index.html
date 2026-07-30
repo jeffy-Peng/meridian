@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.11.3">
+  <meta name="app-version" content="1.11.4">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260730-1">
+  <link rel="stylesheet" href="/styles.css?v=20260730-2">
 </head>
 <body>
   <aside class="sidebar">
@@ -114,13 +114,22 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.11.3</strong>
+            <strong>v1.11.4</strong>
           </div>
             <time datetime="2026-07-30">2026.07.30</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.11.3">
+          <li class="release-entry current" data-version="1.11.4">
+            <div class="release-meta"><strong>v1.11.4</strong><time datetime="2026-07-30">2026.07.30</time></div>
+            <h3>时间拆分与全量瘦身</h3>
+            <ul>
+              <li>每条事件的日期与时间改为上下两行，时间位置更稳定，扫读节奏更清楚。</li>
+              <li>全量事件移除概括正文，仅保留必要元信息、标题、双分值和收藏操作。</li>
+              <li>精选事件继续保留摘要，维持重点阅读与全量扫描之间的信息层级。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.11.3">
             <div class="release-meta"><strong>v1.11.3</strong><time datetime="2026-07-30">2026.07.30</time></div>
             <h3>核心信息聚焦</h3>
             <ul>
@@ -342,6 +351,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260730-1"></script>
+  <script src="/app.js?v=20260730-2"></script>
 </body>
 </html>
