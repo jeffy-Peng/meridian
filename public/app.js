@@ -1019,7 +1019,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260730-2");
+    const data = await fetchJson("/bootstrap.json?v=20260731-1");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     applyHotTopics(data.hot_topics);

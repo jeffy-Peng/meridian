@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.11.4">
+  <meta name="app-version" content="1.12.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260730-2">
+  <link rel="stylesheet" href="/styles.css?v=20260731-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -114,13 +114,22 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.11.4</strong>
+            <strong>v1.12.0</strong>
           </div>
-            <time datetime="2026-07-30">2026.07.30</time>
+            <time datetime="2026-07-31">2026.07.31</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.11.4">
+          <li class="release-entry current" data-version="1.12.0">
+            <div class="release-meta"><strong>v1.12.0</strong><time datetime="2026-07-31">2026.07.31</time></div>
+            <h3>同一事件合并</h3>
+            <ul>
+              <li>同一事实的多篇报道会跨事件类型与标题改写合并为一条事件，并保留完整来源链。</li>
+              <li>聚合会结合公司、共同产品、关键动作和合作方识别语义相同的报道，不同事实仍保持独立。</li>
+              <li>同源转载不再计作独立交叉确认，近三天已入库的重复事件也会安全归并。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.11.4">
             <div class="release-meta"><strong>v1.11.4</strong><time datetime="2026-07-30">2026.07.30</time></div>
             <h3>时间拆分与全量瘦身</h3>
             <ul>
@@ -351,6 +360,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260730-2"></script>
+  <script src="/app.js?v=20260731-1"></script>
 </body>
 </html>

@@ -68,6 +68,84 @@ DATA_STALE_AFTER_HOURS = 2
 MAX_ARTICLE_BYTES = 2_000_000
 MAX_FEED_BYTES = 4_000_000
 MAX_REDIRECTS = 5
+DUPLICATE_EVENT_WINDOW_HOURS = 36
+DUPLICATE_EVENT_LOOKBACK_DAYS = 3
+DUPLICATE_TITLE_CJK_SIMILARITY = 0.72
+SAME_EVENT_ACTION_FAMILIES = {
+    "integration": (
+        "整合",
+        "合并",
+        "并入",
+        "并到",
+        "收编",
+        "融合",
+        "合体",
+        "重组",
+        "调整",
+        "拆分",
+        "更名",
+        "变成",
+        "归入",
+        "收归",
+        "integrate",
+        "integrated",
+        "integration",
+        "merge",
+        "merged",
+        "merger",
+        "combine",
+        "combined",
+        "consolidation",
+        "restructure",
+        "restructured",
+        "reorganization",
+        "folded into",
+        "rename",
+        "renamed",
+    ),
+    "partnership": (
+        "合作",
+        "联手",
+        "签约",
+        "签署",
+        "达成",
+        "携手",
+        "partner",
+        "partners",
+        "partnership",
+        "collaborate",
+        "collaboration",
+        "teams up",
+        "signs agreement",
+    ),
+}
+DUPLICATE_CJK_GENERIC_BIGRAMS = {
+    "公司",
+    "集团",
+    "业务",
+    "产品",
+    "团队",
+    "组织",
+    "战略",
+    "调整",
+    "发布",
+    "上线",
+    "合作",
+    "相关",
+    "人工",
+    "智能",
+    "推动",
+    "全面",
+    "首次",
+    "项目",
+    "行业",
+    "市场",
+    "服务",
+    "平台",
+    "达成",
+    "进行",
+    "宣布",
+}
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -1244,6 +1322,145 @@ def token_similarity(left: str, right: str) -> float:
     return len(left_tokens & right_tokens) / len(left_tokens | right_tokens)
 
 
+def cjk_bigrams(value: str) -> set[str]:
+    bigrams: set[str] = set()
+    for characters in re.findall(r"[\u4e00-\u9fff]+", value or ""):
+        bigrams.update(
+            characters[index:index + 2]
+            for index in range(len(characters) - 1)
+        )
+    return bigrams
+
+
+def cjk_title_similarity(left: str, right: str) -> float:
+    left_bigrams = cjk_bigrams(left)
+    right_bigrams = cjk_bigrams(right)
+    if min(len(left_bigrams), len(right_bigrams)) < 5:
+        return 0.0
+    return (2 * len(left_bigrams & right_bigrams)) / (len(left_bigrams) + len(right_bigrams))
+
+
+def same_event_action_families(value: str) -> set[str]:
+    return {
+        family
+        for family, terms in SAME_EVENT_ACTION_FAMILIES.items()
+        if any(contains_term(value, term) for term in terms)
+    }
+
+
+def distinctive_title_bigrams(
+    value: str,
+    topic_aliases: list[str],
+    ignored_bigrams: set[str],
+) -> set[str]:
+    masked = value or ""
+    for alias in topic_aliases:
+        if re.search(r"[\u4e00-\u9fff]", alias):
+            masked = masked.replace(alias, " ")
+    for terms in SAME_EVENT_ACTION_FAMILIES.values():
+        for term in terms:
+            if re.search(r"[\u4e00-\u9fff]", term):
+                masked = masked.replace(term, " ")
+    return cjk_bigrams(masked) - ignored_bigrams
+
+
+def company_match_profile(
+    conn: sqlite3.Connection,
+    company_id: str,
+) -> tuple[list[str], set[str]]:
+    row = conn.execute(
+        "SELECT name, aliases_json FROM companies WHERE id = ?",
+        (company_id,),
+    ).fetchone()
+    if row is None:
+        return [], set(DUPLICATE_CJK_GENERIC_BIGRAMS)
+    try:
+        aliases = [str(alias).strip() for alias in json.loads(row["aliases_json"] or "[]")]
+    except (TypeError, ValueError, json.JSONDecodeError):
+        aliases = []
+
+    company_aliases = {normalize_for_match(company_id), normalize_for_match(row["name"] or "")}
+    if aliases:
+        company_aliases.add(normalize_for_match(aliases[0]))
+    if len(aliases) > 1 and not re.search(r"[\u4e00-\u9fff]", row["name"] or ""):
+        second_alias = normalize_for_match(aliases[1])
+        if re.search(r"[\u4e00-\u9fff]", second_alias):
+            company_aliases.add(second_alias)
+
+    topic_aliases: list[str] = []
+    for alias in sorted(aliases, key=lambda value: len(normalize_for_match(value))):
+        normalized = normalize_for_match(alias)
+        if len(normalized) < 2 or normalized in company_aliases or normalized in AMBIGUOUS_ENTITY_ALIASES:
+            continue
+        if any(existing in normalized for existing in topic_aliases):
+            continue
+        topic_aliases.append(normalized)
+
+    ignored_bigrams = set(DUPLICATE_CJK_GENERIC_BIGRAMS)
+    for value in company_aliases:
+        ignored_bigrams.update(cjk_bigrams(value))
+    for terms in SAME_EVENT_ACTION_FAMILIES.values():
+        for term in terms:
+            ignored_bigrams.update(cjk_bigrams(term))
+    for alias in topic_aliases:
+        ignored_bigrams.update(cjk_bigrams(alias))
+    return topic_aliases, ignored_bigrams
+
+
+def company_topic_aliases(conn: sqlite3.Connection, company_id: str) -> list[str]:
+    return company_match_profile(conn, company_id)[0]
+
+
+def same_event_content(
+    item: dict[str, Any],
+    candidate: dict[str, Any],
+    topic_aliases: list[str],
+    ignored_bigrams: set[str] | None = None,
+) -> bool:
+    if item.get("canonical_url") and item.get("canonical_url") == candidate.get("canonical_url"):
+        return True
+
+    item_title = str(item.get("title", ""))
+    candidate_title = str(candidate.get("title", ""))
+    generic_title = any(
+        marker in title
+        for title in (item_title, candidate_title)
+        for marker in ("相关动态", "事件待概括")
+    )
+    if generic_title:
+        return False
+
+    for field in ("content_hash", "title_fingerprint", "event_key"):
+        if item.get(field) and item.get(field) == candidate.get(field):
+            return True
+
+    item_pending = str(item.get("content_origin") or "") == "pending_llm"
+    candidate_pending = str(candidate.get("content_origin") or "") == "pending_llm"
+    item_text = item_title if item_pending else f"{item_title} {item.get('summary', '')}"
+    candidate_text = (
+        candidate_title
+        if candidate_pending
+        else f"{candidate_title} {candidate.get('summary', '')}"
+    )
+    if token_similarity(item_text, candidate_text) >= 0.42:
+        return True
+    if cjk_title_similarity(item_title, candidate_title) >= DUPLICATE_TITLE_CJK_SIMILARITY:
+        return True
+
+    item_entities = {alias for alias in topic_aliases if contains_term(item_text, alias)}
+    candidate_entities = {alias for alias in topic_aliases if contains_term(candidate_text, alias)}
+    shared_entities = item_entities & candidate_entities
+    shared_actions = same_event_action_families(item_text) & same_event_action_families(candidate_text)
+    if len(shared_entities) >= 2 and shared_actions:
+        return True
+    ignored = ignored_bigrams or DUPLICATE_CJK_GENERIC_BIGRAMS
+    distinctive_bigrams = (
+        distinctive_title_bigrams(item_title, topic_aliases, ignored)
+        & distinctive_title_bigrams(candidate_title, topic_aliases, ignored)
+    )
+    return len(shared_entities) >= 1 and bool(shared_actions) and bool(distinctive_bigrams)
+
+
 def title_fingerprint(title: str) -> str:
     normalized = normalize_for_match(title)
     tokens = sorted(text_tokens(normalized))
@@ -1599,6 +1816,23 @@ def parse_ai_assessment_json(content: str, expected_request_id: str = "") -> dic
             return None
         if not has_cjk(title + summary + importance_reason + evidence_reason):
             return None
+        independence_denied = any(
+            marker in evidence_reason.lower()
+            for marker in (
+                "同源",
+                "转载",
+                "单一信源",
+                "单一来源",
+                "缺乏独立",
+                "same source",
+                "single source",
+                "syndicated",
+                "reprint",
+            )
+        )
+        if independence_denied and evidence_components["independence"] > 0:
+            evidence_score -= evidence_components["independence"]
+            evidence_components["independence"] = 0
         return {
             "title": title,
             "summary": summary,
@@ -2959,31 +3193,157 @@ def find_duplicate_event(conn: sqlite3.Connection, item: dict[str, Any], event_t
     if existing:
         return int(existing["id"])
 
-    event_day = event_day_from_iso(str(item.get("published_at", "")))
     rows = conn.execute(
         """
-        SELECT id, title, summary, title_fingerprint, content_hash, event_key
+        SELECT id, title, summary, canonical_url, title_fingerprint, content_hash, event_key, content_origin
         FROM events
         WHERE company_id = ?
-          AND event_type = ?
-          AND date(datetime(published_at, '+8 hours')) = ?
+          AND datetime(published_at) BETWEEN datetime(?, ?) AND datetime(?, ?)
         ORDER BY score DESC, published_at DESC, id DESC
-        LIMIT 20
+        LIMIT 80
         """,
-        (item.get("company_id", ""), event_type, event_day),
+        (
+            item.get("company_id", ""),
+            item.get("published_at", ""),
+            f"-{DUPLICATE_EVENT_WINDOW_HOURS} hours",
+            item.get("published_at", ""),
+            f"+{DUPLICATE_EVENT_WINDOW_HOURS} hours",
+        ),
     ).fetchall()
-    text = f"{item.get('title', '')} {item.get('summary', '')}"
+    topic_aliases, ignored_bigrams = company_match_profile(
+        conn,
+        str(item.get("company_id", "")),
+    )
     for row in rows:
-        if row["event_key"] and row["event_key"] == item.get("event_key"):
-            return int(row["id"])
-        if row["content_hash"] and row["content_hash"] == item.get("content_hash"):
-            return int(row["id"])
-        if row["title_fingerprint"] and row["title_fingerprint"] == item.get("title_fingerprint"):
-            return int(row["id"])
-        candidate_text = f"{row['title'] or ''} {row['summary'] or ''}"
-        if token_similarity(text, candidate_text) >= 0.42:
+        if same_event_content(item, dict(row), topic_aliases, ignored_bigrams):
             return int(row["id"])
     return None
+
+
+def event_representative_rank(event: dict[str, Any]) -> tuple[int, int, int, int, int, int]:
+    assessed = int(
+        str(event.get("assessment_model") or "") == configured_llm_model()
+        and int(event.get("assessment_version") or 0) in SUPPORTED_AI_ASSESSMENT_VERSIONS
+        and int(event.get("evidence_score") if event.get("evidence_score") is not None else -1) >= 0
+    )
+    tier_rank = {"A": 4, "B": 3, "C": 2, "D": 1}.get(str(event.get("source_tier") or ""), 0)
+    ready = int(str(event.get("content_origin") or "") == "llm")
+    return (
+        assessed,
+        ready,
+        tier_rank,
+        int(event.get("evidence_score") if event.get("evidence_score") is not None else -1),
+        int(event.get("score") or 0),
+        min(500, len(str(event.get("title") or "")) + len(str(event.get("summary") or ""))),
+    )
+
+
+def merge_event_records(
+    conn: sqlite3.Connection,
+    primary_id: int,
+    duplicate_ids: list[int],
+    reassess_ai: bool = True,
+) -> int:
+    merged = 0
+    for duplicate_id in duplicate_ids:
+        if duplicate_id == primary_id:
+            continue
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO event_sources(
+                event_id, raw_item_id, source_name, url, source_tier, published_at
+            )
+            SELECT ?, raw_item_id, source_name, url, source_tier, published_at
+            FROM event_sources
+            WHERE event_id = ?
+            """,
+            (primary_id, duplicate_id),
+        )
+        conn.execute("DELETE FROM event_sources WHERE event_id = ?", (duplicate_id,))
+        conn.execute(
+            "UPDATE raw_items SET event_id = ?, status = 'linked' WHERE event_id = ?",
+            (primary_id, duplicate_id),
+        )
+        deleted = conn.execute("DELETE FROM events WHERE id = ?", (duplicate_id,)).rowcount
+        merged += max(0, int(deleted or 0))
+    if merged:
+        update_event_evidence(conn, primary_id, reassess_ai=reassess_ai)
+    return merged
+
+
+def consolidate_duplicate_events(
+    conn: sqlite3.Connection,
+    lookback_days: int = DUPLICATE_EVENT_LOOKBACK_DAYS,
+    reassess_ai: bool = True,
+) -> dict[str, int]:
+    since = (
+        dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max(1, lookback_days))
+    ).isoformat().replace("+00:00", "Z")
+    rows = [
+        dict(row)
+        for row in conn.execute(
+            """
+            SELECT *
+            FROM events
+            WHERE datetime(published_at) >= datetime(?)
+            ORDER BY company_id, published_at, id
+            """,
+            (since,),
+        ).fetchall()
+    ]
+    parents = list(range(len(rows)))
+    profiles_by_company: dict[str, tuple[list[str], set[str]]] = {}
+
+    def find(index: int) -> int:
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        left_root = find(left)
+        right_root = find(right)
+        if left_root != right_root:
+            parents[right_root] = left_root
+
+    for left_index, left in enumerate(rows):
+        left_time = dt.datetime.fromisoformat(str(left["published_at"]).replace("Z", "+00:00"))
+        company_id = str(left["company_id"])
+        topic_aliases, ignored_bigrams = profiles_by_company.setdefault(
+            company_id,
+            company_match_profile(conn, company_id),
+        )
+        for right_index in range(left_index + 1, len(rows)):
+            right = rows[right_index]
+            if right["company_id"] != left["company_id"]:
+                break
+            right_time = dt.datetime.fromisoformat(str(right["published_at"]).replace("Z", "+00:00"))
+            if (right_time - left_time).total_seconds() > DUPLICATE_EVENT_WINDOW_HOURS * 3600:
+                break
+            if same_event_content(left, right, topic_aliases, ignored_bigrams):
+                union(left_index, right_index)
+
+    clusters: dict[int, list[dict[str, Any]]] = {}
+    for index, row in enumerate(rows):
+        clusters.setdefault(find(index), []).append(row)
+
+    consolidated_clusters = 0
+    removed_events = 0
+    for cluster in clusters.values():
+        if len(cluster) < 2:
+            continue
+        primary = max(cluster, key=event_representative_rank)
+        duplicate_ids = [int(event["id"]) for event in cluster if event["id"] != primary["id"]]
+        removed = merge_event_records(
+            conn,
+            int(primary["id"]),
+            duplicate_ids,
+            reassess_ai=reassess_ai,
+        )
+        if removed:
+            consolidated_clusters += 1
+            removed_events += removed
+    return {"clusters": consolidated_clusters, "events_removed": removed_events}
 
 
 def update_event_evidence(conn: sqlite3.Connection, event_id: int, reassess_ai: bool = False) -> None:
@@ -3051,10 +3411,23 @@ def update_event_evidence(conn: sqlite3.Connection, event_id: int, reassess_ai: 
                     ),
                 )
                 return
-            conn.execute(
-                "UPDATE events SET llm_last_error = ? WHERE id = ?",
-                ((LLM_LAST_ERROR or "ai_reassessment_failed")[:500], event_id),
-            )
+            error = (LLM_LAST_ERROR or "ai_reassessment_failed")[:500]
+            if len(sources) > 1:
+                conn.execute(
+                    "UPDATE events SET evidence_reason = ?, llm_last_error = ? WHERE id = ?",
+                    (
+                        f"已合并 {len(sources)} 条可追溯材料，核心主张可相互印证；"
+                        "其中可能包含转载或同源改写，材料数量不等同于独立信源数量，"
+                        "仍需以官方信息确认细节。",
+                        error,
+                        event_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    "UPDATE events SET llm_last_error = ? WHERE id = ?",
+                    (error, event_id),
+                )
         evidence_score = int(event["evidence_score"])
         conn.execute(
             "UPDATE events SET confidence = ?, push_level = ? WHERE id = ?",
@@ -3350,7 +3723,16 @@ def refresh_sources() -> dict[str, Any]:
     started_at = iso_now()
     WECHAT_ACCOUNT_FETCH_CACHE.clear()
     base_headers = {"User-Agent": "BigTechRadarMVP/0.6 (+incremental source monitoring; contact: local research prototype)"}
-    result = {"checked": 0, "inserted": 0, "merged": 0, "new_raw": 0, "unchanged": 0, "skipped": 0, "errors": []}
+    result = {
+        "checked": 0,
+        "inserted": 0,
+        "merged": 0,
+        "consolidated": 0,
+        "new_raw": 0,
+        "unchanged": 0,
+        "skipped": 0,
+        "errors": [],
+    }
 
     try:
         with connect() as conn:
@@ -3612,6 +3994,8 @@ def refresh_sources() -> dict[str, Any]:
                         (source_id, iso_now(), iso_now()),
                     )
 
+            consolidation = consolidate_duplicate_events(conn)
+            result["consolidated"] = consolidation["events_removed"]
             conn.execute(
                 """
                 INSERT INTO refresh_runs(started_at, finished_at, checked, inserted, skipped, ok, errors_json)

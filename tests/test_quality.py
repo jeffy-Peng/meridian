@@ -197,9 +197,11 @@ class ClassificationTests(unittest.TestCase):
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.11.4">', html)
-        self.assertIn('class="release-entry current" data-version="1.11.4"', html)
-        self.assertIn("20260730-2", html)
+        self.assertIn('<meta name="app-version" content="1.12.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.12.0"', html)
+        self.assertIn("同一事件合并", html)
+        self.assertIn("同源转载不再计作独立交叉确认", html)
+        self.assertIn("20260731-1", html)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -455,7 +457,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260730-2", html)
+        self.assertIn("20260731-1", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -468,7 +470,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260730-2")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260731-1")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)
@@ -592,6 +594,260 @@ class SecurityTests(unittest.TestCase):
 
 
 class RobustnessTests(unittest.TestCase):
+    def test_cross_type_event_deduplication_keeps_distinct_same_company_news(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                now = app.iso_now()
+                aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("bytedance", "ByteDance", json.dumps(aliases, ensure_ascii=False)),
+                    )
+                    source_id = connection.execute(
+                        """
+                        INSERT INTO sources(
+                            company_id, name, url, type, credibility, tier, category
+                        )
+                        VALUES ('bytedance', 'Media feed', 'https://example.com/feed',
+                                'media_rss', 80, 'C', 'top_media')
+                        """
+                    ).lastrowid
+                    items = [
+                        {
+                            "company_id": "bytedance",
+                            "company_name": "ByteDance",
+                            "title": "字节跳动启动AI业务组织调整，飞书与豆包产品团队合并",
+                            "summary": "飞书产品团队并入豆包，销售团队与火山引擎整合。",
+                            "url": "https://example.com/reorganization",
+                            "source_name": "Media A",
+                            "source_type": "media_rss",
+                            "source_tier": "C",
+                            "source_category": "top_media",
+                            "credibility": 80,
+                            "published_at": now,
+                        },
+                        {
+                            "company_id": "bytedance",
+                            "company_name": "ByteDance",
+                            "title": "飞书豆包合体内测，AI可自动生成周报",
+                            "summary": "字节跳动将飞书与豆包整合，相关能力正在内测。",
+                            "url": "https://example.com/ai-office",
+                            "source_name": "Media B",
+                            "source_type": "media_rss",
+                            "source_tier": "C",
+                            "source_category": "top_media",
+                            "credibility": 78,
+                            "published_at": now,
+                        },
+                        {
+                            "company_id": "bytedance",
+                            "company_name": "ByteDance",
+                            "title": "字节跳动AI业务年收入达40亿美元",
+                            "summary": "报道披露其AI业务年度经常性收入，但没有提及飞书组织调整。",
+                            "url": "https://example.com/ai-revenue",
+                            "source_name": "Media C",
+                            "source_type": "media_rss",
+                            "source_tier": "C",
+                            "source_category": "top_media",
+                            "credibility": 80,
+                            "published_at": now,
+                        },
+                    ]
+                    event_types = ["organization", "ai", "ai"]
+
+                    def source_content(item, _event_type):
+                        return {
+                            "title": item["title"],
+                            "summary": item["summary"],
+                            "content_origin": "source",
+                            "llm_model": "",
+                        }
+
+                    statuses = []
+                    with patch.object(app, "localize_event_content", side_effect=source_content):
+                        for item, event_type in zip(items, event_types):
+                            raw_item_id, prepared = app.insert_raw_item(connection, source_id, item)
+                            prepared["_event_type"] = event_type
+                            statuses.append(app.persist_event(connection, prepared, raw_item_id))
+
+                    self.assertEqual(statuses, ["inserted", "merged", "inserted"])
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM events").fetchone()[0], 2)
+                    merged_event_id = connection.execute(
+                        "SELECT event_id FROM raw_items WHERE url = ?",
+                        ("https://example.com/reorganization",),
+                    ).fetchone()[0]
+                    self.assertEqual(
+                        connection.execute(
+                            "SELECT event_id FROM raw_items WHERE url = ?",
+                            ("https://example.com/ai-office",),
+                        ).fetchone()[0],
+                        merged_event_id,
+                    )
+                    self.assertNotEqual(
+                        connection.execute(
+                            "SELECT event_id FROM raw_items WHERE url = ?",
+                            ("https://example.com/ai-revenue",),
+                        ).fetchone()[0],
+                        merged_event_id,
+                    )
+                    self.assertEqual(
+                        connection.execute(
+                            "SELECT COUNT(*) FROM event_sources WHERE event_id = ?",
+                            (merged_event_id,),
+                        ).fetchone()[0],
+                        2,
+                    )
+
+    def test_single_product_partnership_requires_the_same_counterparty(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with app.connect() as connection:
+                    aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("bytedance", "ByteDance", json.dumps(aliases, ensure_ascii=False)),
+                    )
+                    topic_aliases, ignored_bigrams = app.company_match_profile(
+                        connection,
+                        "bytedance",
+                    )
+                    saic = {
+                        "title": "上汽集团与飞书达成集团层面战略合作",
+                        "summary": "双方将合作推动人工智能应用。",
+                    }
+                    saic_rewrite = {
+                        "title": "上汽联手飞书推动AI组织变革",
+                        "summary": "上汽集团采用飞书平台推动组织升级。",
+                    }
+                    xiaomi = {
+                        "title": "小米与飞书达成战略合作",
+                        "summary": "双方将在企业协作领域展开合作。",
+                    }
+                    self.assertTrue(
+                        app.same_event_content(
+                            saic,
+                            saic_rewrite,
+                            topic_aliases,
+                            ignored_bigrams,
+                        )
+                    )
+                    self.assertFalse(
+                        app.same_event_content(
+                            saic,
+                            xiaomi,
+                            topic_aliases,
+                            ignored_bigrams,
+                        )
+                    )
+
+    def test_recent_duplicate_consolidation_migrates_existing_evidence(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                now = app.iso_now()
+                aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("bytedance", "ByteDance", json.dumps(aliases, ensure_ascii=False)),
+                    )
+                    source_id = connection.execute(
+                        """
+                        INSERT INTO sources(
+                            company_id, name, url, type, credibility, tier, category
+                        )
+                        VALUES ('bytedance', 'Media feed', 'https://example.com/feed',
+                                'media_rss', 80, 'C', 'top_media')
+                        """
+                    ).lastrowid
+                    items = [
+                        {
+                            "company_id": "bytedance",
+                            "company_name": "ByteDance",
+                            "title": "字节AI业务大调整：飞书、豆包、火山引擎全面整合",
+                            "summary": "字节跳动对飞书、豆包和火山引擎进行组织整合。",
+                            "url": "https://example.com/first",
+                            "source_name": "Media A",
+                            "source_type": "media_rss",
+                            "source_tier": "C",
+                            "source_category": "top_media",
+                            "credibility": 80,
+                            "published_at": now,
+                        },
+                        {
+                            "company_id": "bytedance",
+                            "company_name": "ByteDance",
+                            "title": "豆包收编飞书，字节重组AI办公业务",
+                            "summary": "飞书产品线并入豆包，火山引擎承接相关销售团队。",
+                            "url": "https://example.com/second",
+                            "source_name": "Media B",
+                            "source_type": "media_rss",
+                            "source_tier": "C",
+                            "source_category": "top_media",
+                            "credibility": 78,
+                            "published_at": now,
+                        },
+                    ]
+
+                    def source_content(item, _event_type):
+                        return {
+                            "title": item["title"],
+                            "summary": item["summary"],
+                            "content_origin": "source",
+                            "llm_model": "",
+                        }
+
+                    with (
+                        patch.object(app, "find_duplicate_event", return_value=None),
+                        patch.object(app, "localize_event_content", side_effect=source_content),
+                    ):
+                        for item in items:
+                            raw_item_id, prepared = app.insert_raw_item(connection, source_id, item)
+                            prepared["_event_type"] = "organization"
+                            self.assertEqual(app.persist_event(connection, prepared, raw_item_id), "inserted")
+
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM events").fetchone()[0], 2)
+                    result = app.consolidate_duplicate_events(connection, reassess_ai=False)
+                    self.assertEqual(result, {"clusters": 1, "events_removed": 1})
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM events").fetchone()[0], 1)
+                    event_id = connection.execute("SELECT id FROM events").fetchone()[0]
+                    self.assertEqual(
+                        connection.execute(
+                            "SELECT COUNT(*) FROM event_sources WHERE event_id = ?",
+                            (event_id,),
+                        ).fetchone()[0],
+                        2,
+                    )
+                    self.assertEqual(
+                        connection.execute(
+                            "SELECT COUNT(*) FROM raw_items WHERE event_id = ? AND status = 'linked'",
+                            (event_id,),
+                        ).fetchone()[0],
+                        2,
+                    )
+                    connection.execute(
+                        """
+                        UPDATE events
+                        SET assessment_model = ?, assessment_version = ?, evidence_score = 70,
+                            content_origin = 'llm', llm_required = 1
+                        WHERE id = ?
+                        """,
+                        (app.configured_llm_model(), app.AI_ASSESSMENT_VERSION, event_id),
+                    )
+                    with patch.object(app, "llm_localize_event", return_value=None):
+                        app.update_event_evidence(connection, event_id, reassess_ai=True)
+                    evidence_reason = connection.execute(
+                        "SELECT evidence_reason FROM events WHERE id = ?",
+                        (event_id,),
+                    ).fetchone()[0]
+                    self.assertIn("2 条可追溯材料", evidence_reason)
+
     def test_html_source_parser_falls_back_after_empty_feed_parse(self):
         page = '<html><body><a href="/news/model-launch">Company launches a new AI model</a></body></html>'
         items = app.parse_source_items(page, "https://example.com/news")
@@ -770,6 +1026,33 @@ class RobustnessTests(unittest.TestCase):
             "evidence_reason_zh": "信息来自可核验的一手公告。",
         }, ensure_ascii=False)
         self.assertIsNone(app.parse_ai_assessment_json(content))
+
+    def test_ai_assessment_does_not_count_same_source_rewrites_as_independent(self):
+        content = json.dumps({
+            "title_zh": "字节跳动整合飞书与豆包",
+            "summary_zh": "字节跳动调整企业服务业务，将飞书产品团队与豆包团队整合。",
+            "claim_type": "fact",
+            "impact_components": {
+                "change_magnitude": 20,
+                "impact_scope": 20,
+                "commitment": 15,
+                "persistence": 10,
+                "novelty": 5,
+            },
+            "evidence_components": {
+                "directness": 30,
+                "verifiability": 20,
+                "source_reliability": 20,
+                "independence": 10,
+            },
+            "importance_score": 70,
+            "evidence_score": 80,
+            "importance_reason_zh": "该调整涉及核心产品团队与企业服务资源配置。",
+            "evidence_reason_zh": "多家媒体报道但均为同源改写，缺乏独立交叉验证。",
+        }, ensure_ascii=False)
+        parsed = app.parse_ai_assessment_json(content)
+        self.assertEqual(parsed["evidence_components"]["independence"], 0)
+        self.assertEqual(parsed["evidence_score"], 70)
 
     def test_ai_assessment_rejects_cross_request_response(self):
         content = json.dumps({
