@@ -4541,11 +4541,27 @@ def decorate_event_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             str(item.get("company_name", "")),
         )
         item["event_label"] = display_event_label(item)
+        item["tags"] = event_tags(item)
         item["title"] = rewrite_template_title(item)
         item["summary"] = rewrite_template_summary(item)
         if item.get("published_precision") not in {"datetime", "date", "unknown"}:
             item["published_precision"] = "datetime"
     return items
+
+
+def event_tags(item: dict[str, Any]) -> list[dict[str, str]]:
+    event_type = str(item.get("event_type") or "general")
+    tags = [{
+        "id": f"type:{event_type}",
+        "label": DISPLAY_EVENT_LABELS.get(event_type, EVENT_TYPE_LABELS.get(event_type, "综合")),
+    }]
+    for group in EVENT_TYPE_GROUPS:
+        if event_type not in group["event_types"]:
+            continue
+        if group["label"] != tags[0]["label"]:
+            tags.append({"id": f"group:{group['id']}", "label": group["label"]})
+        break
+    return tags
 
 
 def event_mode_filter(mode: str, min_score: int, alias: str = "e", allow_templates: bool = False) -> tuple[str, list[Any], str]:
@@ -4942,11 +4958,25 @@ def event_group_type_ids(config: dict[str, Any], group_id: str) -> list[str]:
 def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
     mode = (query.get("mode", ["selected"])[0] or "selected")[:20]
     min_score = query_int(query, "min_score", 0 if mode == "all" else 50, 0, 100)
-    company = query.get("company", [""])[0][:80]
+    companies: list[str] = []
+    for raw_value in query.get("company", []):
+        for candidate in str(raw_value)[:2000].split(","):
+            company_id = candidate.strip()
+            if (
+                company_id
+                and company_id not in companies
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", company_id)
+            ):
+                companies.append(company_id)
+            if len(companies) >= 50:
+                break
+        if len(companies) >= 50:
+            break
     region = query.get("region", [""])[0][:20]
     segment = query.get("segment", [""])[0][:40]
     event_type = query.get("event_type", [""])[0][:40]
     event_group = query.get("event_group", [""])[0][:40]
+    event_tag = query.get("tag", [""])[0][:80]
     source_tier = query.get("source_tier", [""])[0][:8]
     push_level = query.get("push_level", [""])[0][:40]
     keyword = query.get("q", [""])[0].strip()[:120]
@@ -4964,9 +4994,10 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
     where = [mode_sql]
     if not include_demo:
         where.append("e.url NOT LIKE 'demo://%'")
-    if company:
-        where.append("e.company_id = ?")
-        params.append(company)
+    if companies:
+        placeholders = ",".join("?" for _ in companies)
+        where.append(f"e.company_id IN ({placeholders})")
+        params.extend(companies)
     if region:
         where.append("c.region = ?")
         params.append(region)
@@ -4982,6 +5013,18 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
             placeholders = ",".join("?" for _ in type_ids)
             where.append(f"e.event_type IN ({placeholders})")
             params.extend(type_ids)
+    if event_tag.startswith("type:"):
+        tagged_type = event_tag.removeprefix("type:")
+        if tagged_type in EVENT_TYPE_LABELS:
+            where.append("e.event_type = ?")
+            params.append(tagged_type)
+    elif event_tag.startswith("group:"):
+        tagged_group = event_tag.removeprefix("group:")
+        tagged_types = event_group_type_ids(load_config(), tagged_group)
+        if tagged_types:
+            placeholders = ",".join("?" for _ in tagged_types)
+            where.append(f"e.event_type IN ({placeholders})")
+            params.extend(tagged_types)
     if source_tier:
         where.append("e.source_tier = ?")
         params.append(source_tier)
@@ -5083,6 +5126,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
             "id": normalized_mode,
             "label": EVENT_STREAM_MODES[normalized_mode],
         },
+        "tag": event_tag,
     }
 
 

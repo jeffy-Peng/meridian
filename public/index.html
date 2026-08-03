@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.12.0">
+  <meta name="app-version" content="1.13.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260731-1">
+  <link rel="stylesheet" href="/styles.css?v=20260803-6">
 </head>
 <body>
   <aside class="sidebar">
@@ -23,13 +23,17 @@
       <div class="side-tabs" role="tablist" aria-label="侧栏工作区">
         <button type="button" role="tab" data-side-tab="companies" class="active" aria-selected="true">公司</button>
         <button type="button" role="tab" data-side-tab="favorites" aria-selected="false">收藏</button>
-        <button type="button" role="tab" data-side-tab="feedback" aria-selected="false">反馈</button>
-        <button type="button" role="tab" data-side-tab="method" aria-selected="false">方法</button>
         <button type="button" role="tab" data-side-tab="version" aria-selected="false">版本</button>
+        <button type="button" role="tab" data-side-tab="method" aria-selected="false">方法</button>
+        <button type="button" role="tab" data-side-tab="feedback" aria-selected="false">反馈</button>
       </div>
 
       <div class="side-panel active" data-side-panel="companies" role="tabpanel">
-        <nav id="companyNav"></nav>
+        <div class="company-picker-guide">
+          <span id="companyPickerHint">点击公司可多选</span>
+          <button id="clearCompaniesBtn" type="button" hidden>清空</button>
+        </div>
+        <nav id="companyNav" aria-label="公司筛选，可多选"></nav>
       </div>
 
       <div class="side-panel" data-side-panel="favorites" role="tabpanel" hidden>
@@ -114,13 +118,24 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.12.0</strong>
+            <strong>v1.13.0</strong>
           </div>
-            <time datetime="2026-07-31">2026.07.31</time>
+            <time datetime="2026-08-03">2026.08.03</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.12.0">
+          <li class="release-entry current" data-version="1.13.0">
+            <div class="release-meta"><strong>v1.13.0</strong><time datetime="2026-08-03">2026.08.03</time></div>
+            <h3>组合时间线与事件标签</h3>
+            <ul>
+              <li>左侧公司支持同时多选，可把多家企业的事件合并到同一时间线中比较。</li>
+              <li>公司列表与事件卡片改用官方 Logo 和公司名称，不再展示每日信息条数。</li>
+              <li>事件时间移到左侧时间轴，仅以实心点和时间文字标记；卡片从公司身份开始阅读。</li>
+              <li>事件标签与两项评分并排展示，点击标签可查看全部同类事件并通过网址分享。</li>
+              <li>快速连续切换公司时只采用最后一次请求结果，避免旧数据覆盖当前筛选。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.12.0">
             <div class="release-meta"><strong>v1.12.0</strong><time datetime="2026-07-31">2026.07.31</time></div>
             <h3>同一事件合并</h3>
             <ul>
@@ -348,6 +363,8 @@
           <button id="clearFiltersBtn" class="clear-filters" type="button" disabled>清除筛选</button>
         </section>
       </section>
+      <div id="activeCompanyFilters" class="active-company-filters" aria-live="polite" hidden></div>
+      <div id="activeTagFilter" class="active-tag-filter" aria-live="polite" hidden></div>
     </section>
 
     <section class="layout">
@@ -360,6 +377,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260731-1"></script>
+  <script src="/app.js?v=20260803-6"></script>
 </body>
 </html>

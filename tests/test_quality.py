@@ -189,19 +189,33 @@ class ClassificationTests(unittest.TestCase):
         self.assertIn(">全部事件</button>", html)
         self.assertIn(">重点事件</button>", html)
         self.assertIn("event-compact event-all", source)
-        self.assertIn("event event-selected", source)
+        self.assertIn('isExpanded ? "event-selected" : "event-compact event-all"', source)
+        self.assertIn('class="company-logo"', source)
+        self.assertNotIn("today_event_count || 0", source)
+        self.assertIn('class="timeline-event-time"', source)
+        self.assertIn('data-event-tag="${escapeHtml(tag.id)}"', source)
 
     def test_sidebar_workspace_and_aihot_source_are_configured(self):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+        frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
         for tab in ("companies", "favorites", "feedback", "method", "version"):
             self.assertIn(f'data-side-tab="{tab}"', html)
             self.assertIn(f'data-side-panel="{tab}"', html)
-        self.assertIn('<meta name="app-version" content="1.12.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.12.0"', html)
-        self.assertIn("同一事件合并", html)
-        self.assertIn("同源转载不再计作独立交叉确认", html)
-        self.assertIn("20260731-1", html)
+        tab_positions = [
+            html.index(f'data-side-tab="{tab}"')
+            for tab in ("companies", "favorites", "version", "method", "feedback")
+        ]
+        self.assertEqual(tab_positions, sorted(tab_positions))
+        self.assertIn('<meta name="app-version" content="1.13.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.13.0"', html)
+        self.assertIn("多公司组合视图", html)
+        self.assertIn("侧栏顺序调整为公司、收藏、版本、方法、反馈", html)
+        self.assertIn("20260803-6", html)
+        self.assertIn('id="activeCompanyFilters"', html)
+        self.assertIn("activeCompanies: []", frontend)
+        self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
+        self.assertIn('window.addEventListener("popstate"', frontend)
         self.assertNotIn("generatedAt", html)
         self.assertIn("搜索公司、事件或关键词", html)
         aihot = [source for source in config["public_sources"] if source["url"] == "https://aihot.virxact.com/feed.xml"]
@@ -391,13 +405,20 @@ class SecurityTests(unittest.TestCase):
         self.assertIn("escapeHtml(contentSummary(item)", source)
         self.assertNotIn('href="${item.url}"', source)
         self.assertNotIn('"规则评分"', source)
-        self.assertIn('class="signal-score importance-score', source)
-        self.assertIn('class="signal-score evidence-score', source)
+        self.assertIn('class="event-score importance-score', source)
+        self.assertIn('class="event-score evidence-score', source)
         self.assertIn('aria-label="重要性 ${importance} 分"', source)
         self.assertIn('aria-label="证据置信 ${evidenceScore} 分"', source)
-        self.assertIn('<span class="compact-pending">待评审</span>', source)
-        self.assertIn('class="event-date"', source)
-        self.assertIn('class="event-clock"', source)
+        self.assertIn('class="event-company-row"', source)
+        self.assertIn('const isExpanded = state.mode === "selected"', source)
+        self.assertIn('<small>重要性</small><strong>${importance}</strong>', source)
+        self.assertIn('<small>证据置信</small><strong>${evidenceScore}</strong>', source)
+        self.assertNotIn("const impactLabel", source)
+        self.assertNotIn("const evidenceLabel", source)
+        self.assertNotIn('class="compact-pending"', source)
+        self.assertNotIn('class="score-pending"', source)
+        self.assertNotIn('class="event-time', source)
+        self.assertIn('class="timeline-event-marker"', source)
         self.assertIn('content: " ↗"', styles)
         self.assertNotIn("证据链与判断依据", source)
         self.assertNotIn('class="evidence-panel"', source)
@@ -417,6 +438,27 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn(".compact-summary", styles)
         self.assertNotIn(".origin-label", styles)
         self.assertNotIn(".stream-tier", styles)
+
+    def test_company_logos_cover_every_configured_company(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        sources = json.loads((ROOT / "public" / "company-logos" / "sources.json").read_text(encoding="utf-8"))
+        company_ids = {company["id"] for company in config["companies"]}
+        logo_ids = {path.stem for path in (ROOT / "public" / "company-logos").glob("*.svg")}
+        frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
+        self.assertEqual(logo_ids, company_ids)
+        self.assertEqual(set(sources), company_ids)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260803-6', frontend)
+        self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
+        self.assertIn(".company-logo img", styles)
+
+    def test_timeline_markers_are_plain_dots_without_rings(self):
+        styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
+        day_marker = styles.split(".day-marker {", 1)[1].split("}", 1)[0]
+        event_marker = styles.split(".timeline-event-marker {", 1)[1].split("}", 1)[0]
+        for marker in (day_marker, event_marker):
+            self.assertIn("border: 0;", marker)
+            self.assertIn("box-shadow: none;", marker)
 
     def test_feedback_validation_and_recipient_privacy(self):
         email, message, is_bot = web_app.validate_feedback_payload({
@@ -457,7 +499,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260731-1", html)
+        self.assertIn("20260803-6", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -470,7 +512,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260731-1")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260803-6")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)
@@ -594,6 +636,82 @@ class SecurityTests(unittest.TestCase):
 
 
 class RobustnessTests(unittest.TestCase):
+    def test_event_filter_combines_multiple_companies(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                now = app.iso_now()
+                with app.connect() as connection:
+                    connection.executemany(
+                        """
+                        INSERT INTO companies(id, name, aliases_json, themes_json)
+                        VALUES (?, ?, '[]', '[]')
+                        """,
+                        [("alpha", "Alpha"), ("beta", "Beta"), ("gamma", "Gamma")],
+                    )
+                    connection.executemany(
+                        """
+                        INSERT INTO events(
+                            company_id, company_name, title, summary, url, source_name,
+                            source_type, credibility, event_type, score, confidence,
+                            push_level, why_it_matters, published_at, discovered_at, event_key
+                        )
+                        VALUES (?, ?, ?, ?, ?, 'Official', 'official_rss', 90, ?, 70,
+                                '高', '进入日报', 'Relevant update.', ?, ?, ?)
+                        """,
+                        [
+                            ("alpha", "Alpha", "Alpha update", "Alpha summary",
+                             "https://example.com/alpha", "ai", now, now, "alpha-event"),
+                            ("beta", "Beta", "Beta update", "Beta summary",
+                             "https://example.com/beta", "ai", now, now, "beta-event"),
+                            ("gamma", "Gamma", "Gamma update", "Gamma summary",
+                             "https://example.com/gamma", "strategy", now, now, "gamma-event"),
+                        ],
+                    )
+
+                combined = app.api_events({
+                    "company": ["alpha,beta"],
+                    "mode": ["all"],
+                    "page": ["1"],
+                    "page_size": ["5"],
+                })
+                self.assertEqual(combined["pagination"]["total"], 2)
+                self.assertEqual(
+                    {item["company_id"] for item in combined["items"]},
+                    {"alpha", "beta"},
+                )
+
+                single = app.api_events({
+                    "company": ["gamma"],
+                    "mode": ["all"],
+                    "page": ["1"],
+                    "page_size": ["5"],
+                })
+                self.assertEqual(single["pagination"]["total"], 1)
+                self.assertEqual(single["items"][0]["company_id"], "gamma")
+
+                ai_tagged = app.api_events({
+                    "tag": ["type:ai"],
+                    "mode": ["all"],
+                    "page": ["1"],
+                    "page_size": ["5"],
+                })
+                self.assertEqual(ai_tagged["pagination"]["total"], 2)
+                self.assertTrue(all(
+                    {"id": "type:ai", "label": "AI"} in item["tags"]
+                    for item in ai_tagged["items"]
+                ))
+
+                company_tagged = app.api_events({
+                    "tag": ["group:company"],
+                    "mode": ["all"],
+                    "page": ["1"],
+                    "page_size": ["5"],
+                })
+                self.assertEqual(company_tagged["pagination"]["total"], 1)
+                self.assertEqual(company_tagged["items"][0]["company_id"], "gamma")
+
     def test_cross_type_event_deduplication_keeps_distinct_same_company_news(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"

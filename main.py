@@ -49,7 +49,7 @@ _feedback_email_pattern = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 MAX_FEEDBACK_BODY_BYTES = 8192
 EVENT_QUERY_KEYS = {
     "mode", "company", "region", "segment", "event_type", "event_group", "source_tier",
-    "push_level", "q", "sort", "day", "date", "include_demo", "min_score", "page", "page_size",
+    "push_level", "q", "tag", "sort", "day", "date", "include_demo", "min_score", "page", "page_size",
 }
 
 

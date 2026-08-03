@@ -1,0 +1,134 @@
+{
+  "alibaba": {
+    "official_page": "https://www.alibabagroup.com/",
+    "asset_source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.alibabagroup.com&size=128"
+  },
+  "amazon": {
+    "official_page": "https://www.aboutamazon.com/",
+    "asset_source": "https://www.aboutamazon.com/_next/static/media/apple-touch-icon.706b1b87.png"
+  },
+  "anthropic": {
+    "official_page": "https://www.anthropic.com/",
+    "asset_source": "https://cdn.prod.website-files.com/67ce28cfec624e2b733f8a52/67d31dd7aa394792257596c5_webclip.png"
+  },
+  "apple": {
+    "official_page": "https://www.apple.com/",
+    "asset_source": "https://www.apple.com/favicon.ico"
+  },
+  "baichuan": {
+    "official_page": "https://www.baichuan-ai.com/",
+    "asset_source": "https://www.baichuan-ai.com/apple-touch-icon.png"
+  },
+  "baidu": {
+    "official_page": "https://home.baidu.com/",
+    "asset_source": "https://home.baidu.com/Public/img/favicon.ico"
+  },
+  "bytedance": {
+    "official_page": "https://www.bytedance.com/",
+    "asset_source": "embedded in official homepage"
+  },
+  "deepseek": {
+    "official_page": "https://www.deepseek.com/",
+    "asset_source": "https://www.deepseek.com/favicon.ico"
+  },
+  "didi": {
+    "official_page": "https://www.didiglobal.com/",
+    "asset_source": "https://website.didiglobal.com/DDlogo.ico"
+  },
+  "google": {
+    "official_page": "https://about.google/",
+    "asset_source": "https://www.gstatic.com/marketing-cms/assets/images/33/52/d31eb4894f69969b24d075e0d33c/favicon.png=s180"
+  },
+  "huawei": {
+    "official_page": "https://www.huawei.com/",
+    "asset_source": "https://www.huawei.com/-/media/htemplate-home/1.0.1.20251205144752/components/assets/img/apple-touch-icon-precomposed-180.png"
+  },
+  "jd": {
+    "official_page": "https://www.jd.com/",
+    "asset_source": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.jd.com&size=128"
+  },
+  "kuaishou": {
+    "official_page": "https://www.kuaishou.com/",
+    "asset_source": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.kuaishou.com&size=128"
+  },
+  "meituan": {
+    "official_page": "https://about.meituan.com/",
+    "asset_source": "https://s3plus.meituan.net/v1/mss_e2821d7f0cfe4ac1bf9202ecf9590e67/cdn-prod/file:1040877d/favicon-mt.ico"
+  },
+  "meta": {
+    "official_page": "https://about.meta.com/",
+    "asset_source": "https://static.xx.fbcdn.net/rsrc.php/yf/r/-7pQO6hUGK_.svg"
+  },
+  "microsoft": {
+    "official_page": "https://www.microsoft.com/",
+    "asset_source": "https://www.microsoft.com/favicon.ico?v2"
+  },
+  "minimax": {
+    "official_page": "https://www.minimaxi.com/",
+    "asset_source": "https://www.minimaxi.com/favicon.ico"
+  },
+  "moonshot": {
+    "official_page": "https://www.kimi.com/",
+    "asset_source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.kimi.com&size=128"
+  },
+  "nvidia": {
+    "official_page": "https://www.nvidia.com/",
+    "asset_source": "https://www.nvidia.com/favicon.ico"
+  },
+  "one_ai": {
+    "official_page": "https://www.01.ai/",
+    "asset_source": "https://www.01.ai/branding/apple-touch-icon.png"
+  },
+  "openai": {
+    "official_page": "https://openai.com/brand/",
+    "asset_source": "https://cdn.openai.com/brand/openai-logos.zip#OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg"
+  },
+  "oppo": {
+    "official_page": "https://www.oppo.com/",
+    "asset_source": "https://www.oppo.com/jimu/oppo-site/resources/images/favicon.ico"
+  },
+  "pdd": {
+    "official_page": "https://www.pddholdings.com/",
+    "asset_source": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.pinduoduo.com&size=128"
+  },
+  "samsung": {
+    "official_page": "https://www.samsung.com/",
+    "asset_source": "https://resources.samsung.com/etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/images/app_ico.png"
+  },
+  "stepfun": {
+    "official_page": "https://www.stepfun.com/",
+    "asset_source": "https://www.stepfun.com/step_favicon.svg"
+  },
+  "tencent": {
+    "official_page": "https://www.tencent.com/",
+    "asset_source": "https://www.tencent.com/wp-content/themes/tencent-web/assets/favicon/apple-touch-icon.png"
+  },
+  "tesla": {
+    "official_page": "https://www.tesla.com/",
+    "asset_source": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.tesla.com&size=128"
+  },
+  "trip": {
+    "official_page": "https://group.trip.com/",
+    "asset_source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://group.trip.com&size=128"
+  },
+  "vivo": {
+    "official_page": "https://www.vivo.com/",
+    "asset_source": "embedded in official homepage"
+  },
+  "xai": {
+    "official_page": "https://x.ai/",
+    "asset_source": "https://x.ai/apple-icon.png?apple-icon.21lxxn22zx2o2.png"
+  },
+  "xiaohongshu": {
+    "official_page": "https://www.xiaohongshu.com/",
+    "asset_source": "https://picasso-static.xiaohongshu.com/fe-platform/f43dc4a8baf03678996c62d8db6ebc01a82256ff.png"
+  },
+  "xiaomi": {
+    "official_page": "https://www.mi.com/global/",
+    "asset_source": "https://i02.appmifile.com/i18n/images/pwa/maskable-192x192.png"
+  },
+  "zhipu": {
+    "official_page": "https://www.zhipuai.cn/",
+    "asset_source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.zhipuai.cn&size=128"
+  }
+}

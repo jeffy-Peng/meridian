@@ -1,7 +1,7 @@
 const state = {
   overview: null,
   mode: "all",
-  activeCompany: "",
+  activeCompanies: [],
   contentLanguage: "zh",
   sideTab: "companies",
   favorites: [],
@@ -11,6 +11,7 @@ const state = {
   page: 1,
   pageSize: 20,
   eventGroup: "",
+  eventTag: "",
   sourcesLoaded: false,
   sourcesLoading: false,
 };
@@ -49,6 +50,10 @@ const sourceTierFilter = document.querySelector("#sourceTierFilter");
 const keywordFilter = document.querySelector("#keywordFilter");
 const modeButtons = document.querySelectorAll("[data-mode]");
 const clearFiltersBtn = document.querySelector("#clearFiltersBtn");
+const clearCompaniesBtn = document.querySelector("#clearCompaniesBtn");
+const companyPickerHint = document.querySelector("#companyPickerHint");
+const activeCompanyFilters = document.querySelector("#activeCompanyFilters");
+const activeTagFilter = document.querySelector("#activeTagFilter");
 const hotBoard = document.querySelector(".hot-board");
 const sourcePolicy = document.querySelector("#sourcePolicy");
 const sourceCatalog = document.querySelector("#sourceCatalog");
@@ -71,6 +76,8 @@ const SIDEBAR_KEY = "meridian-sidebar-collapsed";
 const CONTENT_LANGUAGE_KEY = "meridian-content-language";
 const SIDE_TAB_KEY = "meridian-side-tab";
 const FAVORITES_KEY = "meridian-favorites-v1";
+let hotTopicsRequestId = 0;
+let eventsRequestId = 0;
 
 function preferredTheme() {
   const saved = localStorage.getItem(THEME_KEY);
@@ -103,6 +110,8 @@ function applySidebarState(collapsed) {
 function initPreferences() {
   applyTheme(preferredTheme());
   applyContentLanguage(localStorage.getItem(CONTENT_LANGUAGE_KEY) === "original" ? "original" : "zh");
+  state.activeCompanies = companyIdsFromUrl();
+  state.eventTag = eventTagFromUrl();
   state.favorites = loadFavorites();
   setSideTab(localStorage.getItem(SIDE_TAB_KEY) || "companies");
   renderFavorites();
@@ -144,6 +153,145 @@ function setSideTab(tab) {
   });
   if (state.sideTab === "favorites") renderFavorites();
   if (state.sideTab === "method") loadSources();
+}
+
+function companyIdsFromUrl() {
+  const value = new URLSearchParams(window.location.search).get("company") || "";
+  return [...new Set(
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(item)),
+  )].slice(0, 50);
+}
+
+function eventTagFromUrl() {
+  const value = new URLSearchParams(window.location.search).get("tag") || "";
+  return /^(type|group):[A-Za-z0-9_-]{1,40}$/.test(value) ? value : "";
+}
+
+function normalizedCompanyIds(ids) {
+  const unique = [...new Set(ids)].slice(0, 50);
+  if (!state.overview) return unique;
+  const known = new Set(state.overview.companies.map((company) => company.id));
+  return unique.filter((companyId) => known.has(companyId));
+}
+
+function syncFilterUrl(historyMode = "replace") {
+  const url = new URL(window.location.href);
+  if (state.activeCompanies.length) {
+    url.searchParams.set("company", state.activeCompanies.join(","));
+  } else {
+    url.searchParams.delete("company");
+  }
+  if (state.eventTag) {
+    url.searchParams.set("tag", state.eventTag);
+  } else {
+    url.searchParams.delete("tag");
+  }
+  const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+  if (historyMode === "push") {
+    window.history.pushState({}, "", nextUrl);
+  } else {
+    window.history.replaceState({}, "", nextUrl);
+  }
+}
+
+function setActiveCompanies(ids, { historyMode = "push", reload = true } = {}) {
+  state.activeCompanies = normalizedCompanyIds(ids);
+  resetPage();
+  if (state.overview) {
+    renderCompanies(state.overview.companies);
+    renderActiveCompanyFilters();
+  }
+  syncFilterState();
+  if (historyMode) syncFilterUrl(historyMode);
+  if (reload) {
+    loadHotTopics();
+    loadEvents();
+  }
+}
+
+function renderActiveCompanyFilters() {
+  if (!activeCompanyFilters || !clearCompaniesBtn || !companyPickerHint) return;
+  const selected = state.activeCompanies
+    .map((companyId) => state.overview?.companies.find((company) => company.id === companyId))
+    .filter(Boolean);
+
+  clearCompaniesBtn.hidden = !selected.length;
+  companyPickerHint.textContent = selected.length
+    ? `已选 ${selected.length} 家，可继续添加`
+    : "点击公司可多选";
+  activeCompanyFilters.replaceChildren();
+  activeCompanyFilters.hidden = !selected.length;
+  if (!selected.length) return;
+
+  const summary = document.createElement("div");
+  summary.className = "company-filter-summary";
+  summary.innerHTML = `<strong>组合视图</strong><span>${selected.length} 家公司</span>`;
+
+  const chips = document.createElement("div");
+  chips.className = "company-filter-chips";
+  selected.forEach((company) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "company-filter-chip";
+    button.dataset.companyRemove = company.id;
+    const label = company.display_name || company.name;
+    button.setAttribute("aria-label", `移除 ${label}`);
+    button.innerHTML = `${companyLogoMarkup(company.id)}<span>${escapeHtml(label)}</span><i aria-hidden="true">×</i>`;
+    button.onclick = () => {
+      setActiveCompanies(state.activeCompanies.filter((companyId) => companyId !== company.id));
+    };
+    chips.appendChild(button);
+  });
+
+  activeCompanyFilters.append(summary, chips);
+}
+
+function tagLabel(tagId) {
+  const [kind, id] = String(tagId || "").split(":", 2);
+  if (kind === "type") {
+    const item = state.overview?.filters?.event_types?.find((entry) => entry.id === id);
+    return item?.short_label || item?.label || id;
+  }
+  if (kind === "group") {
+    const item = state.overview?.filters?.event_groups?.find((entry) => entry.id === id);
+    return item?.label || id;
+  }
+  return id || "";
+}
+
+function renderActiveTagFilter() {
+  if (!activeTagFilter) return;
+  activeTagFilter.replaceChildren();
+  activeTagFilter.hidden = !state.eventTag;
+  if (!state.eventTag) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "active-tag-chip";
+  button.setAttribute("aria-label", `清除标签 ${tagLabel(state.eventTag)}`);
+  button.innerHTML = `<span>标签</span><strong>${escapeHtml(tagLabel(state.eventTag))}</strong><i aria-hidden="true">×</i>`;
+  button.onclick = () => setActiveTag("");
+  activeTagFilter.appendChild(button);
+}
+
+function setActiveTag(tagId, { historyMode = "push", reload = true, scroll = true } = {}) {
+  state.eventTag = /^(type|group):[A-Za-z0-9_-]{1,40}$/.test(tagId || "") ? tagId : "";
+  state.mode = "all";
+  state.eventGroup = "";
+  state.page = 1;
+  if (eventTypeFilter) eventTypeFilter.value = "";
+  renderModeTabs();
+  renderActiveTagFilter();
+  if (historyMode) syncFilterUrl(historyMode);
+  if (reload) {
+    loadHotTopics();
+    loadEvents();
+  }
+  if (scroll && state.eventTag) {
+    requestAnimationFrame(() => eventList.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 }
 
 function loadFavorites() {
@@ -270,6 +418,12 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function companyLogoMarkup(companyId) {
+  const id = String(companyId || "company");
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260803-6`;
+  return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
+}
+
 function safeHttpUrl(value) {
   try {
     const url = new URL(String(value || ""), window.location.origin);
@@ -377,8 +531,9 @@ function renderModeTabs() {
 
 function syncFilterState() {
   if (!clearFiltersBtn) return;
-  clearFiltersBtn.disabled = !state.activeCompany
+  clearFiltersBtn.disabled = !state.activeCompanies.length
     && !state.eventGroup
+    && !state.eventTag
     && !state.sourceTier
     && !state.keyword;
 }
@@ -407,18 +562,20 @@ function renderCompanies(companies) {
 
     groupCompanies.forEach((company) => {
       const btn = document.createElement("button");
-      btn.className = `nav-item ${state.activeCompany === company.id ? "active" : ""}`;
+      const active = state.activeCompanies.includes(company.id);
+      btn.className = `nav-item ${active ? "active" : ""}`;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.title = active ? "从组合视图移除" : "加入组合视图";
+      const companyName = company.display_name || company.name;
       btn.innerHTML = `
-        <span>${escapeHtml(company.display_label || company.display_name || company.name)}</span>
-        <strong>${Number(company.today_event_count || 0)}</strong>
+        ${companyLogoMarkup(company.id)}
+        <span>${escapeHtml(companyName)}</span>
       `;
       btn.onclick = () => {
-        state.activeCompany = state.activeCompany === company.id ? "" : company.id;
-        resetPage();
-        renderCompanies(state.overview.companies);
-        syncFilterState();
-        loadHotTopics();
-        loadEvents();
+        const nextCompanies = active
+          ? state.activeCompanies.filter((companyId) => companyId !== company.id)
+          : [...state.activeCompanies, company.id];
+        setActiveCompanies(nextCompanies);
       };
       list.appendChild(btn);
     });
@@ -598,8 +755,9 @@ function renderRefreshStatus(refresh) {
 function queryParams(extra = {}) {
   const params = new URLSearchParams();
   params.set("mode", state.mode);
-  if (state.activeCompany) params.set("company", state.activeCompany);
+  if (state.activeCompanies.length) params.set("company", state.activeCompanies.join(","));
   if (state.eventGroup) params.set("event_group", state.eventGroup);
+  if (state.eventTag) params.set("tag", state.eventTag);
   if (state.sourceTier) params.set("source_tier", state.sourceTier);
   if (state.keyword) params.set("q", state.keyword);
   Object.entries(extra).forEach(([key, value]) => params.set(key, value));
@@ -676,22 +834,39 @@ function renderEvents(items) {
           <span class="day-toggle"></span>
         </summary>
         <div class="day-events">
-          ${group.items.map(renderEventCard).join("")}
+          ${group.items.map(renderTimelineEvent).join("")}
         </div>
       </details>
     `;
   }).join("");
 }
 
+function renderTimelineEvent(item) {
+  const eventTime = fmtTimeParts(item.published_at, item.published_precision);
+  const timeLabel = eventTime.time || (item.published_precision === "date" ? "全天" : "未注明");
+  return `
+    <div class="timeline-entry${state.mode === "selected" ? " is-selected" : ""}">
+      <time class="timeline-event-time" datetime="${escapeHtml(item.published_at)}">${escapeHtml(timeLabel)}</time>
+      <span class="timeline-event-marker" aria-hidden="true"></span>
+      ${renderEventCard(item)}
+    </div>
+  `;
+}
+
+function eventTagsMarkup(item) {
+  const tags = Array.isArray(item.tags) ? item.tags : [];
+  return tags.map((tag) => `
+    <button type="button" class="event-tag${state.eventTag === tag.id ? " active" : ""}" data-event-tag="${escapeHtml(tag.id)}"
+      aria-label="查看所有 ${escapeHtml(tag.label)} 事件">${escapeHtml(tag.label)}</button>
+  `).join("");
+}
+
 function renderEventCard(item) {
   const href = safeHttpUrl(item.url);
-  const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 条信源合并</span>` : "";
+  const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 个信源</span>` : "";
   const title = escapeHtml(contentTitle(item));
-  const eventTime = fmtTimeParts(item.published_at, item.published_precision);
-  const eventTimeMarkup = `
-    <span class="event-date">${escapeHtml(eventTime.date)}</span>
-    ${eventTime.time ? `<strong class="event-clock">${escapeHtml(eventTime.time)}</strong>` : ""}
-  `;
+  const companyName = item.display_company_name || item.company_name || "科技行业";
+  const company = escapeHtml(companyName);
   const importance = item.importance_score !== null && item.importance_score !== undefined
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
@@ -700,72 +875,25 @@ function renderEventCard(item) {
     && Number.isFinite(Number(item.evidence_score))
     ? Math.max(0, Math.min(100, Number(item.evidence_score)))
     : null;
-  const impactLabel = escapeHtml(item.impact_label || "待评审");
-  const evidenceLabel = escapeHtml(item.evidence_label || "待评审");
-  const isSelected = Number(item.is_selected ?? (state.mode === "selected" ? 1 : 0)) === 1;
-  const signals = `
-    <div class="event-signals">
-      <div class="signal-score importance-score${importance === null ? " is-pending" : ""}">
-        <span>重要性 · ${impactLabel}</span><strong>${importance === null ? "—" : importance}</strong>
-        ${importance === null
-          ? `<span class="score-pending">待评审</span>`
-          : `<progress value="${importance}" max="100" aria-label="重要性 ${importance} 分"></progress>`}
-      </div>
-      <div class="signal-score evidence-score${evidenceScore === null ? " is-pending" : ""}">
-        <span>证据置信 · ${evidenceLabel}</span><strong>${evidenceScore === null ? "—" : evidenceScore}</strong>
-        ${evidenceScore === null
-          ? `<span class="score-pending">待评审</span>`
-          : `<progress value="${evidenceScore}" max="100" aria-label="证据置信 ${evidenceScore} 分"></progress>`}
-      </div>
-    </div>
-  `;
-  if (!isSelected) {
-    return `
-      <article class="event event-compact event-all">
-        <div class="event-compact-grid">
-          <time class="event-time compact-time" datetime="${escapeHtml(item.published_at)}">
-            ${eventTimeMarkup}
-          </time>
-          <div class="compact-event-copy">
-            <div class="event-kicker">
-              <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
-              <span aria-hidden="true">/</span>
-              <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
-              ${merged}
-            </div>
-            <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
-          </div>
-          <span class="compact-state${importance === null || evidenceScore === null ? " is-pending" : ""}"
-                aria-label="${importance === null || evidenceScore === null
-                  ? "重要性与证据置信待评审"
-                  : `重要性 ${importance} 分，证据置信 ${evidenceScore} 分`}">
-            ${importance === null || evidenceScore === null
-              ? `<span class="compact-pending">待评审</span>`
-              : `<span><strong>${importance}</strong><small>重要</small></span><span><strong>${evidenceScore}</strong><small>置信</small></span>`}
-          </span>
-          ${favoriteButtonMarkup(item, true)}
-        </div>
-      </article>
-    `;
-  }
+  const isExpanded = state.mode === "selected";
+  const scores = [
+    importance === null ? "" : `<span class="event-score importance-score" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`,
+    evidenceScore === null ? "" : `<span class="event-score evidence-score" aria-label="证据置信 ${evidenceScore} 分"><small>证据置信</small><strong>${evidenceScore}</strong></span>`,
+  ].join("");
+  const tags = eventTagsMarkup(item);
   return `
-    <article class="event event-selected">
-      <div class="event-head">
-        <time class="event-time" datetime="${escapeHtml(item.published_at)}">
-          ${eventTimeMarkup}
-        </time>
-        <div class="event-content">
-          <div class="event-kicker">
-            <span class="event-company">${escapeHtml(item.display_company_name || item.company_name)}</span>
-            <span aria-hidden="true">/</span>
-            <span>${escapeHtml(item.event_label || eventTypeLabel(item.event_type))}</span>
-            ${merged}
-          </div>
-          ${favoriteButtonMarkup(item)}
-          <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
-          <p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>
-          ${signals}
-        </div>
+    <article class="event ${isExpanded ? "event-selected" : "event-compact event-all"}">
+      <div class="event-company-row">
+        ${companyLogoMarkup(item.company_id)}
+        <strong class="event-company">${company}</strong>
+        ${favoriteButtonMarkup(item, !isExpanded)}
+      </div>
+      <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+      ${isExpanded ? `<p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>` : ""}
+      <div class="event-meta-row">
+        <div class="event-tags" aria-label="事件标签">${tags}</div>
+        ${scores ? `<div class="event-score-group">${scores}</div>` : ""}
+        ${merged}
       </div>
     </article>
   `;
@@ -828,7 +956,14 @@ function renderPagination(meta) {
 
 function applyOverview(data) {
   state.overview = data;
+  const normalized = normalizedCompanyIds(state.activeCompanies);
+  if (normalized.join(",") !== state.activeCompanies.join(",")) {
+    state.activeCompanies = normalized;
+    syncFilterUrl("replace");
+  }
   renderCompanies(data.companies);
+  renderActiveCompanyFilters();
+  renderActiveTagFilter();
   renderSelects(data.filters);
   renderEventTaxonomy(data.filters.event_types);
   renderSourceCatalog(data.filters.source_catalog || []);
@@ -857,8 +992,10 @@ async function loadSources() {
 }
 
 async function loadHotTopics() {
+  const requestId = ++hotTopicsRequestId;
   const params = queryParams({ mode: "selected", sort: "hot", day: "today", page: 1, page_size: 5 });
-  applyHotTopics(await fetchJson(`/api/events?${params.toString()}`));
+  const data = await fetchJson(`/api/events?${params.toString()}`);
+  if (requestId === hotTopicsRequestId) applyHotTopics(data);
 }
 
 function applyHotTopics(data) {
@@ -873,14 +1010,18 @@ function applyEvents(data) {
 }
 
 async function loadEvents() {
+  const requestId = ++eventsRequestId;
   eventList.setAttribute("aria-busy", "true");
   eventList.classList.add("is-loading");
   const params = queryParams({ sort: "time", page: state.page, page_size: state.pageSize });
   try {
-    applyEvents(await fetchJson(`/api/events?${params.toString()}`));
+    const data = await fetchJson(`/api/events?${params.toString()}`);
+    if (requestId === eventsRequestId) applyEvents(data);
   } finally {
-    eventList.setAttribute("aria-busy", "false");
-    eventList.classList.remove("is-loading");
+    if (requestId === eventsRequestId) {
+      eventList.setAttribute("aria-busy", "false");
+      eventList.classList.remove("is-loading");
+    }
   }
 }
 
@@ -904,7 +1045,10 @@ modeButtons.forEach((button) => {
 
 eventTypeFilter.onchange = () => {
   state.eventGroup = eventTypeFilter.value;
+  state.eventTag = "";
   resetPage();
+  renderActiveTagFilter();
+  syncFilterUrl("replace");
   syncFilterState();
   loadHotTopics();
   loadEvents();
@@ -928,20 +1072,36 @@ keywordFilter.oninput = debounce(() => {
 
 if (clearFiltersBtn) {
   clearFiltersBtn.onclick = () => {
-    state.activeCompany = "";
+    state.activeCompanies = [];
     state.eventGroup = "";
+    state.eventTag = "";
     state.sourceTier = "";
     state.keyword = "";
     state.page = 1;
     eventTypeFilter.value = "";
     sourceTierFilter.value = "";
     keywordFilter.value = "";
+    syncFilterUrl("push");
     renderModeTabs();
     renderCompanies(state.overview.companies);
+    renderActiveCompanyFilters();
+    renderActiveTagFilter();
     loadHotTopics();
     loadEvents();
   };
 }
+
+if (clearCompaniesBtn) {
+  clearCompaniesBtn.onclick = () => setActiveCompanies([]);
+}
+
+window.addEventListener("popstate", () => {
+  state.eventTag = eventTagFromUrl();
+  setActiveCompanies(companyIdsFromUrl(), { historyMode: "", reload: false });
+  renderActiveTagFilter();
+  loadHotTopics();
+  loadEvents();
+});
 
 languageButtons.forEach((button) => {
   button.onclick = () => {
@@ -959,6 +1119,12 @@ sideTabButtons.forEach((button) => {
 });
 
 document.addEventListener("click", (event) => {
+  const tagButton = event.target.closest?.("[data-event-tag]");
+  if (tagButton) {
+    event.preventDefault();
+    setActiveTag(tagButton.dataset.eventTag || "");
+    return;
+  }
   const button = event.target.closest?.("[data-favorite-key]");
   if (!button) return;
   event.preventDefault();
@@ -1019,11 +1185,15 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260731-1");
+    const data = await fetchJson("/bootstrap.json?v=20260803-6");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
-    applyHotTopics(data.hot_topics);
-    applyEvents(data.events);
+    if (state.activeCompanies.length || state.eventTag) {
+      await Promise.all([loadHotTopics(), loadEvents()]);
+    } else {
+      applyHotTopics(data.hot_topics);
+      applyEvents(data.events);
+    }
     return;
   } catch {
     await Promise.all([loadOverview(), loadHotTopics(), loadEvents()]);
