@@ -1994,6 +1994,79 @@
       ]
     },
     {
+      "id": "netease",
+      "name": "NetEase",
+      "region": "china",
+      "sector": "游戏/教育/音乐/AI",
+      "watch_level": "core",
+      "aliases": [
+        "NetEase",
+        "网易有道",
+        "有道",
+        "网易",
+        "Youdao",
+        "有道词典",
+        "有道智云"
+      ],
+      "themes": [
+        "ai",
+        "games",
+        "education",
+        "music",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "网易投资者关系新闻",
+          "url": "https://ir.netease.com/news-releases",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 96,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "有道智云 AI 开放平台",
+          "url": "https://ai.youdao.com/DOCSIRMA/html/thinkflow/api/guide/index.html",
+          "type": "official_html",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "网易/有道核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28NetEase+OR+%E7%BD%91%E6%98%93+OR+Youdao+OR+%E7%BD%91%E6%98%93%E6%9C%89%E9%81%93+OR+%E6%9C%89%E9%81%93%E6%99%BA%E4%BA%91%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+games+OR+education+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：网易有道",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%BD%91%E6%98%93%E6%9C%89%E9%81%93&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
       "id": "baidu",
       "name": "Baidu",
       "region": "china",
@@ -4224,150 +4297,6 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
-        }
-      ]
-    },
-    {
-      "id": "baichuan",
-      "name": "Baichuan AI",
-      "region": "china",
-      "sector": "基础模型/医疗AI/企业AI",
-      "watch_level": "core",
-      "aliases": [
-        "Baichuan AI",
-        "百川智能",
-        "Baichuan",
-        "百小应",
-        "Baichuan-M3"
-      ],
-      "themes": [
-        "ai",
-        "model",
-        "healthcare",
-        "enterprise",
-        "developer",
-        "capital"
-      ],
-      "sources": [
-        {
-          "name": "微信公众号：百川智能Baichuan",
-          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%B7%9D%E6%99%BA%E8%83%BDBaichuan&role=company_official&verified=1&days=7",
-          "type": "wechat_account_feed",
-          "tier": "A",
-          "category": "wechat_account",
-          "credibility": 92,
-          "enabled": true,
-          "max_items": 5,
-          "date_strategy": "feed",
-          "scope": "core_wechat"
-        },
-        {
-          "name": "Baichuan AI 核心媒体 RSS",
-          "url": "https://news.google.com/rss/search?q=%28%22Baichuan+AI%22+OR+%E7%99%BE%E5%B7%9D%E6%99%BA%E8%83%BD%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
-          "type": "media_rss",
-          "tier": "C",
-          "category": "top_media",
-          "credibility": 76,
-          "enabled": true,
-          "max_items": 4,
-          "date_strategy": "feed",
-          "scope": "monitor"
-        },
-        {
-          "name": "百川智能官网",
-          "url": "https://www.baichuan-ai.com/",
-          "type": "reference",
-          "tier": "A",
-          "category": "official",
-          "credibility": 90,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "article",
-          "scope": "reference"
-        },
-        {
-          "name": "百川智能 GitHub",
-          "url": "https://github.com/baichuan-inc",
-          "type": "reference",
-          "tier": "B",
-          "category": "developer_docs",
-          "credibility": 86,
-          "enabled": false,
-          "max_items": 2,
-          "date_strategy": "article",
-          "scope": "reference"
-        }
-      ]
-    },
-    {
-      "id": "one_ai",
-      "name": "01.AI",
-      "region": "china",
-      "sector": "基础模型/企业AI/行业解决方案",
-      "watch_level": "core",
-      "aliases": [
-        "01.AI",
-        "零一万物",
-        "Yi-Large",
-        "Yi-Lightning",
-        "李开复"
-      ],
-      "themes": [
-        "ai",
-        "model",
-        "enterprise",
-        "agent",
-        "developer",
-        "capital"
-      ],
-      "sources": [
-        {
-          "name": "零一万物新闻中心",
-          "url": "https://www.lingyiwanwu.com/newsroom",
-          "type": "official_html",
-          "tier": "A",
-          "category": "official",
-          "credibility": 92,
-          "enabled": true,
-          "max_items": 8,
-          "date_strategy": "article",
-          "scope": "core"
-        },
-        {
-          "name": "01.AI 核心媒体 RSS",
-          "url": "https://news.google.com/rss/search?q=%28%2201.AI%22+OR+%E9%9B%B6%E4%B8%80%E4%B8%87%E7%89%A9%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
-          "type": "media_rss",
-          "tier": "C",
-          "category": "top_media",
-          "credibility": 76,
-          "enabled": true,
-          "max_items": 4,
-          "date_strategy": "feed",
-          "scope": "monitor"
-        },
-        {
-          "name": "微信公众号：零一万物",
-          "url": "wechat-account://newrank?provider=newrank&account=%E9%9B%B6%E4%B8%80%E4%B8%87%E7%89%A9&role=company_official&verified=1&days=7",
-          "type": "wechat_account_feed",
-          "tier": "A",
-          "category": "wechat_account",
-          "credibility": 92,
-          "enabled": true,
-          "max_items": 5,
-          "date_strategy": "feed",
-          "scope": "core_wechat"
-        },
-        {
-          "name": "零一万物 GitHub",
-          "url": "https://github.com/01-ai",
-          "type": "reference",
-          "tier": "B",
-          "category": "developer_docs",
-          "credibility": 86,
-          "enabled": false,
-          "max_items": 2,
-          "date_strategy": "article",
-          "scope": "reference"
         }
       ]
     },

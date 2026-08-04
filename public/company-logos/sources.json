@@ -15,10 +15,6 @@
     "official_page": "https://www.apple.com/",
     "asset_source": "https://www.apple.com/favicon.ico"
   },
-  "baichuan": {
-    "official_page": "https://www.baichuan-ai.com/",
-    "asset_source": "https://www.baichuan-ai.com/apple-touch-icon.png"
-  },
   "baidu": {
     "official_page": "https://home.baidu.com/",
     "asset_source": "https://home.baidu.com/Public/img/favicon.ico"
@@ -71,13 +67,13 @@
     "official_page": "https://www.kimi.com/",
     "asset_source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.kimi.com&size=128"
   },
+  "netease": {
+    "official_page": "https://www.youdao.com/",
+    "asset_source": "https://ydlunacommon-cdn.nosdn.127.net/cb776e6995f1c703706cf8c4c39a7520.png"
+  },
   "nvidia": {
     "official_page": "https://www.nvidia.com/",
     "asset_source": "https://www.nvidia.com/favicon.ico"
-  },
-  "one_ai": {
-    "official_page": "https://www.01.ai/",
-    "asset_source": "https://www.01.ai/branding/apple-touch-icon.png"
   },
   "openai": {
     "official_page": "https://openai.com/brand/",

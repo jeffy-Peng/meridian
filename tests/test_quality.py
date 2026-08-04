@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import socket
 import sqlite3
 import tempfile
@@ -33,6 +34,41 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(app.classify_event("the company said results")[0], "general")
         self.assertEqual(app.classify_event("marketplace update")[0], "commerce")
         self.assertEqual(app.classify_event("AI agent launch")[0], "ai")
+
+    def test_negated_ai_mentions_do_not_override_strategy_signals(self):
+        self.assertEqual(
+            app.classify_event("拼多多一个月内连购两栋楼，押注供应链而非AI入口")[0],
+            "strategy",
+        )
+        self.assertEqual(app.classify_event("拼多多囤楼而非囤算力，不追AI风口")[0], "strategy")
+        self.assertEqual(app.classify_event("网易有道全线产品完成DeepSeek-V4-Flash升级")[0], "ai")
+
+    def test_explicit_subject_precedes_a_mentioned_model_brand(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with app.connect() as connection:
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("deepseek", "DeepSeek", json.dumps(["DeepSeek", "深度求索", "DeepSeek-V4"], ensure_ascii=False)),
+                    )
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("netease", "NetEase", json.dumps(["NetEase", "网易有道", "有道", "网易"], ensure_ascii=False)),
+                    )
+                    matched = app.explicit_subject_company_match(
+                        connection,
+                        "网易有道全线产品完成DeepSeek-V4-Flash升级",
+                    )
+                    self.assertEqual(matched["id"], "netease")
+                    matched = app.explicit_subject_company_match(connection, "DeepSeek发布V4模型")
+                    self.assertEqual(matched["id"], "deepseek")
+                    matched = app.explicit_subject_company_match(
+                        connection,
+                        "TikTok AI内容治理升级 - 手机网易网",
+                    )
+                    self.assertIsNone(matched)
 
     def test_ambiguous_aliases_do_not_attribute_companies(self):
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
@@ -114,7 +150,7 @@ class ClassificationTests(unittest.TestCase):
 
     def test_authoritative_launch_guarantee_applies_to_every_company(self):
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(config["companies"]), 33)
+        self.assertEqual(len(config["companies"]), 32)
         for company in config["companies"]:
             with self.subTest(company=company["id"]):
                 self.assertEqual(
@@ -145,13 +181,13 @@ class ClassificationTests(unittest.TestCase):
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
         companies = {item["id"]: item for item in config["companies"]}
         removed = {
-            "netease", "antgroup", "lenovo", "kingsoft", "bilibili", "iqiyi", "360",
+            "baichuan", "one_ai", "antgroup", "lenovo", "kingsoft", "bilibili", "iqiyi", "360",
             "weibo", "oracle", "netflix", "uber", "salesforce", "adobe",
             "mistral", "perplexity", "cohere", "huggingface", "sensetime",
         }
         added = {
             "openai", "anthropic", "xai", "deepseek", "moonshot", "zhipu", "minimax",
-            "baichuan", "one_ai", "stepfun",
+            "netease", "stepfun",
         }
         self.assertTrue(removed.isdisjoint(companies))
         self.assertTrue(added.issubset(companies))
@@ -168,7 +204,7 @@ class ClassificationTests(unittest.TestCase):
             region: sum(company["region"] == region for company in config["companies"])
             for region in ("china", "global")
         }
-        self.assertEqual(counts, {"china": 22, "global": 11})
+        self.assertEqual(counts, {"china": 21, "global": 11})
 
     def test_frontend_has_two_modes_region_columns_and_bottom_pagination(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -189,7 +225,9 @@ class ClassificationTests(unittest.TestCase):
         self.assertIn(">全部事件</button>", html)
         self.assertIn(">重点事件</button>", html)
         self.assertIn("event-compact event-all", source)
-        self.assertIn('isExpanded ? "event-selected" : "event-compact event-all"', source)
+        self.assertIn('state.mode === "selected" || isSelectedEvent', source)
+        self.assertIn('state.mode === "all" && isSelectedEvent', source)
+        self.assertIn('event-selected${isHighlighted ? " event-highlighted" : ""}', source)
         self.assertIn('class="company-logo"', source)
         self.assertNotIn("today_event_count || 0", source)
         self.assertIn('class="timeline-event-time"', source)
@@ -207,11 +245,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.13.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.13.0"', html)
-        self.assertIn("多公司组合视图", html)
-        self.assertIn("侧栏顺序调整为公司、收藏、版本、方法、反馈", html)
-        self.assertIn("20260803-6", html)
+        self.assertIn('<meta name="app-version" content="1.14.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.14.0"', html)
+        self.assertIn("公司筛选支持多选", html)
+        self.assertIn("企业清单移除百川智能、零一万物", html)
+        self.assertIn("20260804-1", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -448,7 +486,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260803-6', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-1', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -459,6 +497,29 @@ class SecurityTests(unittest.TestCase):
         for marker in (day_marker, event_marker):
             self.assertIn("border: 0;", marker)
             self.assertIn("box-shadow: none;", marker)
+
+    def test_all_mode_distinguishes_selected_cards_but_selected_mode_does_not(self):
+        frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('state.mode === "all" && Number(item.is_selected ?? 0) === 1', frontend)
+        self.assertIn(".event-highlighted::before", styles)
+        self.assertIn(".event-all::before", styles)
+        self.assertNotIn(".event-selected::before", styles)
+
+    def test_release_history_is_complete_and_newest_first(self):
+        html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+        matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
+        versions = [match.group(1) for match in matches]
+        self.assertEqual(versions[0], "1.14.0")
+        parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
+        self.assertEqual(parsed, sorted(parsed, reverse=True))
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else html.index("</ol>", match.end())
+            release = html[match.end():end]
+            self.assertRegex(release, r'<time datetime="\d{4}-\d{2}-\d{2}">')
+            self.assertRegex(release, r"<h3>[^<]+</h3>")
+            self.assertGreaterEqual(release.count("<li>"), 2)
+            self.assertLessEqual(release.count("<li>"), 5)
 
     def test_feedback_validation_and_recipient_privacy(self):
         email, message, is_bot = web_app.validate_feedback_payload({
@@ -499,7 +560,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260803-6", html)
+        self.assertIn("20260804-1", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -512,7 +573,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260803-6")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260804-1")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)

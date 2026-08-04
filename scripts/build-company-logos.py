@@ -52,8 +52,7 @@ COMPANY_PAGES = {
     "moonshot": "https://www.kimi.com/",
     "zhipu": "https://www.zhipuai.cn/",
     "minimax": "https://www.minimaxi.com/",
-    "baichuan": "https://www.baichuan-ai.com/",
-    "one_ai": "https://www.01.ai/",
+    "netease": "https://www.youdao.com/",
     "stepfun": "https://www.stepfun.com/",
 }
 
@@ -97,6 +96,7 @@ PINNED_ASSETS = {
         "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&"
         "fallback_opts=TYPE,SIZE,URL&url=http://www.zhipuai.cn&size=128"
     ),
+    "netease": "https://ydlunacommon-cdn.nosdn.127.net/cb776e6995f1c703706cf8c4c39a7520.png",
 }
 
 

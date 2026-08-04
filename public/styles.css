@@ -2359,22 +2359,24 @@ input::placeholder {
 }
 
 .event-selected,
-.event-all {
+.event-all,
+.event-highlighted {
   position: relative;
   overflow: hidden;
 }
 
-.event-selected::before,
-.event-all::before {
+.event-all::before,
+.event-highlighted::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--accent);
+  width: 3px;
+  background: var(--green);
 }
 
-.event-all::before {
-  display: none;
+.event-highlighted::before {
+  width: 4px;
+  background: var(--accent);
 }
 
 .event-compact {
@@ -2447,7 +2449,7 @@ input::placeholder {
   box-shadow: none;
 }
 
-.timeline-entry.is-selected .timeline-event-marker {
+.timeline-entry.is-highlighted .timeline-event-marker {
   background: var(--accent);
   box-shadow: none;
 }

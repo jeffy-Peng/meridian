@@ -420,7 +420,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260803-6`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-1`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 
@@ -844,8 +844,9 @@ function renderEvents(items) {
 function renderTimelineEvent(item) {
   const eventTime = fmtTimeParts(item.published_at, item.published_precision);
   const timeLabel = eventTime.time || (item.published_precision === "date" ? "全天" : "未注明");
+  const isHighlighted = state.mode === "all" && Number(item.is_selected ?? 0) === 1;
   return `
-    <div class="timeline-entry${state.mode === "selected" ? " is-selected" : ""}">
+    <div class="timeline-entry${isHighlighted ? " is-highlighted" : ""}">
       <time class="timeline-event-time" datetime="${escapeHtml(item.published_at)}">${escapeHtml(timeLabel)}</time>
       <span class="timeline-event-marker" aria-hidden="true"></span>
       ${renderEventCard(item)}
@@ -875,14 +876,16 @@ function renderEventCard(item) {
     && Number.isFinite(Number(item.evidence_score))
     ? Math.max(0, Math.min(100, Number(item.evidence_score)))
     : null;
-  const isExpanded = state.mode === "selected";
+  const isSelectedEvent = Number(item.is_selected ?? 0) === 1;
+  const isExpanded = state.mode === "selected" || isSelectedEvent;
+  const isHighlighted = state.mode === "all" && isSelectedEvent;
   const scores = [
     importance === null ? "" : `<span class="event-score importance-score" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`,
     evidenceScore === null ? "" : `<span class="event-score evidence-score" aria-label="证据置信 ${evidenceScore} 分"><small>证据置信</small><strong>${evidenceScore}</strong></span>`,
   ].join("");
   const tags = eventTagsMarkup(item);
   return `
-    <article class="event ${isExpanded ? "event-selected" : "event-compact event-all"}">
+    <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}">
       <div class="event-company-row">
         ${companyLogoMarkup(item.company_id)}
         <strong class="event-company">${company}</strong>
@@ -1185,7 +1188,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260803-6");
+    const data = await fetchJson("/bootstrap.json?v=20260804-1");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     if (state.activeCompanies.length || state.eventTag) {

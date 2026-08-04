@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.13.0">
+  <meta name="app-version" content="1.14.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260803-6">
+  <link rel="stylesheet" href="/styles.css?v=20260804-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -82,8 +82,8 @@
           <h3>筛选逻辑</h3>
           <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
-          <p><strong>决策层：</strong>已完成 AI 评审的事件展示重要性与证据置信分值；未完成评审时只显示“待评审”，不以规则分替代。</p>
-          <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作的优先待审项；卡片以色带区分层级，标题直达来源。</p>
+          <p><strong>决策层：</strong>已完成 AI 评审的事件展示重要性与证据置信分值；未完成评审时不展示分值，也不以规则分替代。</p>
+          <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作；全部事件以色带与信息密度区分层级，标题直达来源。</p>
           <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
           <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
@@ -118,192 +118,192 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.13.0</strong>
+            <strong>v1.14.0</strong>
           </div>
-            <time datetime="2026-08-03">2026.08.03</time>
+            <time datetime="2026-08-04">2026.08.04</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.13.0">
-            <div class="release-meta"><strong>v1.13.0</strong><time datetime="2026-08-03">2026.08.03</time></div>
-            <h3>组合时间线与事件标签</h3>
+          <li class="release-entry current" data-version="1.14.0">
+            <div class="release-meta"><strong>v1.14.0</strong><time datetime="2026-08-04">2026.08.04</time></div>
+            <h3>归因、分类与事件层级</h3>
             <ul>
-              <li>左侧公司支持同时多选，可把多家企业的事件合并到同一时间线中比较。</li>
-              <li>公司列表与事件卡片改用官方 Logo 和公司名称，不再展示每日信息条数。</li>
-              <li>事件时间移到左侧时间轴，仅以实心点和时间文字标记；卡片从公司身份开始阅读。</li>
-              <li>事件标签与两项评分并排展示，点击标签可查看全部同类事件并通过网址分享。</li>
-              <li>快速连续切换公司时只采用最后一次请求结果，避免旧数据覆盖当前筛选。</li>
+              <li>企业清单移除百川智能、零一万物，新增网易有道及官方 Logo 与信源。</li>
+              <li>主体识别优先判断标题中的明确行动方，避免把模型或产品名误当公司主体。</li>
+              <li>分类规则识别“而非 AI”等否定语境；拼多多购楼事件调整为战略与公司战略标签。</li>
+              <li>全部事件恢复重点色带与完整卡片，普通事件保持紧凑；重点事件页统一为无色差完整卡片。</li>
+              <li>重写历史版本说明，并增加版本号、日期和更新要点的完整性校验。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.13.0">
+            <div class="release-meta"><strong>v1.13.0</strong><time datetime="2026-08-03">2026.08.03</time></div>
+            <h3>组合时间线</h3>
+            <ul>
+              <li>公司筛选支持多选，并将多家企业事件合并到同一时间线。</li>
+              <li>公司列表与事件卡片启用官方 Logo；移除公司每日条数。</li>
+              <li>时间移至左侧时间轴，卡片按公司、标题、摘要、标签与评分排列。</li>
+              <li>标签支持同类事件筛选和网址分享；连续切换仅保留最后一次请求结果。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.12.0">
             <div class="release-meta"><strong>v1.12.0</strong><time datetime="2026-07-31">2026.07.31</time></div>
-            <h3>同一事件合并</h3>
+            <h3>同源事实聚合</h3>
             <ul>
-              <li>同一事实的多篇报道会跨事件类型与标题改写合并为一条事件，并保留完整来源链。</li>
-              <li>聚合会结合公司、共同产品、关键动作和合作方识别语义相同的报道，不同事实仍保持独立。</li>
-              <li>同源转载不再计作独立交叉确认，近三天已入库的重复事件也会安全归并。</li>
+              <li>同一事实的改写报道跨类型合并，并保留完整来源链。</li>
+              <li>聚合依据公司、产品、动作与合作方判断，避免合并不同事实。</li>
+              <li>同源转载不计独立信源；近三天重复事件自动归并。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.11.4">
             <div class="release-meta"><strong>v1.11.4</strong><time datetime="2026-07-30">2026.07.30</time></div>
-            <h3>时间拆分与全量瘦身</h3>
+            <h3>全量流精简</h3>
             <ul>
-              <li>每条事件的日期与时间改为上下两行，时间位置更稳定，扫读节奏更清楚。</li>
-              <li>全量事件移除概括正文，仅保留必要元信息、标题、双分值和收藏操作。</li>
-              <li>精选事件继续保留摘要，维持重点阅读与全量扫描之间的信息层级。</li>
+              <li>日期与时间分行显示，统一事件时间位置。</li>
+              <li>全量事件移除摘要，仅保留标题、评分、元信息与收藏。</li>
+              <li>重点事件保留摘要，形成扫描与精读两级信息密度。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.11.3">
             <div class="release-meta"><strong>v1.11.3</strong><time datetime="2026-07-30">2026.07.30</time></div>
-            <h3>核心信息聚焦</h3>
+            <h3>卡片信息收敛</h3>
             <ul>
-              <li>移除卡片内的 AI 评审来源、精选、待审和观察等重复标签，以左侧色带表达事件层级。</li>
-              <li>取消单独的“原文”入口，标题直接链接来源，并在标题末尾统一显示“↗”。</li>
-              <li>删除新闻时间、新闻日期和“发现时间（原文未标注）”等字段说明，只保留时间值。</li>
-              <li>事件卡片统一聚焦时间、公司与类型、标题、摘要和双分值。</li>
+              <li>移除评审来源、状态等重复标签，以色带表达事件层级。</li>
+              <li>标题直接链接原文，取消独立原文入口。</li>
+              <li>删除重复时间说明，卡片聚焦公司、类型、标题、摘要与评分。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.11.2">
             <div class="release-meta"><strong>v1.11.2</strong><time datetime="2026-07-29">2026.07.29</time></div>
-            <h3>事件卡片减法</h3>
+            <h3>阅读路径简化</h3>
             <ul>
-              <li>移除每条事件的“处理”模块，卡片只保留阅读决策真正需要的信息。</li>
-              <li>移除“证据链与判断依据”展开区，不再用内部审计内容打断浏览。</li>
-              <li>全量事件直接展示简短摘要，无需展开详情；每条事件提供明确的“原文 ↗”入口。</li>
-              <li>保留重要性、证据置信、精选状态和评审来源，待评审事件继续不展示规则分。</li>
+              <li>移除处理模块与证据展开区，减少内部信息干扰。</li>
+              <li>全量事件直接展示简短摘要，并保留原文入口。</li>
+              <li>保留重要性、证据置信、事件层级与评审来源。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.11.1">
             <div class="release-meta"><strong>v1.11.1</strong><time datetime="2026-07-29">2026.07.29</time></div>
-            <h3>分值呈现回归</h3>
+            <h3>双评分恢复</h3>
             <ul>
-              <li>已完成 AI 评审的事件卡片恢复重要性与证据置信分值和进度条，便于横向比较。</li>
-              <li>全量事件的紧凑行同步显示两个分值，精选与全量采用同一评审口径。</li>
-              <li>未完成结构化评审的事件继续显示“待评审”，不展示内部规则分或虚构的零分。</li>
-              <li>处理状态、评审来源和入选原因继续保留，分值只改变呈现方式，不改变筛选机制。</li>
+              <li>恢复重要性与证据置信分值，支持横向比较。</li>
+              <li>全量与重点事件采用同一评分口径。</li>
+              <li>未完成结构化评审的事件不展示规则分或虚构零分。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.11.0">
             <div class="release-meta"><strong>v1.11.0</strong><time datetime="2026-07-29">2026.07.29</time></div>
-            <h3>可解释评审与防倒挂</h3>
+            <h3>结构化评审</h3>
             <ul>
-              <li>事件判断拆为影响、证据、处理和范围四个独立维度，精选不再由隐藏门槛暗中决定。</li>
-              <li>新事件保存可校验的影响与证据子分，并按事实、因果、机制、市场和预测主张采用不同证据门槛。</li>
-              <li>规则结果只用于内部排队，未完成结构化评审时不再展示为可与 AI 评审比较的数字。</li>
-              <li>所有企业的 A 类官方关键动作进入精选或优先待审，并明确显示未精选原因。</li>
+              <li>事件判断拆为影响、证据、处理与范围四个维度。</li>
+              <li>按事实、因果、机制、市场与预测主张设置不同证据门槛。</li>
+              <li>规则分仅用于内部排序；A 类官方关键动作获得优先处理。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.10.0">
             <div class="release-meta"><strong>v1.10.0</strong><time datetime="2026-07-28">2026.07.28</time></div>
-            <h3>混合节奏事件流</h3>
+            <h3>双层事件流</h3>
             <ul>
-              <li>默认合并展示全部事件，并保留“只看精选”快速切换。</li>
-              <li>精选事件展开摘要、评分与判断依据；全量事件收紧为高密度扫描行。</li>
-              <li>使用细色带和文字标签区分层级，不以大面积颜色干扰内容阅读。</li>
-              <li>全量行支持就地展开摘要与证据，兼顾浏览效率和可追溯性。</li>
+              <li>默认展示全部事件，并支持快速切换重点事件。</li>
+              <li>重点事件展开摘要与评分，普通事件采用紧凑扫描行。</li>
+              <li>使用细色带区分层级，兼顾浏览效率与内容克制。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.9.0">
             <div class="release-meta"><strong>v1.9.0</strong><time datetime="2026-07-28">2026.07.28</time></div>
-            <h3>跨企业防漏显机制</h3>
+            <h3>关键事件防漏显</h3>
             <ul>
-              <li>修复美团 CatPaw 已抓取但被质量门槛隐藏的问题，并将美团技术源迁移到轻量 RSS。</li>
-              <li>所有企业的 A 类官方发布、上线、开源等重大动作统一保底，不再依赖企业特例。</li>
-              <li>“全量”改为可追溯审计账本；质量门、模板完整度和 AI 整理状态只影响默认“精选”。</li>
-              <li>新增 33 家企业信源覆盖、全源连续失败及官方重大动作漏显健康检查。</li>
+              <li>修复美团 CatPaw 被质量门槛隐藏的问题，并切换轻量技术 RSS。</li>
+              <li>A 类官方发布、上线与开源动作统一保底，不再依赖公司特例。</li>
+              <li>全量流作为审计账本；新增信源覆盖、连续失败与漏显检查。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.8.0">
             <div class="release-meta"><strong>v1.8.0</strong><time datetime="2026-07-20">2026.07.20</time></div>
-            <h3>首次访问性能优化</h3>
+            <h3>首屏性能优化</h3>
             <ul>
-              <li>前端静态资源改由 Vercel CDN 直接提供，不再触发 Python 函数冷启动。</li>
-              <li>生产 API 直接读取只读数据库快照，并将函数部署到香港区域。</li>
-              <li>首屏概览、热点与事件改为读取 CDN 快照，动态 API 并行加载作为兜底。</li>
+              <li>静态资源改由 Vercel CDN 提供，绕过 Python 冷启动。</li>
+              <li>生产 API 读取只读数据库快照，并部署至香港区域。</li>
+              <li>首屏优先读取 CDN 快照，动态 API 作为兜底。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.7.0">
             <div class="release-meta"><strong>v1.7.0</strong><time datetime="2026-07-17">2026.07.17</time></div>
-            <h3>AI 语义评审</h3>
+            <h3>AI 语义评分</h3>
             <ul>
-              <li>重要性与证据强度改由 DeepSeek 基于事件语义、事实细节和多源证据综合判断。</li>
-              <li>每次评审同步保存分数、判断依据、模型与评审版本，前端明确标注 AI 判断或规则评分。</li>
-              <li>AI 返回异常时事件留在待处理队列，不以规则分冒充 AI 结果；新增独立证据后自动重新评审。</li>
-              <li>新算法仅作用于新事件与后续新增证据，不批量追溯既有历史数据。</li>
+              <li>DeepSeek 根据语义、事实细节与多源证据评估重要性和证据强度。</li>
+              <li>保存分数、依据、模型与评审版本，区分 AI 结果和规则结果。</li>
+              <li>模型异常时保留任务状态；新增独立证据后自动重新评审。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.6.1">
             <div class="release-meta"><strong>v1.6.1</strong><time datetime="2026-07-17">2026.07.17</time></div>
-            <h3>小时级情报刷新</h3>
+            <h3>小时级刷新</h3>
             <ul>
-              <li>生产抓取由每 5 小时调整为每小时运行一次。</li>
-              <li>保留单实例保护，上一轮未结束时不会并发启动重复任务。</li>
-              <li>数据过期告警阈值由 6 小时收紧为 2 小时。</li>
+              <li>生产抓取由每 5 小时调整为每小时一次。</li>
+              <li>保留单实例锁，避免重复任务并发运行。</li>
+              <li>数据过期阈值由 6 小时收紧至 2 小时。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.6.0">
             <div class="release-meta"><strong>v1.6.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>逐条 AI 信息压缩</h3>
+            <h3>逐条 AI 概括</h3>
             <ul>
-              <li>内容整理模型切换为 DeepSeek V4 Flash，并记录每条事件的模型版本。</li>
-              <li>每条公开事件必须先生成信息密度更高的中文概括，不再截取原文开头。</li>
-              <li>未完成 AI 压缩的内容留在补写队列，不进入公开时间线。</li>
-              <li>新事件失败时按模型独立记录并有限重试；既有历史事件不做强制追溯重算。</li>
+              <li>内容整理切换至 DeepSeek V4 Flash，并记录事件模型版本。</li>
+              <li>公开事件先生成高密度中文概括，不再截取原文开头。</li>
+              <li>概括失败进入补写队列，并按模型记录与有限重试。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.5.0">
             <div class="release-meta"><strong>v1.5.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>安全基线加固</h3>
+            <h3>安全基线</h3>
             <ul>
-              <li>关闭生产 API 文档并校验 Host、同源请求、查询参数和请求体边界。</li>
-              <li>强化反馈限流、防重复提交、刷新入口保护和安全响应头。</li>
-              <li>限制出站抓取的目标、重定向与响应体大小，修复本地文件路径穿越风险。</li>
-              <li>建立依赖扫描、凭据轮换、发布验证和事件响应基线。</li>
+              <li>关闭生产 API 文档，并校验 Host、同源请求和参数边界。</li>
+              <li>加强反馈限流、重复提交防护、刷新入口与安全响应头。</li>
+              <li>限制出站抓取目标、重定向与响应体，修复路径穿越风险。</li>
+              <li>建立依赖扫描、凭据轮换、发布验证与事件响应规范。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.4.0">
             <div class="release-meta"><strong>v1.4.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>版本中心</h3>
+            <h3>版本记录</h3>
             <ul>
-              <li>新增“版本”工作区，集中呈现当前版本与历史更新。</li>
-              <li>建立发布规范：后续每次产品更新必须同步版本号和更新记录。</li>
+              <li>新增版本工作区，集中展示当前版本与历史更新。</li>
+              <li>建立发布规范：每次产品更新同步版本号和变更记录。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.3.0">
             <div class="release-meta"><strong>v1.3.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>品牌与界面收敛</h3>
+            <h3>品牌与界面统一</h3>
             <ul>
-              <li>正式域名迁移至 meridian.jeffy.cc，并移除旧域名。</li>
-              <li>移除“全部公司”入口、时间线标题和重复统计文字。</li>
-              <li>收藏列表改为纯星标操作，修复文字脚标遮挡。</li>
-              <li>页面壳改为不缓存，确保发布后及时获得最新版。</li>
+              <li>正式域名迁移至 meridian.jeffy.cc，并下线旧域名。</li>
+              <li>移除重复入口、时间线标题与统计文字。</li>
+              <li>收藏改为纯星标；页面壳禁用缓存，确保版本及时更新。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.2.0">
             <div class="release-meta"><strong>v1.2.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>个人工作区与反馈闭环</h3>
+            <h3>个人工作区</h3>
             <ul>
-              <li>新增收藏能力，事件保存在当前浏览器。</li>
-              <li>新增反馈入口，通过服务端邮件安全投递。</li>
-              <li>“方法与信源”移入侧栏，集中展示运行状态、筛选逻辑与信源目录。</li>
+              <li>新增浏览器本地收藏与服务端反馈入口。</li>
+              <li>方法与信源移入侧栏，集中展示状态、筛选逻辑与目录。</li>
               <li>接入 AI HOT 公共信息源。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.1.0">
             <div class="release-meta"><strong>v1.1.0</strong><time datetime="2026-07-16">2026.07.16</time></div>
-            <h3>信息架构升级</h3>
+            <h3>信息架构</h3>
             <ul>
-              <li>企业改按“中国企业 / 国外企业”组织，不再强行归入单一赛道。</li>
-              <li>内容流收敛为“精选 / 全量”，线索统一融入事件流。</li>
-              <li>新增中文整理与来源原文切换，分页统一放在列表底部。</li>
+              <li>企业按中国与国外分组，不再绑定单一赛道。</li>
+              <li>内容流收敛为重点与全部，线索统一进入事件流。</li>
+              <li>新增中文整理与原文切换，分页统一置底。</li>
             </ul>
           </li>
           <li class="release-entry" data-version="1.0.0">
             <div class="release-meta"><strong>v1.0.0</strong><time datetime="2026-07-09">2026.07.09</time></div>
             <h3>Meridian 上线</h3>
             <ul>
-              <li>建立科技与 AI 企业动态采集、归因、分类、评分和证据追溯能力。</li>
-              <li>上线今日关键动态、事件流、公司筛选和来源分级。</li>
+              <li>建立科技企业动态的采集、归因、分类、评分与证据追溯能力。</li>
+              <li>上线关键动态、事件流、公司筛选与来源分级。</li>
             </ul>
           </li>
         </ol>
@@ -377,6 +377,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260803-6"></script>
+  <script src="/app.js?v=20260804-1"></script>
 </body>
 </html>

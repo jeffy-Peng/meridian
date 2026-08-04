@@ -63,7 +63,7 @@ EVIDENCE_COMPONENT_LIMITS = {
     "independence": 20,
 }
 
-SCORING_VERSION = 3
+SCORING_VERSION = 4
 DATA_STALE_AFTER_HOURS = 2
 MAX_ARTICLE_BYTES = 2_000_000
 MAX_FEED_BYTES = 4_000_000
@@ -264,7 +264,6 @@ COMPANY_DISPLAY_NAMES = {
     "anthropic": "Anthropic",
     "apple": "苹果",
     "baidu": "百度",
-    "baichuan": "百川智能",
     "bytedance": "字节跳动",
     "deepseek": "深度求索",
     "didi": "滴滴",
@@ -277,8 +276,8 @@ COMPANY_DISPLAY_NAMES = {
     "microsoft": "微软",
     "minimax": "MiniMax",
     "moonshot": "月之暗面",
+    "netease": "网易有道",
     "nvidia": "英伟达",
-    "one_ai": "零一万物",
     "oppo": "OPPO",
     "openai": "OpenAI",
     "pdd": "拼多多",
@@ -316,18 +315,17 @@ COMPANY_PRIORITY_RANK = {
     "baidu": 8,
     "huawei": 9,
     "stepfun": 10,
-    "baichuan": 11,
-    "one_ai": 12,
-    "pdd": 13,
-    "meituan": 14,
-    "kuaishou": 15,
-    "jd": 16,
-    "xiaomi": 17,
-    "xiaohongshu": 18,
-    "didi": 19,
-    "trip": 20,
-    "oppo": 21,
-    "vivo": 22,
+    "pdd": 11,
+    "netease": 12,
+    "meituan": 13,
+    "kuaishou": 14,
+    "jd": 15,
+    "xiaomi": 16,
+    "xiaohongshu": 17,
+    "didi": 18,
+    "trip": 19,
+    "oppo": 20,
+    "vivo": 21,
 }
 
 
@@ -369,6 +367,7 @@ KEYWORDS = {
     "strategy": [
         "strategy", "strategic", "roadmap", "priority", "transformation",
         "战略", "转型", "路线图", "优先级", "重心", "重点投入", "调整方向", "业务重组",
+        "资源配置", "押注", "供应链", "购楼", "囤楼", "办公楼", "自有资金",
     ],
     "organization": [
         "organization", "reorg", "restructure", "team", "unit", "division", "layoff",
@@ -389,7 +388,7 @@ KEYWORDS = {
     ],
     "ai": [
         "AI", "artificial intelligence", "model", "agent", "LLM", "cloud", "Copilot",
-        "Gemini", "Claude", "OpenAI", "人工智能", "大模型", "智能体", "模型", "算力",
+        "Gemini", "Claude", "OpenAI", "DeepSeek", "人工智能", "大模型", "智能体", "模型", "算力",
         "通义", "豆包", "混元", "云", "推理", "训练",
     ],
     "platform": [
@@ -417,6 +416,13 @@ KEYWORDS = {
         "风险", "安全", "信任", "宕机", "泄露", "劳动", "舆情", "抵制", "虚假信息",
     ],
 }
+
+
+NEGATED_AI_PATTERNS = (
+    re.compile(r"(?:而非|并非|不是|不追|不做|不押注|无意|拒绝)[^，。；;]{0,8}(?:AI|人工智能|大模型|模型|算力)", re.I),
+    re.compile(r"(?:AI|人工智能|大模型|模型|算力)[^，。；;]{0,8}(?:并非|不是|不再|非重点|非方向)", re.I),
+    re.compile(r"\b(?:rather\s+than|not|without)\s+(?:AI|artificial intelligence|models?|compute)\b", re.I),
+)
 
 
 HIGH_VALUE_EVENT_TERMS = [
@@ -923,7 +929,8 @@ def init_db() -> None:
         )
         scoring_rows = conn.execute(
             """
-            SELECT e.id, e.title, e.summary, e.credibility, e.source_type, e.source_tier, e.source_category,
+            SELECT e.id, e.company_id, e.title, e.summary, e.published_at, e.credibility,
+                   e.source_type, e.source_tier, e.source_category,
                    GROUP_CONCAT(COALESCE(r.title, '') || ' ' || COALESCE(r.summary, ''), ' ') AS raw_evidence
             FROM events e
             LEFT JOIN raw_items r ON r.event_id = e.id
@@ -938,14 +945,17 @@ def init_db() -> None:
                 score_item["title"] = row["raw_evidence"]
                 score_item["summary"] = ""
             score, event_type, confidence, push_level, why = score_event(score_item)
+            event_key = build_event_key(
+                row["company_id"], event_type, row["published_at"], row["title"], row["summary"] or ""
+            )
             conn.execute(
                 """
                 UPDATE events
                 SET score = ?, event_type = ?, confidence = ?, push_level = ?,
-                    why_it_matters = ?, scoring_version = ?
+                    why_it_matters = ?, scoring_version = ?, event_key = ?
                 WHERE id = ?
                 """,
-                (score, event_type, confidence, push_level, why, SCORING_VERSION, row["id"]),
+                (score, event_type, confidence, push_level, why, SCORING_VERSION, event_key, row["id"]),
             )
 
 
@@ -1128,6 +1138,7 @@ def sync_config() -> None:
             "SELECT value FROM system_meta WHERE key = 'alias_policy_hash'"
         ).fetchone()
         if previous_policy is None or previous_policy["value"] != alias_policy_hash:
+            repair_media_event_attribution(conn)
             prune_misattributed_media_events(conn)
             conn.execute(
                 """
@@ -1510,33 +1521,165 @@ def company_alias_hit(text: str, company_name: str, aliases_json: str = "") -> b
     return False
 
 
-def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
-    best: tuple[int, sqlite3.Row] | None = None
+def company_aliases(row: sqlite3.Row) -> list[str]:
+    aliases: list[str] = []
+    try:
+        aliases = [str(alias).strip() for alias in json.loads(row["aliases_json"] or "[]")]
+    except Exception:
+        pass
+    return [str(row["name"] or "").strip(), *aliases]
+
+
+def company_identity_aliases(row: sqlite3.Row) -> list[str]:
+    aliases = company_aliases(row)
+    identity_aliases = aliases[:2]
+    if not re.search(r"[\u4e00-\u9fff]", str(row["name"] or "")):
+        chinese_alias = next((alias for alias in aliases[1:] if re.search(r"[\u4e00-\u9fff]", alias)), "")
+        if chinese_alias:
+            identity_aliases.append(chinese_alias)
+    return list(dict.fromkeys(alias for alias in identity_aliases if alias))
+
+
+def alias_match_position(text: str, alias: str) -> int | None:
+    if not entity_alias_hit(text, alias):
+        return None
+    position = normalize_for_match(text).find(normalize_for_match(alias))
+    return position if position >= 0 else None
+
+
+def explicit_subject_company_match_from_rows(rows: list[sqlite3.Row], text: str) -> sqlite3.Row | None:
+    best: tuple[tuple[int, int, str], sqlite3.Row] | None = None
+    for row in rows:
+        company_best: tuple[int, int] | None = None
+        for alias in company_identity_aliases(row):
+            position = alias_match_position(text, alias)
+            if position is None:
+                continue
+            candidate = (-position, len(normalize_for_match(alias)))
+            if company_best is None or candidate > company_best:
+                company_best = candidate
+        if company_best is None:
+            continue
+        candidate_key = (*company_best, str(row["id"]))
+        if best is None or candidate_key > best[0]:
+            best = (candidate_key, row)
+    return best[1] if best else None
+
+
+def explicit_subject_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
     rows = conn.execute(
         """
         SELECT id, name, aliases_json
         FROM companies
         WHERE id != ?
+        ORDER BY id
+        """,
+        (PUBLIC_SOURCE_COMPANY_ID,),
+    ).fetchall()
+    return explicit_subject_company_match_from_rows(rows, text)
+
+
+def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
+    explicit_match = explicit_subject_company_match(conn, text)
+    if explicit_match is not None:
+        return explicit_match
+
+    best: tuple[tuple[int, int, str], sqlite3.Row] | None = None
+    rows = conn.execute(
         """
-        ,
+        SELECT id, name, aliases_json
+        FROM companies
+        WHERE id != ?
+        ORDER BY id
+        """,
         (PUBLIC_SOURCE_COMPANY_ID,),
     ).fetchall()
     for row in rows:
-        candidates = [row["name"]]
-        try:
-            candidates.extend(json.loads(row["aliases_json"] or "[]"))
-        except Exception:
-            pass
         score = 0
-        for alias in candidates:
-            alias = str(alias or "").strip()
-            if not entity_alias_hit(text, alias):
+        first_position = len(normalize_for_match(text)) + 1
+        for alias in company_aliases(row):
+            position = alias_match_position(text, alias)
+            if position is None:
                 continue
-            normalized = normalize_for_match(alias)
-            score += max(2, min(12, len(normalized)))
-        if score and (best is None or score > best[0]):
-            best = (score, row)
+            score += max(2, min(12, len(normalize_for_match(alias))))
+            first_position = min(first_position, position)
+        candidate_key = (score, -first_position, str(row["id"]))
+        if score and (best is None or candidate_key > best[0]):
+            best = (candidate_key, row)
     return best[1] if best else None
+
+
+def repair_media_event_attribution(conn: sqlite3.Connection) -> int:
+    companies = conn.execute(
+        """
+        SELECT id, name, aliases_json
+        FROM companies
+        WHERE id != ?
+        ORDER BY id
+        """,
+        (PUBLIC_SOURCE_COMPANY_ID,),
+    ).fetchall()
+    companies_by_id = {row["id"]: row for row in companies}
+    rows = conn.execute(
+        """
+        SELECT id, company_id, title, summary, published_at, event_type
+        FROM events
+        WHERE source_type IN ('media_rss', 'public_media_html', 'public_media_rss')
+        """
+    ).fetchall()
+    source_companies = {
+        row["event_id"]: companies_by_id[row["company_id"]]
+        for row in conn.execute(
+            """
+            SELECT e.id AS event_id, MIN(c.id) AS company_id
+            FROM events e
+            JOIN event_sources es ON es.event_id = e.id
+            JOIN raw_items r ON r.id = es.raw_item_id
+            JOIN sources s ON s.id = r.source_id
+            JOIN companies c ON c.id = s.company_id
+            WHERE c.id != ?
+            GROUP BY e.id
+            """,
+            (PUBLIC_SOURCE_COMPANY_ID,),
+        ).fetchall()
+        if row["company_id"] in companies_by_id
+    }
+    repaired = 0
+    for row in rows:
+        matched = explicit_subject_company_match_from_rows(companies, str(row["title"] or ""))
+        if matched is None:
+            matched = source_companies.get(row["id"])
+        if matched is None or matched["id"] == row["company_id"]:
+            continue
+        event_key = build_event_key(
+            str(matched["id"]),
+            str(row["event_type"] or "general"),
+            str(row["published_at"] or ""),
+            str(row["title"] or ""),
+            str(row["summary"] or ""),
+        )
+        conn.execute(
+            "UPDATE events SET company_id = ?, company_name = ?, event_key = ? WHERE id = ?",
+            (matched["id"], matched["name"], event_key, row["id"]),
+        )
+        raw_rows = conn.execute(
+            "SELECT id, title, summary, published_at FROM raw_items WHERE event_id = ?",
+            (row["id"],),
+        ).fetchall()
+        for raw in raw_rows:
+            raw_event_key = build_event_key(
+                str(matched["id"]),
+                str(row["event_type"] or "general"),
+                str(raw["published_at"] or ""),
+                str(raw["title"] or ""),
+                str(raw["summary"] or ""),
+            )
+            conn.execute(
+                "UPDATE raw_items SET company_id = ?, company_name = ?, event_key = ? WHERE id = ?",
+                (matched["id"], matched["name"], raw_event_key, raw["id"]),
+            )
+        repaired += 1
+    return repaired
 
 
 def prune_misattributed_media_events(conn: sqlite3.Connection) -> int:
@@ -3080,9 +3223,13 @@ def adapter_source_items(source: sqlite3.Row, max_items: int) -> tuple[list[dict
 def classify_event(text: str) -> tuple[str, dict[str, int]]:
     scores: dict[str, int] = {}
     for event_type, words in KEYWORDS.items():
+        classification_text = text
+        if event_type == "ai":
+            for pattern in NEGATED_AI_PATTERNS:
+                classification_text = pattern.sub(" ", classification_text)
         hits = 0
         for word in words:
-            if contains_term(text, word):
+            if contains_term(classification_text, word):
                 hits += 1
         if hits:
             scores[event_type] = hits
@@ -3650,6 +3797,10 @@ def process_source_items(
             if matched_company is None:
                 result["skipped"] += 1
                 continue
+        elif source["type"] in {"media_rss", "public_media_html", "public_media_rss"}:
+            subject_company = explicit_subject_company_match(conn, item["title"])
+            if subject_company is not None:
+                matched_company = subject_company
         if source["type"] == "wechat_search" and not company_alias_hit(
             item["title"],
             source["company_name"],
