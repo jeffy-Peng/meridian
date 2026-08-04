@@ -258,11 +258,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.14.2">', html)
-        self.assertIn('class="release-entry current" data-version="1.14.2"', html)
+        self.assertIn('<meta name="app-version" content="1.14.3">', html)
+        self.assertIn('class="release-entry current" data-version="1.14.3"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20260804-3", html)
+        self.assertIn("20260804-4", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -468,8 +468,11 @@ class SecurityTests(unittest.TestCase):
         self.assertIn('importance > 85 ? " is-critical" : ""', source)
         self.assertIn('data-event-read-key="${escapeHtml(readKey)}"', source)
         self.assertIn('localStorage.setItem(READ_EVENTS_KEY', source)
-        self.assertIn('class="day-sort"', source)
+        self.assertIn('class="day-sort${importanceSorted', source)
         self.assertIn('eventImportance(right) - eventImportance(left)', source)
+        self.assertIn('data-day-sort="${escapeHtml(group.key)}"', source)
+        self.assertIn("eventCompaniesMarkup(item)", source)
+        self.assertIn("related_companies", source)
         self.assertIn("--read-text:", styles)
         self.assertIn("--critical:", styles)
         self.assertNotIn("const impactLabel", source)
@@ -507,7 +510,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-3', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-4', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -527,18 +530,39 @@ class SecurityTests(unittest.TestCase):
         self.assertIn(".event-all::before", styles)
         self.assertNotIn(".event-selected::before", styles)
 
-    def test_event_stream_sorts_each_day_by_importance(self):
+    def test_event_stream_defaults_to_time_and_can_sort_a_day_by_importance(self):
         backend = (ROOT / "app.py").read_text(encoding="utf-8")
         frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("event_day DESC, display_importance DESC, published_at DESC, id DESC", backend)
+        self.assertIn("event_day DESC, published_at DESC, id DESC", backend)
+        self.assertNotIn("event_day DESC, display_importance DESC", backend)
+        self.assertIn("state.importanceSortedDays.has(group.key)", frontend)
         self.assertIn("eventImportance(right) - eventImportance(left)", frontend)
+        self.assertIn("eventPublishedTime(right) - eventPublishedTime(left)", frontend)
         self.assertIn("当天事件按重要性从高到低排列", frontend)
+
+    def test_related_event_companies_keep_primary_first_and_add_explicit_mentions(self):
+        companies = app.load_config()["companies"]
+        related = app.related_event_companies({
+            "company_id": "netease",
+            "company_name": "NetEase",
+            "title": "网易有道全线产品完成DeepSeek-V4-Flash升级",
+            "summary": "网易有道将 DeepSeek-V4-Flash 接入词典和学习工具。",
+        }, companies)
+        self.assertEqual([company["id"] for company in related], ["netease", "deepseek"])
+
+        unrelated = app.related_event_companies({
+            "company_id": "pdd",
+            "company_name": "PDD",
+            "title": "拼多多一个月内连购两栋楼",
+            "summary": "公司押注供应链能力，而非 AI 入口。",
+        }, companies)
+        self.assertEqual([company["id"] for company in unrelated], ["pdd"])
 
     def test_release_history_is_complete_and_newest_first(self):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.14.2")
+        self.assertEqual(versions[0], "1.14.3")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -588,7 +612,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260804-3", html)
+        self.assertIn("20260804-4", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -601,7 +625,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260804-3")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260804-4")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)

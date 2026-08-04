@@ -4487,6 +4487,46 @@ def display_company_label(company_id: str, name: str = "", aliases: list[str] | 
     return f"{chinese_name} {english_name}"
 
 
+def related_event_companies(item: dict[str, Any], companies: list[dict[str, Any]]) -> list[dict[str, str]]:
+    primary_id = str(item.get("company_id") or "")
+    primary_name = display_company_name(primary_id, str(item.get("company_name") or ""))
+    related: list[tuple[int, str, str]] = []
+    title_text = " ".join(str(item.get(field) or "") for field in ("title", "original_title"))
+    detail_text = " ".join(str(item.get(field) or "") for field in ("summary", "original_summary"))
+
+    for company in companies:
+        company_id = str(company.get("id") or "")
+        if not company_id or company_id == PUBLIC_SOURCE_COMPANY_ID or company_id == primary_id:
+            continue
+        aliases = [str(alias or "").strip() for alias in company.get("aliases", [])]
+        title_positions = [
+            position
+            for alias in [str(company.get("name") or ""), *aliases]
+            if (position := alias_match_position(title_text, alias)) is not None
+        ]
+        identity_aliases = [str(company.get("name") or ""), *aliases[:2]]
+        detail_positions = [
+            position
+            for alias in identity_aliases
+            if (position := alias_match_position(detail_text, alias)) is not None
+        ]
+        positions = title_positions or detail_positions
+        if not positions:
+            continue
+        related.append((
+            min(positions),
+            company_id,
+            display_company_name(company_id, str(company.get("name") or ""), aliases),
+        ))
+
+    result = [{"id": primary_id, "name": primary_name}] if primary_id else []
+    result.extend(
+        {"id": company_id, "name": company_name}
+        for _, company_id, company_name in sorted(related)
+    )
+    return result
+
+
 def slug_words_from_url(url: str) -> list[str]:
     path = urllib.parse.urlparse(url or "").path
     slug = Path(path).stem.replace("-", " ").replace("_", " ")
@@ -4707,11 +4747,13 @@ def display_event_label(item: dict[str, Any]) -> str:
 
 
 def decorate_event_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    companies = load_config().get("companies", [])
     for item in items:
         item["display_company_name"] = display_company_name(
             str(item.get("company_id", "")),
             str(item.get("company_name", "")),
         )
+        item["related_companies"] = related_event_companies(item, companies)
         item["event_label"] = display_event_label(item)
         item["tags"] = event_tags(item)
         item["title"] = rewrite_template_title(item)
@@ -5279,7 +5321,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
                CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
         FROM ranked_events
         WHERE rn = 1
-        ORDER BY {"rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "event_day DESC, display_importance DESC, published_at DESC, id DESC"}
+        ORDER BY {"rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "event_day DESC, published_at DESC, id DESC"}
         LIMIT ? OFFSET ?
     """
     with connect() as conn:
@@ -5299,7 +5341,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
             "description": (
                 "热点榜按重要性和新鲜度综合排序：rank_score = score * 0.72 + freshness_score * 0.28。"
                 if sort == "hot"
-                else "事件流按日期倒序；每天内部按重要性从高到低排列，同分事件再按发布时间倒序。"
+                else "事件流按日期与发布时间倒序；可在每天的标题栏临时切换为重要性降序。"
             ),
         },
         "mode": {

@@ -1855,6 +1855,7 @@ input::placeholder {
 }
 
 .day-sort {
+  min-height: 24px;
   padding: 3px 7px;
   border: 1px solid var(--line-soft);
   border-radius: 999px;
@@ -1864,6 +1865,16 @@ input::placeholder {
   font-weight: 800;
   letter-spacing: .03em;
   white-space: nowrap;
+}
+
+.day-sort:hover:not(:disabled) {
+  transform: none;
+}
+
+.day-sort.active {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line-soft));
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .day-toggle {
@@ -2477,6 +2488,21 @@ input::placeholder {
   min-width: 0;
   align-items: center;
   gap: 9px;
+}
+
+.event-companies {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.event-company-identity {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
 }
 
 .event-company-row .company-logo {

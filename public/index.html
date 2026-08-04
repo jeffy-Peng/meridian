@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.14.2">
+  <meta name="app-version" content="1.14.3">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260804-3">
+  <link rel="stylesheet" href="/styles.css?v=20260804-4">
 </head>
 <body>
   <aside class="sidebar">
@@ -118,13 +118,22 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.14.2</strong>
+            <strong>v1.14.3</strong>
           </div>
             <time datetime="2026-08-04">2026.08.04</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.14.2">
+          <li class="release-entry current" data-version="1.14.3">
+            <div class="release-meta"><strong>v1.14.3</strong><time datetime="2026-08-04">2026.08.04</time></div>
+            <h3>时间排序与多企业事件</h3>
+            <ul>
+              <li>事件流恢复按发布时间倒序，保持时间线的默认阅读逻辑。</li>
+              <li>每天标题栏新增重要性排序按钮，可单独切换当天事件为重要性降序。</li>
+              <li>涉及多家企业的事件同时展示全部相关企业 Logo 与名称，主企业保持首位。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.14.2">
             <div class="release-meta"><strong>v1.14.2</strong><time datetime="2026-08-04">2026.08.04</time></div>
             <h3>阅读状态与重要性排序</h3>
             <ul>
@@ -395,6 +404,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260804-3"></script>
+  <script src="/app.js?v=20260804-4"></script>
 </body>
 </html>

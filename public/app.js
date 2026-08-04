@@ -7,6 +7,8 @@ const state = {
   favorites: [],
   readEvents: new Set(),
   visibleItems: new Map(),
+  currentEvents: [],
+  importanceSortedDays: new Set(),
   sourceTier: "",
   keyword: "",
   page: 1,
@@ -349,6 +351,7 @@ function favoritePayload(item) {
     company_id: item.company_id || "",
     company_name: item.company_name || "",
     display_company_name: item.display_company_name || item.company_name || "科技行业",
+    related_companies: Array.isArray(item.related_companies) ? item.related_companies : [],
     title: item.title || "",
     summary: item.summary || "",
     original_title: item.original_title || item.title || "",
@@ -450,8 +453,29 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-3`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-4`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
+}
+
+function eventCompanies(item) {
+  const companies = Array.isArray(item.related_companies) ? item.related_companies : [];
+  const normalized = companies
+    .filter((company) => company && company.id && company.name)
+    .map((company) => ({ id: String(company.id), name: String(company.name) }));
+  if (normalized.length) return normalized;
+  return [{
+    id: String(item.company_id || "company"),
+    name: String(item.display_company_name || item.company_name || "科技行业"),
+  }];
+}
+
+function eventCompaniesMarkup(item) {
+  return `<span class="event-companies" aria-label="涉及企业">${eventCompanies(item).map((company) => `
+    <span class="event-company-identity">
+      ${companyLogoMarkup(company.id)}
+      <strong class="event-company">${escapeHtml(company.name)}</strong>
+    </span>
+  `).join("")}</span>`;
 }
 
 function safeHttpUrl(value) {
@@ -855,15 +879,20 @@ function groupEventsByDay(items) {
     }
     group.items.push(item);
   });
-  groups.forEach((group) => group.items.sort((left, right) => (
-    eventImportance(right) - eventImportance(left)
-    || eventPublishedTime(right) - eventPublishedTime(left)
-    || Number(right.id || 0) - Number(left.id || 0)
-  )));
+  groups.forEach((group) => group.items.sort((left, right) => {
+    if (state.importanceSortedDays.has(group.key)) {
+      return eventImportance(right) - eventImportance(left)
+        || eventPublishedTime(right) - eventPublishedTime(left)
+        || Number(right.id || 0) - Number(left.id || 0);
+    }
+    return eventPublishedTime(right) - eventPublishedTime(left)
+      || Number(right.id || 0) - Number(left.id || 0);
+  }));
   return groups;
 }
 
 function renderEvents(items) {
+  state.currentEvents = items;
   rememberItems(items);
   if (!items.length) {
     eventList.innerHTML = `<div class="event"><p class="summary">当前筛选下没有事件。</p></div>`;
@@ -873,13 +902,17 @@ function renderEvents(items) {
   const groups = groupEventsByDay(items);
   eventList.innerHTML = groups.map((group) => {
     const firstItem = group.items[0];
+    const importanceSorted = state.importanceSortedDays.has(group.key);
     return `
       <details class="day-group" open>
         <summary class="day-header" data-day="${escapeHtml(group.key)}">
           <span class="day-marker"></span>
           <strong>${fmtDayKey(group.key, firstItem.published_at)}</strong>
           <span class="day-count">${group.items.length} 条事件</span>
-          <span class="day-sort" title="当天事件按重要性从高到低排列">重要性 ↓</span>
+          <button type="button" class="day-sort${importanceSorted ? " active" : ""}" data-day-sort="${escapeHtml(group.key)}"
+            aria-pressed="${importanceSorted}" title="${importanceSorted ? "恢复当天按时间倒序" : "当天事件按重要性从高到低排列"}">
+            ${importanceSorted ? "重要性 ↓" : "按重要性"}
+          </button>
           <span class="day-toggle"></span>
         </summary>
         <div class="day-events">
@@ -916,8 +949,6 @@ function renderEventCard(item) {
   const readKey = favoriteKey(item);
   const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 个信源</span>` : "";
   const title = escapeHtml(contentTitle(item));
-  const companyName = item.display_company_name || item.company_name || "科技行业";
-  const company = escapeHtml(companyName);
   const importance = item.importance_score !== null && item.importance_score !== undefined
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
@@ -932,8 +963,7 @@ function renderEventCard(item) {
   return `
     <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}${isRead(readKey) ? " is-read" : ""}">
       <div class="event-company-row">
-        ${companyLogoMarkup(item.company_id)}
-        <strong class="event-company">${company}</strong>
+        ${eventCompaniesMarkup(item)}
         ${favoriteButtonMarkup(item, !isExpanded)}
       </div>
       <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
@@ -1167,6 +1197,16 @@ sideTabButtons.forEach((button) => {
 });
 
 document.addEventListener("click", (event) => {
+  const daySortButton = event.target.closest?.("[data-day-sort]");
+  if (daySortButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    const day = daySortButton.dataset.daySort || "";
+    if (state.importanceSortedDays.has(day)) state.importanceSortedDays.delete(day);
+    else state.importanceSortedDays.add(day);
+    renderEvents(state.currentEvents);
+    return;
+  }
   const readLink = event.target.closest?.("a[data-event-read-key]");
   if (readLink) markEventRead(readLink.dataset.eventReadKey || "");
   const tagButton = event.target.closest?.("[data-event-tag]");
@@ -1235,7 +1275,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260804-3");
+    const data = await fetchJson("/bootstrap.json?v=20260804-4");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     if (state.activeCompanies.length || state.eventTag) {
