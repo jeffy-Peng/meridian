@@ -420,7 +420,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-1`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-2`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 
@@ -1188,7 +1188,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260804-1");
+    const data = await fetchJson("/bootstrap.json?v=20260804-2");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     if (state.activeCompanies.length || state.eventTag) {

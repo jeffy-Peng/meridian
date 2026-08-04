@@ -69,6 +69,19 @@ class ClassificationTests(unittest.TestCase):
                         "TikTok AI内容治理升级 - 手机网易网",
                     )
                     self.assertIsNone(matched)
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("alibaba", "Alibaba", json.dumps(["Alibaba", "阿里巴巴", "Qwen", "Qwen3"], ensure_ascii=False)),
+                    )
+                    connection.execute(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        ("anthropic", "Anthropic", json.dumps(["Anthropic", "Claude"], ensure_ascii=False)),
+                    )
+                    matched = app.public_source_company_match(
+                        connection,
+                        "阿里发布Qwen3.8-Max，性能比肩Claude",
+                    )
+                    self.assertEqual(matched["id"], "alibaba")
 
     def test_ambiguous_aliases_do_not_attribute_companies(self):
         config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
@@ -245,11 +258,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.14.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.14.0"', html)
+        self.assertIn('<meta name="app-version" content="1.14.1">', html)
+        self.assertIn('class="release-entry current" data-version="1.14.1"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20260804-1", html)
+        self.assertIn("20260804-2", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -486,7 +499,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-1', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-2', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -510,7 +523,7 @@ class SecurityTests(unittest.TestCase):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.14.0")
+        self.assertEqual(versions[0], "1.14.1")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -560,7 +573,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260804-1", html)
+        self.assertIn("20260804-2", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -573,7 +586,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260804-1")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260804-2")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)

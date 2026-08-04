@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.14.0">
+  <meta name="app-version" content="1.14.1">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260804-1">
+  <link rel="stylesheet" href="/styles.css?v=20260804-2">
 </head>
 <body>
   <aside class="sidebar">
@@ -118,13 +118,21 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.14.0</strong>
+            <strong>v1.14.1</strong>
           </div>
             <time datetime="2026-08-04">2026.08.04</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.14.0">
+          <li class="release-entry current" data-version="1.14.1">
+            <div class="release-meta"><strong>v1.14.1</strong><time datetime="2026-08-04">2026.08.04</time></div>
+            <h3>公共媒体主体复核</h3>
+            <ul>
+              <li>公共媒体归因改为标题位置优先、命中强度次之，避免被后置对比对象覆盖行动主体。</li>
+              <li>回刷历史公共媒体事件，修正阿里 Qwen 与 Claude 对比新闻等旧归因。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.14.0">
             <div class="release-meta"><strong>v1.14.0</strong><time datetime="2026-08-04">2026.08.04</time></div>
             <h3>归因、分类与事件层级</h3>
             <ul>
@@ -377,6 +385,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260804-1"></script>
+  <script src="/app.js?v=20260804-2"></script>
 </body>
 </html>

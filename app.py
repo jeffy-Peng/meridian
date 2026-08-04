@@ -64,6 +64,7 @@ EVIDENCE_COMPONENT_LIMITS = {
 }
 
 SCORING_VERSION = 4
+ATTRIBUTION_POLICY_VERSION = 2
 DATA_STALE_AFTER_HOURS = 2
 MAX_ARTICLE_BYTES = 2_000_000
 MAX_FEED_BYTES = 4_000_000
@@ -1127,10 +1128,13 @@ def sync_config() -> None:
             conn.execute(f"DELETE FROM event_sources WHERE event_id IN ({placeholders})", stale_ids)
             conn.execute(f"DELETE FROM events WHERE id IN ({placeholders})", stale_ids)
         alias_policy_hash = stable_hash(json.dumps(
-            [
-                {"id": company["id"], "name": company["name"], "aliases": company.get("aliases", [])}
-                for company in config["companies"]
-            ],
+            {
+                "version": ATTRIBUTION_POLICY_VERSION,
+                "companies": [
+                    {"id": company["id"], "name": company["name"], "aliases": company.get("aliases", [])}
+                    for company in config["companies"]
+                ],
+            },
             ensure_ascii=False,
             sort_keys=True,
         ))
@@ -1579,21 +1583,8 @@ def explicit_subject_company_match(conn: sqlite3.Connection, text: str) -> sqlit
     return explicit_subject_company_match_from_rows(rows, text)
 
 
-def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
-    explicit_match = explicit_subject_company_match(conn, text)
-    if explicit_match is not None:
-        return explicit_match
-
+def topic_company_match_from_rows(rows: list[sqlite3.Row], text: str) -> sqlite3.Row | None:
     best: tuple[tuple[int, int, str], sqlite3.Row] | None = None
-    rows = conn.execute(
-        """
-        SELECT id, name, aliases_json
-        FROM companies
-        WHERE id != ?
-        ORDER BY id
-        """,
-        (PUBLIC_SOURCE_COMPANY_ID,),
-    ).fetchall()
     for row in rows:
         score = 0
         first_position = len(normalize_for_match(text)) + 1
@@ -1603,10 +1594,26 @@ def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.
                 continue
             score += max(2, min(12, len(normalize_for_match(alias))))
             first_position = min(first_position, position)
-        candidate_key = (score, -first_position, str(row["id"]))
+        candidate_key = (-first_position, score, str(row["id"]))
         if score and (best is None or candidate_key > best[0]):
             best = (candidate_key, row)
     return best[1] if best else None
+
+
+def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
+    rows = conn.execute(
+        """
+        SELECT id, name, aliases_json
+        FROM companies
+        WHERE id != ?
+        ORDER BY id
+        """,
+        (PUBLIC_SOURCE_COMPANY_ID,),
+    ).fetchall()
+    return (
+        explicit_subject_company_match_from_rows(rows, text)
+        or topic_company_match_from_rows(rows, text)
+    )
 
 
 def repair_media_event_attribution(conn: sqlite3.Connection) -> int:
@@ -1649,6 +1656,8 @@ def repair_media_event_attribution(conn: sqlite3.Connection) -> int:
         matched = explicit_subject_company_match_from_rows(companies, str(row["title"] or ""))
         if matched is None:
             matched = source_companies.get(row["id"])
+        if matched is None:
+            matched = topic_company_match_from_rows(companies, str(row["title"] or ""))
         if matched is None or matched["id"] == row["company_id"]:
             continue
         event_key = build_event_key(
