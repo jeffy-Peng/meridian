@@ -5,6 +5,7 @@ const state = {
   contentLanguage: "zh",
   sideTab: "companies",
   favorites: [],
+  readEvents: new Set(),
   visibleItems: new Map(),
   sourceTier: "",
   keyword: "",
@@ -76,6 +77,7 @@ const SIDEBAR_KEY = "meridian-sidebar-collapsed";
 const CONTENT_LANGUAGE_KEY = "meridian-content-language";
 const SIDE_TAB_KEY = "meridian-side-tab";
 const FAVORITES_KEY = "meridian-favorites-v1";
+const READ_EVENTS_KEY = "meridian-read-events-v1";
 let hotTopicsRequestId = 0;
 let eventsRequestId = 0;
 
@@ -113,6 +115,7 @@ function initPreferences() {
   state.activeCompanies = companyIdsFromUrl();
   state.eventTag = eventTagFromUrl();
   state.favorites = loadFavorites();
+  state.readEvents = loadReadEvents();
   setSideTab(localStorage.getItem(SIDE_TAB_KEY) || "companies");
   renderFavorites();
   const savedSidebar = localStorage.getItem(SIDEBAR_KEY);
@@ -307,6 +310,32 @@ function favoriteKey(item) {
   return String(item.favorite_key || item.event_key || `${item.company_id || "event"}:${item.id || item.url || "unknown"}`);
 }
 
+function loadReadEvents() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(READ_EVENTS_KEY) || "[]");
+    return new Set(Array.isArray(parsed) ? parsed.filter((key) => typeof key === "string").slice(-1000) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function isRead(itemOrKey) {
+  const key = typeof itemOrKey === "string" ? itemOrKey : favoriteKey(itemOrKey);
+  return state.readEvents.has(key);
+}
+
+function markEventRead(key) {
+  if (!key || state.readEvents.has(key)) return;
+  state.readEvents.add(key);
+  const keys = [...state.readEvents].slice(-1000);
+  state.readEvents = new Set(keys);
+  localStorage.setItem(READ_EVENTS_KEY, JSON.stringify(keys));
+  document.querySelectorAll("[data-event-read-key]").forEach((link) => {
+    if (link.dataset.eventReadKey !== key) return;
+    link.closest(".event, .hot-item, .favorite-card")?.classList.add("is-read");
+  });
+}
+
 function isFavorite(itemOrKey) {
   const key = typeof itemOrKey === "string" ? itemOrKey : favoriteKey(itemOrKey);
   return state.favorites.some((item) => item.favorite_key === key);
@@ -386,15 +415,16 @@ function renderFavorites() {
   }
   favoriteList.innerHTML = state.favorites.map((item) => {
     const href = safeHttpUrl(item.url);
+    const readKey = favoriteKey(item);
     const title = escapeHtml(contentTitle(item));
     const summary = escapeHtml(contentSummary(item) || "暂无摘要。");
     return `
-      <article class="favorite-card">
+      <article class="favorite-card${isRead(readKey) ? " is-read" : ""}">
         <div class="favorite-card-meta">
           <span>${escapeHtml(item.display_company_name || item.company_name || "科技行业")}</span>
           <time>${escapeHtml(fmtTime(item.published_at, item.published_precision))}</time>
         </div>
-        <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+        <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
         <p>${summary}</p>
         ${favoriteButtonMarkup(item, true)}
       </article>
@@ -420,7 +450,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-2`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-3`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 
@@ -773,6 +803,7 @@ function renderHotTopics(items) {
   }
   hotList.innerHTML = items.map((item, index) => {
     const href = safeHttpUrl(item.url);
+    const readKey = favoriteKey(item);
     const title = escapeHtml(contentTitle(item));
     const company = escapeHtml(item.display_company_name || item.company_name || "科技行业");
     const type = escapeHtml(item.event_label || eventTypeLabel(item.event_type));
@@ -780,17 +811,19 @@ function renderHotTopics(items) {
       && Number.isFinite(Number(item.importance_score))
       ? Math.max(0, Math.min(100, Number(item.importance_score)))
       : null;
-    const scoreLabel = importance === null ? "待评审" : `${importance} 分`;
+    const score = importance === null
+      ? ""
+      : `<div class="hot-score${importance > 85 ? " is-critical" : ""}" aria-label="重要性 ${importance} 分">
+          <strong>${importance}</strong><span>重要性</span>
+        </div>`;
     return `
-      <article class="hot-item">
+      <article class="hot-item${isRead(readKey) ? " is-read" : ""}">
         <div class="hot-rank">${String(index + 1).padStart(2, "0")}</div>
         <div class="hot-copy">
           <p>${company}<span>·</span>${type}</p>
-          <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+          <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
         </div>
-        <div class="hot-score${importance === null ? " is-pending" : ""}" aria-label="重要性 ${scoreLabel}">
-          <strong>${importance === null ? "—" : importance}</strong><span>${importance === null ? "待评审" : "重要性"}</span>
-        </div>
+        ${score}
         ${favoriteButtonMarkup(item, true)}
       </article>
     `;
@@ -799,6 +832,16 @@ function renderHotTopics(items) {
 
 function eventDayKey(item) {
   return item.event_day || (item.published_at || "").slice(0, 10) || "unknown";
+}
+
+function eventImportance(item) {
+  const value = Number(item.importance_score);
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : -1;
+}
+
+function eventPublishedTime(item) {
+  const value = Date.parse(item.published_at || "");
+  return Number.isFinite(value) ? value : 0;
 }
 
 function groupEventsByDay(items) {
@@ -812,6 +855,11 @@ function groupEventsByDay(items) {
     }
     group.items.push(item);
   });
+  groups.forEach((group) => group.items.sort((left, right) => (
+    eventImportance(right) - eventImportance(left)
+    || eventPublishedTime(right) - eventPublishedTime(left)
+    || Number(right.id || 0) - Number(left.id || 0)
+  )));
   return groups;
 }
 
@@ -831,6 +879,7 @@ function renderEvents(items) {
           <span class="day-marker"></span>
           <strong>${fmtDayKey(group.key, firstItem.published_at)}</strong>
           <span class="day-count">${group.items.length} 条事件</span>
+          <span class="day-sort" title="当天事件按重要性从高到低排列">重要性 ↓</span>
           <span class="day-toggle"></span>
         </summary>
         <div class="day-events">
@@ -864,6 +913,7 @@ function eventTagsMarkup(item) {
 
 function renderEventCard(item) {
   const href = safeHttpUrl(item.url);
+  const readKey = favoriteKey(item);
   const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 个信源</span>` : "";
   const title = escapeHtml(contentTitle(item));
   const companyName = item.display_company_name || item.company_name || "科技行业";
@@ -872,26 +922,21 @@ function renderEventCard(item) {
     && Number.isFinite(Number(item.importance_score))
     ? Math.max(0, Math.min(100, Number(item.importance_score)))
     : null;
-  const evidenceScore = item.evidence_score !== null && item.evidence_score !== undefined
-    && Number.isFinite(Number(item.evidence_score))
-    ? Math.max(0, Math.min(100, Number(item.evidence_score)))
-    : null;
   const isSelectedEvent = Number(item.is_selected ?? 0) === 1;
   const isExpanded = state.mode === "selected" || isSelectedEvent;
   const isHighlighted = state.mode === "all" && isSelectedEvent;
-  const scores = [
-    importance === null ? "" : `<span class="event-score importance-score" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`,
-    evidenceScore === null ? "" : `<span class="event-score evidence-score" aria-label="证据置信 ${evidenceScore} 分"><small>证据置信</small><strong>${evidenceScore}</strong></span>`,
-  ].join("");
+  const scores = importance === null
+    ? ""
+    : `<span class="event-score importance-score${importance > 85 ? " is-critical" : ""}" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`;
   const tags = eventTagsMarkup(item);
   return `
-    <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}">
+    <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}${isRead(readKey) ? " is-read" : ""}">
       <div class="event-company-row">
         ${companyLogoMarkup(item.company_id)}
         <strong class="event-company">${company}</strong>
         ${favoriteButtonMarkup(item, !isExpanded)}
       </div>
-      <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</h3>
+      <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
       ${isExpanded ? `<p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>` : ""}
       <div class="event-meta-row">
         <div class="event-tags" aria-label="事件标签">${tags}</div>
@@ -1122,6 +1167,8 @@ sideTabButtons.forEach((button) => {
 });
 
 document.addEventListener("click", (event) => {
+  const readLink = event.target.closest?.("a[data-event-read-key]");
+  if (readLink) markEventRead(readLink.dataset.eventReadKey || "");
   const tagButton = event.target.closest?.("[data-event-tag]");
   if (tagButton) {
     event.preventDefault();
@@ -1188,7 +1235,7 @@ if (sidebarToggle) {
 
 async function boot() {
   try {
-    const data = await fetchJson("/bootstrap.json?v=20260804-2");
+    const data = await fetchJson("/bootstrap.json?v=20260804-3");
     if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
     applyOverview(data.overview);
     if (state.activeCompanies.length || state.eventTag) {

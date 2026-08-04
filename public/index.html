@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.14.1">
+  <meta name="app-version" content="1.14.2">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260804-2">
+  <link rel="stylesheet" href="/styles.css?v=20260804-3">
 </head>
 <body>
   <aside class="sidebar">
@@ -82,7 +82,7 @@
           <h3>筛选逻辑</h3>
           <p><strong>对象层：</strong>左侧只按中国企业和国外企业分列，不再给综合型科技公司强行指定单一细分赛道。</p>
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
-          <p><strong>决策层：</strong>已完成 AI 评审的事件展示重要性与证据置信分值；未完成评审时不展示分值，也不以规则分替代。</p>
+          <p><strong>决策层：</strong>页面只展示完成 AI 评审后的重要性分值；证据强度继续用于内部筛选，不占用卡片阅读空间。</p>
           <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作；全部事件以色带与信息密度区分层级，标题直达来源。</p>
           <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
@@ -118,13 +118,23 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.14.1</strong>
+            <strong>v1.14.2</strong>
           </div>
             <time datetime="2026-08-04">2026.08.04</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.14.1">
+          <li class="release-entry current" data-version="1.14.2">
+            <div class="release-meta"><strong>v1.14.2</strong><time datetime="2026-08-04">2026.08.04</time></div>
+            <h3>阅读状态与重要性排序</h3>
+            <ul>
+              <li>打开过的新闻在当前浏览器中记录为已读，标题在深浅色模式下均降低对比度。</li>
+              <li>每天的事件按重要性降序排列，同分事件再按发布时间排序。</li>
+              <li>卡片仅展示重要性；86 分及以上使用红色强调。</li>
+              <li>事件概括扩展为两至三句，补充关键细节、业务或技术语境与可支持的影响说明。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.14.1">
             <div class="release-meta"><strong>v1.14.1</strong><time datetime="2026-08-04">2026.08.04</time></div>
             <h3>公共媒体主体复核</h3>
             <ul>
@@ -385,6 +395,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260804-2"></script>
+  <script src="/app.js?v=20260804-3"></script>
 </body>
 </html>

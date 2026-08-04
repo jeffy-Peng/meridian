@@ -45,8 +45,8 @@ PUBLIC_SOURCE_COMPANY_ID = "__public__"
 LLM_LAST_ERROR = ""
 LLM_CIRCUIT_OPEN = False
 PRESENTATION_LLM_MODEL = "deepseek-v4-flash"
-AI_ASSESSMENT_VERSION = 2
-SUPPORTED_AI_ASSESSMENT_VERSIONS = (1, AI_ASSESSMENT_VERSION)
+AI_ASSESSMENT_VERSION = 3
+SUPPORTED_AI_ASSESSMENT_VERSIONS = (1, 2, AI_ASSESSMENT_VERSION)
 
 CLAIM_TYPES = {"fact", "causal", "mechanism", "market", "forecast"}
 IMPACT_COMPONENT_LIMITS = {
@@ -2072,8 +2072,9 @@ def llm_localize_event(item: dict[str, Any], event_type: str, article_text: str)
                             "\"evidence_components\":{\"directness\":30,\"verifiability\":22,\"source_reliability\":19,\"independence\":10},"
                             "\"importance_score\":72,\"evidence_score\":81,"
                             "\"importance_reason_zh\":\"中文判断依据\",\"evidence_reason_zh\":\"中文判断依据\"}. "
-                            "先提取事实再判断。标题不超过 36 个中文字符；摘要为 70-140 个中文字符的单段，绝不超过 160 字。"
-                            "摘要必须保留所有影响判断的明确事实，包括主体、动作、对象、关键性能、日期和数字；材料已有明确细节时，不得改写成“细节未公开”。"
+                            "先提取事实再判断。标题不超过 36 个中文字符；摘要为 120-220 个中文字符、2-3 个完整句子，绝不超过 240 字。"
+                            "摘要必须依次交代主体做了什么、关键对象或变化、可核验的日期数字与业务或技术语境；最后一句可说明为什么值得关注，但不得虚构影响。"
+                            "摘要必须保留所有影响判断的明确事实；材料已有明确细节时，不得改写成“细节未公开”。"
                             "不要复述标题、添加套话或虚构因果；保留不确定性和归因。重要性不能由信源名气决定，综合判断实际变化幅度（0-30）、"
                             "影响范围（0-25）、资源承诺或不可逆性（0-20）、持续时间（0-15）和新颖性（0-10）。证据强度综合判断直接性（0-35）、"
                             "可核验细节（0-25）、信源可靠性（0-20）和独立交叉验证（0-20）。两个总分必须分别等于对应五项和四项子分之和。"
@@ -2121,12 +2122,12 @@ def llm_localize_event(item: dict[str, Any], event_type: str, article_text: str)
     return None
 
 
-def normalize_generated_summary(value: str, max_chars: int = 160) -> str | None:
+def normalize_generated_summary(value: str, max_chars: int = 240, min_chars: int = 100) -> str | None:
     summary = re.sub(r"\s+", " ", html.unescape(value or "")).strip()
     if not summary:
         return None
     if len(summary) <= max_chars:
-        return summary
+        return summary if len(summary) >= min_chars else None
     sentences = [part.strip() for part in re.findall(r"[^。！？!?]+[。！？!?]?", summary) if part.strip()]
     kept: list[str] = []
     for sentence in sentences:
@@ -2134,7 +2135,7 @@ def normalize_generated_summary(value: str, max_chars: int = 160) -> str | None:
             break
         kept.append(sentence)
     compressed = "".join(kept).strip()
-    return compressed if compressed and len(compressed) >= 50 else None
+    return compressed if compressed and len(compressed) >= min_chars else None
 
 
 def parse_localized_json(content: str) -> dict[str, Any] | None:
@@ -2174,7 +2175,9 @@ def anthropic_localize_event(api_key: str, item: dict[str, Any], event_type: str
                             "score evidence using directness, verifiable detail, source reliability, and independent corroboration. "
                             "Each total must equal the exact sum of its component object. Classify the load-bearing claim as fact, causal, mechanism, market, or forecast. "
                             "An official source can prove its own action or statement, but not claimed effectiveness or market impact without independent evidence. "
-                            "Title must be within 36 Chinese characters and summary must be 70-140 Chinese characters, never above 160. Material:\n"
+                            "Title must be within 36 Chinese characters. The Chinese summary must contain 2-3 complete sentences and 120-220 Chinese characters, never above 240. "
+                            "State who did what, the concrete object or change, verifiable dates or numbers, and the supported business or technical context. "
+                            "The final sentence may explain why the event matters, but must not invent impact. Material:\n"
                         + json.dumps(payload, ensure_ascii=False)
                     ),
                 }
@@ -2300,7 +2303,11 @@ def localize_event_content(item: dict[str, Any], event_type: str) -> dict[str, A
 
 def needs_llm_enrichment(item: dict[str, Any] | sqlite3.Row) -> bool:
     getter = item.__getitem__ if isinstance(item, sqlite3.Row) else item.get
-    return str(getter("content_origin") or "") != "llm" or str(getter("llm_model") or "") != configured_llm_model()
+    return (
+        str(getter("content_origin") or "") != "llm"
+        or str(getter("llm_model") or "") != configured_llm_model()
+        or int(getter("assessment_version") or 0) != AI_ASSESSMENT_VERSION
+    )
 
 
 def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: int = 4) -> dict[str, Any]:
@@ -2310,6 +2317,7 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
         return {"checked": 0, "updated": 0, "skipped": 0, "errors": ["missing_llm_key"]}
 
     target_model = configured_llm_model()
+    attempt_model = f"{target_model}:v{AI_ASSESSMENT_VERSION}"
     selected_where, selected_params, _ = event_mode_filter("all", 50, alias="e", allow_templates=True)
     sql = f"""
         SELECT e.*
@@ -2318,14 +2326,18 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
         WHERE {selected_where}
           AND e.url NOT LIKE 'demo://%'
           AND COALESCE(e.llm_required, 0) = 1
-          AND (COALESCE(e.content_origin, '') <> 'llm' OR COALESCE(e.llm_model, '') <> ?)
+          AND (COALESCE(e.content_origin, '') <> 'llm' OR COALESCE(e.llm_model, '') <> ?
+               OR COALESCE(e.assessment_version, 0) <> ?)
           AND (COALESCE(e.llm_attempt_model, '') <> ? OR COALESCE(e.llm_attempts, 0) < 3)
         ORDER BY e.score DESC, e.published_at DESC, e.id DESC
         LIMIT ?
     """
     result: dict[str, Any] = {"checked": 0, "updated": 0, "skipped": 0, "errors": []}
     with connect() as conn:
-        rows = conn.execute(sql, [*selected_params, target_model, target_model, max(1, limit)]).fetchall()
+        rows = conn.execute(
+            sql,
+            [*selected_params, target_model, AI_ASSESSMENT_VERSION, attempt_model, max(1, limit)],
+        ).fetchall()
 
         def prepare(row: sqlite3.Row) -> tuple[sqlite3.Row, dict[str, Any], dict[str, Any] | None, str]:
             item = dict(row)
@@ -2351,7 +2363,7 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
                         llm_attempt_model = ?, llm_last_error = ?
                     WHERE id = ?
                     """,
-                    (target_model, target_model, error[:500], row["id"]),
+                    (attempt_model, attempt_model, error[:500], row["id"]),
                 )
                 if LLM_CIRCUIT_OPEN:
                     result["aborted"] = True
@@ -2395,7 +2407,7 @@ def enrich_visible_events(limit: int = 40, pause_seconds: float = 0.0, workers: 
                     *assessment_storage_values(localized),
                     iso_now(),
                     target_model,
-                    target_model,
+                    attempt_model,
                     row["id"],
                 ),
             )
@@ -5207,6 +5219,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
 
     where_sql = " AND ".join(where)
     selected_sql, selected_params, _ = event_mode_filter("selected", 50)
+    supported_assessment_versions = ",".join(str(version) for version in SUPPORTED_AI_ASSESSMENT_VERSIONS)
     count_sql = f"""
         WITH grouped_events AS (
             SELECT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key
@@ -5227,6 +5240,13 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
         base_events AS (
             SELECT e.*, c.region, c.sector, c.segment,
                    CASE WHEN {selected_sql} THEN 1 ELSE 0 END AS is_selected,
+                   CASE
+                       WHEN e.assessment_model = '{PRESENTATION_LLM_MODEL}'
+                            AND COALESCE(e.assessment_version, 0) IN ({supported_assessment_versions})
+                            AND COALESCE(e.evidence_score, -1) >= 0
+                       THEN e.score
+                       ELSE -1
+                   END AS display_importance,
                    date(datetime(e.published_at, '+8 hours')) AS event_day,
                    COALESCE(sc.source_count, 1) AS source_count,
                    COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key,
@@ -5259,7 +5279,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
                CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
         FROM ranked_events
         WHERE rn = 1
-        ORDER BY {"rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "published_at DESC, rank_score DESC, score DESC"}
+        ORDER BY {"rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "event_day DESC, display_importance DESC, published_at DESC, id DESC"}
         LIMIT ? OFFSET ?
     """
     with connect() as conn:
@@ -5279,7 +5299,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
             "description": (
                 "热点榜按重要性和新鲜度综合排序：rank_score = score * 0.72 + freshness_score * 0.28。"
                 if sort == "hot"
-                else "事件流按发布时间倒序，参考 AI HOT 的时间线更新逻辑。"
+                else "事件流按日期倒序；每天内部按重要性从高到低排列，同分事件再按发布时间倒序。"
             ),
         },
         "mode": {

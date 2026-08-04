@@ -258,11 +258,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.14.1">', html)
-        self.assertIn('class="release-entry current" data-version="1.14.1"', html)
+        self.assertIn('<meta name="app-version" content="1.14.2">', html)
+        self.assertIn('class="release-entry current" data-version="1.14.2"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20260804-2", html)
+        self.assertIn("20260804-3", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -457,13 +457,21 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn('href="${item.url}"', source)
         self.assertNotIn('"规则评分"', source)
         self.assertIn('class="event-score importance-score', source)
-        self.assertIn('class="event-score evidence-score', source)
+        self.assertNotIn('class="event-score evidence-score', source)
         self.assertIn('aria-label="重要性 ${importance} 分"', source)
-        self.assertIn('aria-label="证据置信 ${evidenceScore} 分"', source)
+        self.assertNotIn('aria-label="证据置信 ${evidenceScore} 分"', source)
+        self.assertNotIn('importance === null ? "待评审"', source)
         self.assertIn('class="event-company-row"', source)
         self.assertIn('const isExpanded = state.mode === "selected"', source)
         self.assertIn('<small>重要性</small><strong>${importance}</strong>', source)
-        self.assertIn('<small>证据置信</small><strong>${evidenceScore}</strong>', source)
+        self.assertNotIn('<small>证据置信</small><strong>${evidenceScore}</strong>', source)
+        self.assertIn('importance > 85 ? " is-critical" : ""', source)
+        self.assertIn('data-event-read-key="${escapeHtml(readKey)}"', source)
+        self.assertIn('localStorage.setItem(READ_EVENTS_KEY', source)
+        self.assertIn('class="day-sort"', source)
+        self.assertIn('eventImportance(right) - eventImportance(left)', source)
+        self.assertIn("--read-text:", styles)
+        self.assertIn("--critical:", styles)
         self.assertNotIn("const impactLabel", source)
         self.assertNotIn("const evidenceLabel", source)
         self.assertNotIn('class="compact-pending"', source)
@@ -499,7 +507,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-2', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-3', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -519,11 +527,18 @@ class SecurityTests(unittest.TestCase):
         self.assertIn(".event-all::before", styles)
         self.assertNotIn(".event-selected::before", styles)
 
+    def test_event_stream_sorts_each_day_by_importance(self):
+        backend = (ROOT / "app.py").read_text(encoding="utf-8")
+        frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("event_day DESC, display_importance DESC, published_at DESC, id DESC", backend)
+        self.assertIn("eventImportance(right) - eventImportance(left)", frontend)
+        self.assertIn("当天事件按重要性从高到低排列", frontend)
+
     def test_release_history_is_complete_and_newest_first(self):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.14.1")
+        self.assertEqual(versions[0], "1.14.2")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -573,7 +588,7 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260804-2", html)
+        self.assertIn("20260804-3", html)
 
     def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
@@ -586,7 +601,7 @@ class SecurityTests(unittest.TestCase):
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260804-2")', source)
+        self.assertIn('fetchJson("/bootstrap.json?v=20260804-3")', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("build-bootstrap.py", deploy_source)
         self.assertIn("overview", bootstrap)
@@ -1146,7 +1161,7 @@ class RobustnessTests(unittest.TestCase):
             json=lambda: {"choices": [{"message": {"content": json.dumps({
                 "request_id": "fixed-request-id",
                 "title_zh": "DeepSeek 发布新模型",
-                "summary_zh": "DeepSeek 发布新一代模型并开放 API，重点提升推理效率与调用速度，为开发者降低高频智能应用的响应延迟和使用成本。",
+                "summary_zh": "DeepSeek 发布新一代模型并开放 API，面向开发者提供新的推理与调用能力，同时公布可核验的功能范围、发布时间和使用方式。此次更新改变了既有模型能力与开发接入路径，具体性能、成本和市场影响仍需结合官方材料与后续使用数据确认。",
                 "claim_type": "fact",
                 "impact_components": {
                     "change_magnitude": 24,
@@ -1186,7 +1201,7 @@ class RobustnessTests(unittest.TestCase):
     def test_ai_assessment_rejects_invalid_scores(self):
         content = json.dumps({
             "title_zh": "公司发布新模型",
-            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的推理与调用能力，同时公布可核验的功能范围、发布时间和使用方式。此次更新改变了既有产品能力与开发接入路径，具体性能、成本和市场影响仍需结合官方材料与后续使用数据确认。",
             "importance_score": 101,
             "evidence_score": 80,
             "importance_reason_zh": "影响开发者采用。",
@@ -1197,7 +1212,7 @@ class RobustnessTests(unittest.TestCase):
     def test_ai_assessment_rejects_component_totals_that_do_not_match(self):
         content = json.dumps({
             "title_zh": "公司发布新模型",
-            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的推理与调用能力，同时公布可核验的功能范围、发布时间和使用方式。此次更新改变了既有产品能力与开发接入路径，具体性能、成本和市场影响仍需结合官方材料与后续使用数据确认。",
             "claim_type": "fact",
             "impact_components": {
                 "change_magnitude": 20,
@@ -1222,7 +1237,7 @@ class RobustnessTests(unittest.TestCase):
     def test_ai_assessment_does_not_count_same_source_rewrites_as_independent(self):
         content = json.dumps({
             "title_zh": "字节跳动整合飞书与豆包",
-            "summary_zh": "字节跳动调整企业服务业务，将飞书产品团队与豆包团队整合。",
+            "summary_zh": "字节跳动调整企业服务业务，将飞书产品团队与豆包团队整合，并同步改变相关团队的协作边界与产品衔接方式。此次调整显示企业协同与 AI 产品正在形成更紧密的组织联系，但具体汇报线、资源投入和后续商业影响仍需更多材料确认。",
             "claim_type": "fact",
             "impact_components": {
                 "change_magnitude": 20,
@@ -1250,7 +1265,7 @@ class RobustnessTests(unittest.TestCase):
         content = json.dumps({
             "request_id": "another-request",
             "title_zh": "公司发布新模型",
-            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的能力与调用方式，相关参数和发布时间均可通过原始公告核验。",
+            "summary_zh": "公司发布新模型并公开接口信息，面向开发者提供新的推理与调用能力，同时公布可核验的功能范围、发布时间和使用方式。此次更新改变了既有产品能力与开发接入路径，具体性能、成本和市场影响仍需结合官方材料与后续使用数据确认。",
             "importance_score": 70,
             "evidence_score": 80,
             "importance_reason_zh": "该产品变化可能影响开发者采用。",
@@ -1274,11 +1289,24 @@ class RobustnessTests(unittest.TestCase):
         self.assertIn("authoritative_action_ok", selected_sql)
         self.assertNotIn("content_origin", all_sql)
         self.assertTrue(app.needs_llm_enrichment({"content_origin": "rule", "llm_model": ""}))
-        self.assertFalse(app.needs_llm_enrichment({"content_origin": "llm", "llm_model": "deepseek-v4-flash"}))
+        self.assertFalse(app.needs_llm_enrichment({
+            "content_origin": "llm",
+            "llm_model": "deepseek-v4-flash",
+            "assessment_version": app.AI_ASSESSMENT_VERSION,
+        }))
+        self.assertTrue(app.needs_llm_enrichment({
+            "content_origin": "llm",
+            "llm_model": "deepseek-v4-flash",
+            "assessment_version": app.AI_ASSESSMENT_VERSION - 1,
+        }))
 
     def test_generated_summary_is_shortened_only_at_sentence_boundaries(self):
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertEqual(app.AI_ASSESSMENT_VERSION, 3)
+        self.assertIn("120-220 个中文字符、2-3 个完整句子", source)
+        self.assertIn("never above 240", source)
         long_summary = "第一句说明企业发布了新模型并开放接口，保留了关键事实和对象。第二句说明接口面向开发者并降低调用延迟，补充了直接影响。第三句继续添加不必要的背景信息，导致整体摘要超过产品允许的长度，因此不应进入最终结果。"
-        compressed = app.normalize_generated_summary(long_summary, max_chars=70)
+        compressed = app.normalize_generated_summary(long_summary, max_chars=70, min_chars=50)
         self.assertEqual(compressed, "第一句说明企业发布了新模型并开放接口，保留了关键事实和对象。第二句说明接口面向开发者并降低调用延迟，补充了直接影响。")
         self.assertTrue(compressed.endswith("。"))
 
