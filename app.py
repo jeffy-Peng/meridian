@@ -69,6 +69,15 @@ DATA_STALE_AFTER_HOURS = 2
 MAX_ARTICLE_BYTES = 2_000_000
 MAX_FEED_BYTES = 4_000_000
 MAX_REDIRECTS = 5
+MAX_REFRESH_ERROR_RATIO = 0.25
+SYNTHETIC_DNS_NETWORKS = (ipaddress.ip_network("198.18.0.0/15"),)
+PUBLIC_DNS_JSON_ENDPOINTS = (
+    "https://cloudflare-dns.com/dns-query",
+    "https://dns.google/resolve",
+)
+PUBLIC_DNS_CACHE_TTL_SECONDS = 300
+PUBLIC_DNS_CACHE: dict[str, tuple[float, tuple[str, ...]]] = {}
+PUBLIC_DNS_CACHE_LOCK = threading.Lock()
 DUPLICATE_EVENT_WINDOW_HOURS = 36
 DUPLICATE_EVENT_LOOKBACK_DAYS = 3
 DUPLICATE_TITLE_CJK_SIMILARITY = 0.72
@@ -1730,21 +1739,75 @@ def extract_article_text(page_html: str) -> str:
     return compact_text(text, 9000)
 
 
-def public_http_url(url: str, resolver: Any = socket.getaddrinfo) -> bool:
+def public_dns_addresses(hostname: str) -> tuple[str, ...]:
+    now = time.monotonic()
+    with PUBLIC_DNS_CACHE_LOCK:
+        cached = PUBLIC_DNS_CACHE.get(hostname)
+        if cached and now - cached[0] < PUBLIC_DNS_CACHE_TTL_SECONDS:
+            return cached[1]
+
+    for endpoint in PUBLIC_DNS_JSON_ENDPOINTS:
+        try:
+            addresses: list[str] = []
+            for record_type in ("A", "AAAA"):
+                response = requests.get(
+                    endpoint,
+                    params={"name": hostname, "type": record_type},
+                    headers={"Accept": "application/dns-json"},
+                    timeout=5,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                if int(payload.get("Status", -1)) != 0:
+                    raise ValueError("public_dns_lookup_failed")
+                for answer in payload.get("Answer", []):
+                    if int(answer.get("type", 0)) not in {1, 28}:
+                        continue
+                    address = str(ipaddress.ip_address(str(answer.get("data", ""))))
+                    if address not in addresses:
+                        addresses.append(address)
+            if not addresses:
+                continue
+            result = tuple(addresses)
+            with PUBLIC_DNS_CACHE_LOCK:
+                if len(PUBLIC_DNS_CACHE) >= 512:
+                    PUBLIC_DNS_CACHE.clear()
+                PUBLIC_DNS_CACHE[hostname] = (now, result)
+            return result
+        except (KeyError, OSError, TypeError, ValueError, requests.RequestException):
+            continue
+    return ()
+
+
+def synthetic_dns_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return any(address in network for network in SYNTHETIC_DNS_NETWORKS)
+
+
+def public_http_url(
+    url: str,
+    resolver: Any = socket.getaddrinfo,
+    public_dns_resolver: Any = public_dns_addresses,
+) -> bool:
     try:
         parsed = urllib.parse.urlsplit(str(url or "").strip())
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             return False
         if parsed.username or parsed.password:
             return False
+        try:
+            literal_address = ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            literal_address = None
+        if literal_address is not None:
+            return literal_address.is_global
         addresses = resolver(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
         if not addresses:
             return False
-        for address in addresses:
-            ip = ipaddress.ip_address(address[4][0])
-            if not ip.is_global:
-                return False
-        return True
+        resolved = [ipaddress.ip_address(address[4][0]) for address in addresses]
+        if all(synthetic_dns_address(address) for address in resolved):
+            verified = [ipaddress.ip_address(address) for address in public_dns_resolver(parsed.hostname)]
+            return bool(verified) and all(address.is_global for address in verified)
+        return all(address.is_global for address in resolved)
     except (OSError, ValueError, TypeError):
         return False
 
@@ -4188,6 +4251,14 @@ def refresh_sources() -> dict[str, Any]:
         REFRESH_LOCK.release()
 
 
+def refresh_result_is_healthy(result: dict[str, Any]) -> bool:
+    checked = max(0, int(result.get("checked") or 0))
+    errors = result.get("errors") or []
+    if checked == 0:
+        return False
+    return len(errors) / checked <= MAX_REFRESH_ERROR_RATIO
+
+
 def rows_to_dicts(rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
@@ -5725,6 +5796,8 @@ def main() -> None:
     if args.refresh:
         result = refresh_sources()
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        if not refresh_result_is_healthy(result):
+            raise SystemExit(1)
 
     if args.enrich:
         result = enrich_visible_events(args.enrich_limit, workers=args.enrich_workers)

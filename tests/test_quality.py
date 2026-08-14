@@ -29,6 +29,10 @@ def private_resolver(host: str, port: int, type: int):
     return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
 
 
+def synthetic_resolver(host: str, port: int, type: int):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("198.18.0.42", port))]
+
+
 class ClassificationTests(unittest.TestCase):
     def test_ascii_keywords_require_token_boundaries(self):
         self.assertEqual(app.classify_event("the company said results")[0], "general")
@@ -430,6 +434,41 @@ class SecurityTests(unittest.TestCase):
         self.assertFalse(app.public_http_url("http://127.0.0.1/admin", private_resolver))
         self.assertFalse(app.public_http_url("file:///etc/passwd", public_resolver))
         self.assertFalse(app.public_http_url("https://user:pass@example.com", public_resolver))
+
+    def test_fake_ip_dns_requires_public_dns_verification(self):
+        self.assertTrue(
+            app.public_http_url(
+                "https://example.com/news",
+                synthetic_resolver,
+                lambda host: ("93.184.216.34",),
+            )
+        )
+        self.assertFalse(
+            app.public_http_url(
+                "https://example.com/news",
+                synthetic_resolver,
+                lambda host: ("127.0.0.1",),
+            )
+        )
+        self.assertFalse(app.public_http_url("https://198.18.0.42/news", synthetic_resolver))
+
+    def test_refresh_health_rejects_systemic_source_failures(self):
+        self.assertTrue(app.refresh_result_is_healthy({"checked": 200, "errors": [{}] * 20}))
+        self.assertFalse(app.refresh_result_is_healthy({"checked": 200, "errors": [{}] * 112}))
+        self.assertFalse(app.refresh_result_is_healthy({"checked": 0, "errors": []}))
+        self.assertFalse(
+            app.refresh_result_is_healthy(
+                {"checked": 0, "errors": [{"source": "scheduler", "error": "refresh_already_running"}]}
+            )
+        )
+
+    def test_refresh_cli_exits_nonzero_on_systemic_source_failures(self):
+        failed_result = {"checked": 200, "errors": [{}] * 112}
+        with patch("sys.argv", ["app.py", "--refresh"]), patch.object(app, "init_db"), patch.object(
+            app, "sync_config"
+        ), patch.object(app, "refresh_sources", return_value=failed_result), patch("builtins.print"):
+            with self.assertRaisesRegex(SystemExit, "1"):
+                app.main()
 
     def test_security_headers_and_refresh_contract_exist(self):
         self.assertIn("frame-ancestors 'none'", app.SECURITY_HEADERS["Content-Security-Policy"])
