@@ -344,7 +344,7 @@
         },
         {
           "name": "Apple - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Apple+Developer&role=developer&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Apple+Developer&wechat_name=Apple+%E5%BC%80%E5%8F%91%E8%80%85&role=developer&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -356,7 +356,7 @@
         },
         {
           "name": "Apple - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=App+Store&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=App+Store&wechat_name=Apple&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -513,7 +513,7 @@
         },
         {
           "name": "Meta - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Meta+for+Business&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Meta+for+Business&wechat_name=Meta&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -525,7 +525,7 @@
         },
         {
           "name": "Meta - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Instagram&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Instagram&wechat_name=Meta&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -694,7 +694,7 @@
         },
         {
           "name": "Google - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Google&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Google&wechat_name=%E8%B0%B7%E6%AD%8C%E9%BB%91%E6%9D%BF%E6%8A%A5&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -706,7 +706,7 @@
         },
         {
           "name": "Google - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Google+Cloud&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Google+Cloud&wechat_name=%E8%B0%B7%E6%AD%8C%E4%BA%91%E6%9C%8D%E5%8A%A1&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -718,7 +718,7 @@
         },
         {
           "name": "Google - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Google+Developers&role=developer&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Google+Developers&wechat_name=%E8%B0%B7%E6%AD%8C%E5%BC%80%E5%8F%91%E8%80%85&role=developer&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -886,7 +886,7 @@
         },
         {
           "name": "Microsoft - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Microsoft&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft&wechat_name=%E5%BE%AE%E8%BD%AF%E7%A7%91%E6%8A%80&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -898,7 +898,7 @@
         },
         {
           "name": "Microsoft - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Azure&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Azure&wechat_name=Azure%E4%BA%91%E7%A7%91%E6%8A%80&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -910,7 +910,7 @@
         },
         {
           "name": "Microsoft - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Developer&role=developer&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Developer&wechat_name=%E5%BE%AE%E8%BD%AFReactor&role=developer&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -1064,7 +1064,7 @@
         },
         {
           "name": "Amazon - Newrank - WeChat Account",
-          "url": "wechat-account://newrank?provider=newrank&account=Amazon&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=Amazon&wechat_name=%E4%BA%9A%E9%A9%AC%E9%80%8A%E4%B8%AD%E5%9B%BD&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -1452,7 +1452,7 @@
         },
         {
           "name": "微信公众号：通义千问",
-          "url": "wechat-account://newrank?provider=newrank&account=%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE&wechat_name=%E5%8D%83%E9%97%AE%E5%A4%A7%E6%A8%A1%E5%9E%8B&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "product_surface",
@@ -2229,7 +2229,7 @@
         },
         {
           "name": "微信公众号：文心一言",
-          "url": "wechat-account://newrank?provider=newrank&account=%E6%96%87%E5%BF%83%E4%B8%80%E8%A8%80&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%96%87%E5%BF%83%E4%B8%80%E8%A8%80&wechat_name=%E7%99%BE%E5%BA%A6%E6%96%87%E5%BF%83%E4%B8%80%E8%A8%80&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "product_surface",
@@ -2240,7 +2240,7 @@
         },
         {
           "name": "微信公众号：百度Apollo智能驾驶",
-          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%BA%A6Apollo%E6%99%BA%E8%83%BD%E9%A9%BE%E9%A9%B6&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%BA%A6Apollo%E6%99%BA%E8%83%BD%E9%A9%BE%E9%A9%B6&wechat_name=Apollo%E6%99%BA%E8%83%BD%E9%A9%BE%E9%A9%B6&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "product_surface",
@@ -2716,7 +2716,7 @@
         },
         {
           "name": "微信公众号：小米",
-          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%B1%B3&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%B1%B3&wechat_name=%E5%B0%8F%E7%B1%B3%E5%85%AC%E5%8F%B8&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -3558,7 +3558,7 @@
         },
         {
           "name": "微信公众号：昇腾",
-          "url": "wechat-account://newrank?provider=newrank&account=%E6%98%87%E8%85%BE&role=product_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%98%87%E8%85%BE&wechat_name=%E6%98%87%E8%85%BEAI%E5%BC%80%E5%8F%91%E8%80%85&role=product_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "product_surface",
@@ -4092,7 +4092,7 @@
         },
         {
           "name": "微信公众号：月之暗面Moonshot",
-          "url": "wechat-account://newrank?provider=newrank&account=%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2Moonshot&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2Moonshot&wechat_name=%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2+Kimi&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -4324,7 +4324,7 @@
       "sources": [
         {
           "name": "微信公众号：阶跃星辰",
-          "url": "wechat-account://newrank?provider=newrank&account=%E9%98%B6%E8%B7%83%E6%98%9F%E8%BE%B0&role=company_official&verified=1&days=7",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%98%B6%E8%B7%83%E6%98%9F%E8%BE%B0&wechat_name=%E9%98%B6%E8%B7%83StepFun&role=company_official&verified=1&days=7",
           "type": "wechat_account_feed",
           "tier": "A",
           "category": "wechat_account",
@@ -4384,6 +4384,18 @@
     ]
   },
   "public_sources": [
+    {
+      "name": "FTC Press Releases",
+      "url": "https://www.ftc.gov/feeds/press-release.xml",
+      "type": "official_rss",
+      "tier": "A",
+      "category": "regulatory",
+      "credibility": 98,
+      "enabled": true,
+      "max_items": 10,
+      "date_strategy": "feed",
+      "scope": "core"
+    },
     {
       "name": "AI HOT 精选",
       "url": "https://aihot.virxact.com/feed.xml",
@@ -4590,6 +4602,281 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "财新公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E8%B4%A2%E6%96%B0&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 80,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "第一财经公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%AC%AC%E4%B8%80%E8%B4%A2%E7%BB%8F&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 78,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "界面新闻公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%95%8C%E9%9D%A2%E6%96%B0%E9%97%BB&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 78,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "经济观察报公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%BB%8F%E6%B5%8E%E8%A7%82%E5%AF%9F%E6%8A%A5&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 77,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "财经十一人公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E8%B4%A2%E7%BB%8F%E5%8D%81%E4%B8%80%E4%BA%BA&wechat_name=%E8%B4%A2%E7%BB%8F%E6%96%B0%E5%95%86%E4%B8%9A&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 77,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "极客公园公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%9E%81%E5%AE%A2%E5%85%AC%E5%9B%AD&wechat_name=%E6%9E%81%E5%AE%A2%E5%85%AC%E5%9B%AD&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "InfoQ公众号",
+      "url": "wechat-account://registry?provider=auto&account=InfoQ&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "Founder Park公众号",
+      "url": "wechat-account://registry?provider=auto&account=Founder%20Park&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "硅星人公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%A1%85%E6%98%9F%E4%BA%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "甲子光年公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%94%B2%E5%AD%90%E5%85%89%E5%B9%B4&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "投资界公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%8A%95%E8%B5%84%E7%95%8C&role=industry_data&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "IT桔子公众号",
+      "url": "wechat-account://registry?provider=auto&account=IT%E6%A1%94%E5%AD%90&role=industry_data&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "暗涌Waves公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%9A%97%E6%B6%8CWaves&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "东四十条资本公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E4%B8%9C%E5%9B%9B%E5%8D%81%E6%9D%A1%E8%B5%84%E6%9C%AC&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "PaperWeekly公众号",
+      "url": "wechat-account://registry?provider=auto&account=PaperWeekly&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "夕小瑶科技说公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%A4%95%E5%B0%8F%E7%91%B6%E7%A7%91%E6%8A%80%E8%AF%B4&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "智东西公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%99%BA%E4%B8%9C%E8%A5%BF&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "AI科技评论公众号",
+      "url": "wechat-account://registry?provider=auto&account=AI%E7%A7%91%E6%8A%80%E8%AF%84%E8%AE%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "白鲸出海公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%99%BD%E9%B2%B8%E5%87%BA%E6%B5%B7&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "霞光社公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E9%9C%9E%E5%85%89%E7%A4%BE&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "窄播公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%AA%84%E6%92%AD&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "增长黑盒公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%A2%9E%E9%95%BF%E9%BB%91%E7%9B%92&wechat_name=%E5%A2%9E%E9%95%BF%E9%BB%91%E7%9B%92Growthbox&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "晚点Auto公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%99%9A%E7%82%B9Auto&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "汽车商业评论公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%B1%BD%E8%BD%A6%E5%95%86%E4%B8%9A%E8%AF%84%E8%AE%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "半导体行业观察公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%8D%8A%E5%AF%BC%E4%BD%93%E8%A1%8C%E4%B8%9A%E8%A7%82%E5%AF%9F&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
       "enabled": true,
       "max_items": 8,
       "date_strategy": "feed"

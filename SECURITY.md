@@ -3,9 +3,9 @@
 ## 信任边界
 
 - 公网只提供静态页面、只读查询 API 和固定收件人的反馈 API。
-- 数据抓取、LLM 整理和数据库快照发布在本机定时任务中完成，不依赖公网刷新。
+- 数据抓取、LLM 整理和备份由腾讯云后台调度器完成，不依赖公网刷新或本机自动任务。
 - 所有外部文章、RSS、HTML、JSON、URL 和反馈内容均视为不可信输入。
-- SMTP、LLM、微信接入和刷新令牌只允许存在于本地凭据文件或 Vercel 加密环境变量中。
+- 生产 SMTP、LLM 和微信凭据保存在服务器 root:root、0600 的环境文件；本地测试凭据仅保存在被 Git 忽略的文件中，不进入源码发布包。
 
 ## 已实施控制
 
@@ -25,7 +25,7 @@
 
 1. 运行 `./scripts/security-check.ps1`，完成回归、编译、依赖和静态安全扫描。
 2. 人工复核新增的动态 SQL 结构，确认只有固定片段进入 SQL，所有外部值均通过 `?` 参数绑定。
-3. 核对 Vercel 生产环境变量只包含必要项。
+3. 核对服务器生产环境文件权限及发布包不含凭据、数据库或日志；只发布通过验证的源码快照。
 4. 公网验证安全响应头、`/docs` 与 `/openapi.json` 不可用、`/api/refresh` 默认不可见。
 5. 更新“版本”Tab、应用版本号和静态资源版本。
 
@@ -35,10 +35,10 @@
 
 发现异常访问、反馈轰炸、数据异常或凭据泄露时：
 
-1. 在 Vercel 暂停受影响入口或启用 WAF 防护。
+1. 在腾讯云共享 Caddy 中暂停受影响的 Meridian 入口；保留其他项目的路由。
 2. 撤销并重建相关授权码或令牌。
-3. 保留 Vercel 请求日志和本地刷新日志，确认时间范围与受影响能力。
-4. 从已验证的 `radar.db` 快照重新部署。
+3. 保留云端请求日志、调度器日志和数据库备份，确认时间范围与受影响能力。
+4. 停止云端写入者，从已验证的数据库备份恢复；代码回退须单独核对数据库兼容性。
 5. 修复后执行完整安全回归，再恢复入口。
 
 ## 参考基线
@@ -46,4 +46,4 @@
 - [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
 - [OWASP Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)
 - [OWASP SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
-- [Vercel Firewall 文档](https://vercel.com/docs/vercel-firewall)
+- [云端发布与共享代理维护](docs/tencent-cloud-deployment.md)

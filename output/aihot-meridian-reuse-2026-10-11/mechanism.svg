@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 550" role="img" aria-label="AIHOT 机制适配 Meridian：上方为建议借鉴，中央为现有影子流程，下方为拟新增公开组织能力；现网仍读 legacy">
+<rect width="900" height="550" rx="12" fill="#f8fafc"/>
+<g font-family="sans-serif" fill="#172b4d">
+<text x="35" y="40" font-size="23" font-weight="bold">把 AIHOT 的机制接入 Meridian 现有分层</text>
+<text x="35" y="72" font-size="18">实线：已存在的影子流程结构　虚线：建议新增，尚未实施</text>
+<g fill="#e8efff" stroke="#7294d2" stroke-width="2">
+<rect x="35" y="110" width="245" height="92" rx="8"/><rect x="327" y="110" width="245" height="92" rx="8"/><rect x="619" y="110" width="245" height="92" rx="8"/>
+</g>
+<g font-size="20" text-anchor="middle"><text x="157" y="147">人工金标与留出评测</text><text x="449" y="147">请求前回执与预算</text><text x="741" y="147">召回与进展关系</text></g>
+<g font-size="17" text-anchor="middle"><text x="157" y="178">决定怎样判断改造有效</text><text x="449" y="178">覆盖批次与崩溃恢复</text><text x="741" y="178">分别测召回和误合并</text></g>
+<text x="35" y="238" font-size="18">评测与回执覆盖模型任务；候选召回接入下方的事实／事件关系构建。</text>
+<g fill="#eaf4ef" stroke="#79a58b" stroke-width="2">
+<rect x="35" y="265" width="180" height="100" rx="8"/><rect x="255" y="265" width="180" height="100" rx="8"/><rect x="475" y="265" width="180" height="100" rx="8"/><rect x="695" y="265" width="169" height="100" rx="8"/>
+</g>
+<g font-size="20" text-anchor="middle"><text x="125" y="304">事实／事件关系</text><text x="345" y="304">重要性／证据</text><text x="565" y="304">发布决策</text><text x="779" y="304">公开读取</text></g>
+<g font-size="17" text-anchor="middle"><text x="125" y="338">保留版本与进展</text><text x="345" y="338">分别判断与复核</text><text x="565" y="338">版本、人工记录</text><text x="779" y="338">资格、撤回规则</text></g>
+<g stroke="#64748b" stroke-width="2" fill="none"><path d="M215 315 H248"/><path d="M435 315 H468"/><path d="M655 315 H688"/></g>
+<g fill="#64748b"><path d="M245 309 L245 321 L255 315 Z"/><path d="M465 309 L465 321 L475 315 Z"/><path d="M685 309 L685 321 L695 315 Z"/></g>
+<rect x="35" y="415" width="400" height="74" rx="8" fill="#fff3db" stroke="#c9a56b" stroke-width="2"/>
+<rect x="475" y="415" width="389" height="74" rx="8" fill="#fff3db" stroke="#c9a56b" stroke-width="2"/>
+<g font-size="20" text-anchor="middle"><text x="235" y="445">按信源到期调度 → 材料入口</text><text x="669" y="445">固定刊期／RSS → 统一公开读取</text></g>
+<g font-size="17" text-anchor="middle"><text x="235" y="473">保留官方时效与平台限流边界</text><text x="669" y="473">保存版本，阅读不调用模型</text></g>
+<path d="M779 365 V408" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/><path d="M773 405 L785 405 L779 415 Z" fill="#64748b"/>
+<text x="35" y="525" font-size="18" fill="#7a4b12">部署状态：正式站仍为 legacy；本图不表示新流程已经上线。</text>
+</g>
+</svg>

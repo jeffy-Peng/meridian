@@ -1,0 +1,41 @@
+{
+  "checked_at": "2026-10-13T11:38:39.174094+00:00",
+  "report_data_cutoff": "2026-10-11",
+  "strict_validation": "[OK] Report validation passed.",
+  "evidence_files_verified": 32,
+  "original_desktop_files_verified": 55,
+  "pdf_pages": 10,
+  "pdf_engine": "WeasyPrint 69.0",
+  "visual_review": "Reviewed preserved cover, mechanism page 6 and final appendix page 10; no clipping or overlap found.",
+  "current_formal_evaluation": {
+    "provisional": false,
+    "event_cases_evaluated": 0,
+    "duplicate_pairs_evaluated": 0,
+    "important_recall": null,
+    "important_precision": null,
+    "important_true_positive": 0,
+    "important_false_negative": 0,
+    "important_false_positive": 0,
+    "high_importance_low_evidence_missed": 0,
+    "classification_accuracy": null,
+    "primary_attribution_accuracy": null,
+    "duplicate_pair_precision": null,
+    "duplicate_pair_recall": null,
+    "duplicate_pair_f1": null,
+    "duplicate_pair_true_positive": 0,
+    "duplicate_pair_false_positive": 0,
+    "duplicate_pair_false_negative": 0,
+    "duplicate_pair_true_negative": 0
+  },
+  "review_counts": {
+    "event_cases": {
+      "待确认": 40
+    },
+    "duplicate_pairs": {
+      "待确认": 10
+    }
+  },
+  "automation_status": "PAUSED",
+  "scope": "Verified existing completed research; no product edits, deployment, paid model calls or external messages.",
+  "html_review_limit": "Strict structure and build consistency verified; PDF used for visual review. Browser HTML visual review was not claimed."
+}

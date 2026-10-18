@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.14.3">
+  <meta name="app-version" content="1.14.4">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20260804-4">
+  <link rel="stylesheet" href="/styles.css?v=20261012-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -118,13 +118,22 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.14.3</strong>
+            <strong>v1.14.4</strong>
           </div>
-            <time datetime="2026-08-04">2026.08.04</time>
+            <time datetime="2026-10-12">2026.10.12</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.14.3">
+          <li class="release-entry current" data-version="1.14.4">
+            <div class="release-meta"><strong>v1.14.4</strong><time datetime="2026-10-12">2026.10.12</time></div>
+            <h3>首页加载与卡片样式优化</h3>
+            <ul>
+              <li>首页直接并行读取云端数据，减少加载等待。</li>
+              <li>优化事件查询和重复筛选计算，保留原有筛选规则。</li>
+              <li>移除事件卡片左侧彩色竖线。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.14.3">
             <div class="release-meta"><strong>v1.14.3</strong><time datetime="2026-08-04">2026.08.04</time></div>
             <h3>时间排序与多企业事件</h3>
             <ul>
@@ -404,6 +413,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20260804-4"></script>
+  <script src="/app.js?v=20261012-1"></script>
 </body>
 </html>

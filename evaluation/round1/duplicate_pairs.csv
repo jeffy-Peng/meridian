@@ -1,0 +1,11 @@
+﻿case_id,review_status,company_id,left_event_id,left_title,left_published_at,right_event_id,right_title,right_published_at,hours_apart,token_similarity,cjk_similarity,current_same_event,expected_same_event,human_reason,suggestion_reason,difference,source_reference
+D001,待确认,jd,8161,京东投10亿元启动AI家电家居领航者计划,2026-09-07T08:28:08Z,8097,京东投10亿启动AI计划推动家电家居智能化,2026-09-06T11:51:48Z,20.6,0.429,0.519,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D002,待确认,amazon,7449,Amazon：模型、云服务、服务器相关动态,2026-08-27T18:36:08Z,7441,Amazon：模型、云服务、服务器相关动态,2026-08-27T18:36:08Z,0.0,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D003,待确认,google,7829,Google：模型、云服务相关动态,2026-09-02T16:00:00Z,7816,Google：模型、云服务相关动态,2026-09-02T16:00:00Z,0.0,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D004,待确认,amazon,7651,Amazon：智能体、模型、云服务相关动态,2026-08-31T19:08:45Z,7643,Amazon：智能体、模型、云服务相关动态,2026-08-31T18:56:12Z,0.2,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D005,待确认,google,7945,Google：AI、模型、云服务相关动态,2026-09-03T16:00:00Z,7946,Google：AI、模型、云服务相关动态,2026-09-03T15:05:00Z,0.9,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D006,待确认,samsung,7675,Samsung：产品发布相关动态,2026-09-01T10:00:00Z,7676,Samsung：产品发布相关动态,2026-09-01T09:00:00Z,1.0,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D007,待确认,google,7944,Google：AI、模型、云服务相关动态,2026-09-03T17:00:00Z,7945,Google：AI、模型、云服务相关动态,2026-09-03T16:00:00Z,1.0,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D008,待确认,google,7819,Google：开发者生态、AI、智能体相关动态,2026-09-02T16:07:39Z,7818,Google：开发者生态、AI、智能体相关动态,2026-09-02T15:00:00Z,1.1,1.0,1.0,否,是,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,是,radar.db; events; 2026-09-08 snapshot
+D009,待确认,amazon,7932,Amazon：智能体、模型、云服务相关动态,2026-09-03T16:14:12Z,7933,亚马逊Quick集成Outlook实现AI邮件自动化,2026-09-03T16:11:57Z,0.0,0.0,0.0,否,否,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,否,radar.db; events; 2026-09-08 snapshot
+D010,待确认,amazon,7933,亚马逊Quick集成Outlook实现AI邮件自动化,2026-09-03T16:11:57Z,7934,AWS发布Codex网关部署指南,2026-09-03T16:10:39Z,0.0,0.0,0.0,否,否,,当前聚类结果与标题相似度的预审建议，需人工确认是否为同一现实事件。,否,radar.db; events; 2026-09-08 snapshot

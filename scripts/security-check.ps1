@@ -2,13 +2,10 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $VenvPython = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
-$Python = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
+$Python = if ($env:MERIDIAN_VALIDATION_PYTHON) { $env:MERIDIAN_VALIDATION_PYTHON } elseif (Test-Path $VenvPython) { $VenvPython } else { "python" }
 
 Push-Location $ProjectRoot
 try {
-  & $Python scripts/build-bootstrap.py
-  if ($LASTEXITCODE -ne 0) { throw "Bootstrap generation failed." }
-
   & $Python -m unittest discover -s tests -p "test_*.py"
   if ($LASTEXITCODE -ne 0) { throw "Security regression tests failed." }
 

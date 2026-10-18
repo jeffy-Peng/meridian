@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "source_sha256": "9c683569fd5b9f0e81adc5616fa656f9f4edd9b6a39ff2b80cf5a49fb17cfabf",
+  "output_sha256": "7b5ff3ec36e1bc1bd85929e66135f00b4232c2b4293e9b76483cc48e51bf56ca",
+  "dependencies": [
+    {
+      "path": "..\\..\\..\\..\\..\\.agents\\skills\\3d-deep-research\\assets\\report.css",
+      "sha256": "665ffd0feb1177cb5c0f15f0ebd85a4b3a9936e2a67f7fbeb45d5d09b7014820"
+    },
+    {
+      "path": "fonts\\NotoSansCJKsc-Bold.otf",
+      "sha256": "b5f0d1a190a7f9b43c310a8850630af12553df32c4c050543f9059732d9b4c0a"
+    },
+    {
+      "path": "fonts\\NotoSansCJKsc-Regular.otf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+    }
+  ],
+  "remote_resources": []
+}

@@ -14,6 +14,7 @@ data/*.env.ps1
 data/we-mp-rss/
 logs/
 outputs/
+.tmp-chrome-summary-check/
 *.db
 *.log
 *.db-journal

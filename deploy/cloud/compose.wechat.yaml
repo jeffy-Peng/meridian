@@ -1,0 +1,36 @@
+services:
+  werss:
+    image: ${WECHAT_WERSS_IMAGE:?Set WECHAT_WERSS_IMAGE to an immutable image digest}
+    environment:
+      DB: sqlite:////app/data/db.db
+      USERNAME: ${WECHAT_WERSS_USERNAME:?Set WECHAT_WERSS_USERNAME}
+      PASSWORD: ${WECHAT_WERSS_PASSWORD:?Set WECHAT_WERSS_PASSWORD}
+      MODEL: web
+      "GATHER.CONTENT": "True"
+      RSS_LOCAL: "True"
+    volumes:
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/werss:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/wx/sys/base_info', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+
+  api:
+    environment:
+      WECHAT_WERSS_BASE_URL: http://werss:8001
+      WECHAT_WERSS_USERNAME: ${WECHAT_WERSS_USERNAME:?Set WECHAT_WERSS_USERNAME}
+      WECHAT_WERSS_PASSWORD: ${WECHAT_WERSS_PASSWORD:?Set WECHAT_WERSS_PASSWORD}
+    depends_on:
+      werss:
+        condition: service_healthy
+  scheduler:
+    environment:
+      WECHAT_WERSS_BASE_URL: http://werss:8001
+      WECHAT_WERSS_USERNAME: ${WECHAT_WERSS_USERNAME:?Set WECHAT_WERSS_USERNAME}
+      WECHAT_WERSS_PASSWORD: ${WECHAT_WERSS_PASSWORD:?Set WECHAT_WERSS_PASSWORD}
+    depends_on:
+      werss:
+        condition: service_healthy

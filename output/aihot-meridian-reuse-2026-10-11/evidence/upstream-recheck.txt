@@ -1,0 +1,14 @@
+commit 931a4eb5edf344b12b9e65f0d039f7c52a2e0792
+Author:     数字生命卡兹克 <KKKKhazix@users.noreply.github.com>
+AuthorDate: Sun Oct 11 14:01:35 2026 +0800
+Commit:     Khazix <239590580+KKKKhazix@users.noreply.github.com>
+CommitDate: Sun Oct 11 14:09:05 2026 +0800
+
+    修复长文章桌面目录的独立滚动（#182）
+    
+    采用报告人的目录高度与边界处理，沿用已有细滚动条。
+    
+    Co-authored-by: Fermin <197705387+Fermin214@users.noreply.github.com>
+ apps/web/app/routes/item.tsx           | 76 ++++++++++++++++++++++++------
+ apps/web/tests/article-outline.test.ts | 84 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 145 insertions(+), 15 deletions(-)

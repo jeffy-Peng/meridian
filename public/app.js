@@ -453,7 +453,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20260804-4`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20261012-1`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 
@@ -956,10 +956,16 @@ function renderEventCard(item) {
   const isSelectedEvent = Number(item.is_selected ?? 0) === 1;
   const isExpanded = state.mode === "selected" || isSelectedEvent;
   const isHighlighted = state.mode === "all" && isSelectedEvent;
+  const decisionBadge = item.decision_state === "important_unverified"
+    ? `<span class="decision-badge is-unverified">重要线索 · 待核实</span>`
+    : item.decision_state === "important_confirmed"
+      ? `<span class="decision-badge is-confirmed">重要事件 · 已确认</span>`
+      : "";
   const scores = importance === null
     ? ""
     : `<span class="event-score importance-score${importance > 85 ? " is-critical" : ""}" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`;
   const tags = eventTagsMarkup(item);
+  const expandedSummary = `<p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>`;
   return `
     <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}${isRead(readKey) ? " is-read" : ""}">
       <div class="event-company-row">
@@ -967,9 +973,10 @@ function renderEventCard(item) {
         ${favoriteButtonMarkup(item, !isExpanded)}
       </div>
       <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
-      ${isExpanded ? `<p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>` : ""}
+      ${isExpanded ? expandedSummary : ""}
       <div class="event-meta-row">
         <div class="event-tags" aria-label="事件标签">${tags}</div>
+        ${decisionBadge}
         ${scores ? `<div class="event-score-group">${scores}</div>` : ""}
         ${merged}
       </div>
@@ -1274,20 +1281,7 @@ if (sidebarToggle) {
 }
 
 async function boot() {
-  try {
-    const data = await fetchJson("/bootstrap.json?v=20260804-4");
-    if (!data.overview || !data.hot_topics || !data.events) throw new Error("invalid bootstrap");
-    applyOverview(data.overview);
-    if (state.activeCompanies.length || state.eventTag) {
-      await Promise.all([loadHotTopics(), loadEvents()]);
-    } else {
-      applyHotTopics(data.hot_topics);
-      applyEvents(data.events);
-    }
-    return;
-  } catch {
-    await Promise.all([loadOverview(), loadHotTopics(), loadEvents()]);
-  }
+  await Promise.all([loadOverview(), loadHotTopics(), loadEvents()]);
 }
 
 initPreferences();

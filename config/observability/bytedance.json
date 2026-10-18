@@ -1,0 +1,299 @@
+{
+  "contract_version": "0.1.0",
+  "effective_date": "2026-08-14",
+  "subject": {
+    "id": "bytedance",
+    "kind": "enterprise_graph",
+    "seed_names": [
+      "ByteDance",
+      "字节跳动"
+    ]
+  },
+  "guarantee": {
+    "scope": "material_changes_with_external_traces",
+    "excludes": [
+      "internal_discussions_without_external_traces",
+      "secret_plans_without_external_execution",
+      "unverifiable_rumors"
+    ],
+    "p0_p1_independent_mechanisms_required": 2,
+    "uncovered_obligations_must_be_reported": true
+  },
+  "entity_types": [
+    "enterprise_group",
+    "legal_entity",
+    "business_unit",
+    "product",
+    "platform",
+    "technology_program",
+    "person",
+    "jurisdiction",
+    "counterparty",
+    "digital_asset"
+  ],
+  "relation_types": [
+    "owns",
+    "operates",
+    "brands_as",
+    "leads",
+    "available_in",
+    "regulated_by",
+    "partners_with",
+    "publishes_through",
+    "replaces"
+  ],
+  "mechanism_families": {
+    "D1": "direct_disclosure",
+    "D2": "mandatory_or_institutional_record",
+    "B1": "business_behavior_trace",
+    "T1": "product_or_technology_trace",
+    "R1": "independent_counterparty_disclosure",
+    "U1": "repeatable_user_observation",
+    "H1": "human_narrative"
+  },
+  "priorities": {
+    "P0": {
+      "meaning": "critical_change",
+      "independent_mechanisms_required": 2
+    },
+    "P1": {
+      "meaning": "material_change",
+      "independent_mechanisms_required": 2
+    },
+    "P2": {
+      "meaning": "strategic_signal",
+      "independent_mechanisms_required": 1
+    }
+  },
+  "event_obligations": [
+    {
+      "id": "governance_and_control",
+      "priority": "P0",
+      "detection_target_minutes": 120,
+      "state_dimensions": [
+        "ownership",
+        "control",
+        "directors",
+        "material_legal_entities"
+      ],
+      "expected_mechanisms": [
+        "D2",
+        "D1",
+        "R1"
+      ],
+      "confirmation_policy": "mandatory_record_or_direct_plus_independent"
+    },
+    {
+      "id": "regulation_litigation_and_compliance",
+      "priority": "P0",
+      "detection_target_minutes": 60,
+      "state_dimensions": [
+        "investigation",
+        "penalty",
+        "injunction",
+        "litigation",
+        "compliance_commitment"
+      ],
+      "expected_mechanisms": [
+        "D2",
+        "D1",
+        "R1"
+      ],
+      "confirmation_policy": "institutional_record_required"
+    },
+    {
+      "id": "critical_product_or_market_disruption",
+      "priority": "P0",
+      "detection_target_minutes": 60,
+      "state_dimensions": [
+        "product_shutdown",
+        "market_exit",
+        "service_outage",
+        "security_incident"
+      ],
+      "expected_mechanisms": [
+        "T1",
+        "U1",
+        "D1",
+        "D2"
+      ],
+      "confirmation_policy": "repeatable_fact_plus_independent"
+    },
+    {
+      "id": "product_and_market_lifecycle",
+      "priority": "P1",
+      "detection_target_minutes": 360,
+      "state_dimensions": [
+        "product_launch",
+        "rename",
+        "operator_change",
+        "market_entry",
+        "market_exit"
+      ],
+      "expected_mechanisms": [
+        "T1",
+        "B1",
+        "D1",
+        "D2",
+        "R1"
+      ],
+      "confirmation_policy": "two_mechanisms_one_non_narrative"
+    },
+    {
+      "id": "pricing_policy_and_monetization",
+      "priority": "P1",
+      "detection_target_minutes": 360,
+      "state_dimensions": [
+        "pricing",
+        "subscription",
+        "merchant_rules",
+        "developer_policy",
+        "advertising",
+        "payments"
+      ],
+      "expected_mechanisms": [
+        "B1",
+        "T1",
+        "U1",
+        "D1"
+      ],
+      "confirmation_policy": "reproducible_change_or_official_rule"
+    },
+    {
+      "id": "organization_and_leadership",
+      "priority": "P1",
+      "detection_target_minutes": 1440,
+      "state_dimensions": [
+        "executive_change",
+        "reporting_line",
+        "reorganization",
+        "team_merge",
+        "team_split"
+      ],
+      "expected_mechanisms": [
+        "D1",
+        "D2",
+        "B1",
+        "H1",
+        "R1"
+      ],
+      "confirmation_policy": "direct_or_two_independent_behavioral_relational"
+    },
+    {
+      "id": "ai_and_technology_direction",
+      "priority": "P1",
+      "detection_target_minutes": 720,
+      "state_dimensions": [
+        "model_release",
+        "agent",
+        "compute",
+        "research_program",
+        "open_source",
+        "developer_platform"
+      ],
+      "expected_mechanisms": [
+        "T1",
+        "B1",
+        "D1",
+        "R1"
+      ],
+      "confirmation_policy": "technical_artifact_plus_entity_relation"
+    },
+    {
+      "id": "investment_acquisition_and_partnership",
+      "priority": "P1",
+      "detection_target_minutes": 720,
+      "state_dimensions": [
+        "investment",
+        "acquisition",
+        "divestiture",
+        "material_partnership"
+      ],
+      "expected_mechanisms": [
+        "D2",
+        "D1",
+        "R1",
+        "B1"
+      ],
+      "confirmation_policy": "transaction_party_or_record_plus_independent"
+    },
+    {
+      "id": "workforce_and_resource_allocation",
+      "priority": "P2",
+      "detection_target_minutes": 4320,
+      "state_dimensions": [
+        "hiring_cluster",
+        "location_growth",
+        "skill_mix",
+        "resource_shift"
+      ],
+      "expected_mechanisms": [
+        "B1",
+        "H1",
+        "R1"
+      ],
+      "confirmation_policy": "trend_not_single_observation"
+    },
+    {
+      "id": "user_merchant_creator_developer_experience",
+      "priority": "P2",
+      "detection_target_minutes": 1440,
+      "state_dimensions": [
+        "feature_availability",
+        "merchant_operations",
+        "creator_policy",
+        "developer_experience",
+        "regional_difference"
+      ],
+      "expected_mechanisms": [
+        "U1",
+        "B1",
+        "T1",
+        "H1"
+      ],
+      "confirmation_policy": "repeatable_or_multi_sample"
+    }
+  ],
+  "hypothesis_states": [
+    "candidate",
+    "investigating",
+    "shadow",
+    "confirmed",
+    "rejected",
+    "inconclusive"
+  ],
+  "health_loops": {
+    "fast": [
+      "network_health",
+      "semantic_health",
+      "endpoint_drift",
+      "fallback_and_recovery"
+    ],
+    "medium": [
+      "unique_observations",
+      "confirmation_yield",
+      "misattribution",
+      "duplication",
+      "detection_latency",
+      "cost_per_confirmed_event"
+    ],
+    "slow": [
+      "entity_graph_drift",
+      "coverage_gaps",
+      "missed_event_review",
+      "mechanism_concentration"
+    ]
+  },
+  "core_metrics": [
+    "p0_p1_obligation_coverage",
+    "dual_mechanism_coverage",
+    "capability_blind_duration",
+    "material_event_detection_latency",
+    "confirmed_event_precision",
+    "entity_relation_misattribution",
+    "missed_events",
+    "missed_event_close_time",
+    "capability_recovery_time",
+    "marginal_information_gain"
+  ]
+}

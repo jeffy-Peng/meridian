@@ -1,0 +1,283 @@
+{
+  "completed_at_utc": "2026-10-11T09:21:54.0986887Z",
+  "source": "C:\\Users\\lenovo\\Documents\\Projects\\meridian\\output\\aihot-meridian-reuse-2026-10-11",
+  "desktop": "C:\\Users\\lenovo\\Desktop\\AIHOT-Meridian-借鉴研究-2026-10-11\\aihot-meridian-reuse-2026-10-11",
+  "files_verified": 55,
+  "files": [
+    {
+      "file": ".output.pdf.26440.rendering.html",
+      "sha256": "AAC6296AE6F21B8A3BCC3C9A5EA01CF78C8294CD4C19FBED654688903DEC6C9B",
+      "match": true
+    },
+    {
+      "file": "mechanism.svg",
+      "sha256": "E7DA864853EAD9542582E37E36E25E847B1B06437ECDCD8D34CB5F37A10B46D2",
+      "match": true
+    },
+    {
+      "file": "output.html",
+      "sha256": "7DEC54A3E38F96C3E9D2864035724D90BEC1A56F81488D15EBCF039AD8F7EE97",
+      "match": true
+    },
+    {
+      "file": "output.html.manifest.json",
+      "sha256": "C6319AED8C5FB77785DD1B7F02872A84B29D4346B7D8AD81BCD742B1439CAE1A",
+      "match": true
+    },
+    {
+      "file": "output.pdf",
+      "sha256": "7B5FF3EC36E1BC1BD85929E66135F00B4232C2B4293E9B76483CC48E51BF56CA",
+      "match": true
+    },
+    {
+      "file": "output.pdf.manifest.json",
+      "sha256": "F0882E6E728110B452142B5BE9F2AA39FF5228E31DB414782F064F61FF584B26",
+      "match": true
+    },
+    {
+      "file": "report.md",
+      "sha256": "9C683569FD5B9F0E81ADC5616FA656F9F4EDD9B6A39FF2B80CF5A49FB17CFABF",
+      "match": true
+    },
+    {
+      "file": "strict-validation.txt",
+      "sha256": "01B9871E540B9EC61CC0C14325479BB6F5F8AFDBC8D7A0B9B523791ACDD3A372",
+      "match": true
+    },
+    {
+      "file": "validation.md",
+      "sha256": "00B88E806891956E69E0F2432CCF25F2AA3686FE8FE95D0D2ED8F3C6627744A9",
+      "match": true
+    },
+    {
+      "file": "evidence\\evaluation-current.json",
+      "sha256": "3B4AA7492619E9393096C0141E065BCF3569237E0E6F146F6C413CD6BB0FFDC1",
+      "match": true
+    },
+    {
+      "file": "evidence\\production-recheck.json",
+      "sha256": "38BA837C630A26D078D856E8659D5F8A81EF021492F76D872545A61A4ACC4CAF",
+      "match": true
+    },
+    {
+      "file": "evidence\\production-status.json",
+      "sha256": "B715096424C3BCFC4C4A57510CAE4EFE9BE83603467508519E765446E88CEE3D",
+      "match": true
+    },
+    {
+      "file": "evidence\\source-manifest.json",
+      "sha256": "580F8EA0302CBACBDD5368C2B2CE28998DAF4507F8DE3B9307BAD6A7579BF723",
+      "match": true
+    },
+    {
+      "file": "evidence\\upstream-recheck.txt",
+      "sha256": "2F17470CD9332F45DFF728321D592858F34865C7B30D060FB052984A3CAB1ABC",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\LICENSE",
+      "sha256": "0E170B2BE5E73ADB4892DE4B511BA1E3B76A0ADBC11957E96EF8B3AD581A059F",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\NOTICE",
+      "sha256": "50013D7F47755DF09695557CDC48666199727DAD2FD3C94E1B2D33C353487B0A",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\README.md",
+      "sha256": "6AFDF3A96E324FD511212B2E47AB55203104CA9EBB29BBCC3A7E8B2B827A9D14",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\docs\\architecture.md",
+      "sha256": "E79F6B83CB4DC54532DF3C4AB891E070C22A7F18037F7DE77C0711F1144E69D9",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\docs\\grouping.md",
+      "sha256": "3ABFBF023D077C0856D3A787D2E07434C8E36339A841BF49F7239CEFFCD2B198",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\docs\\selection.md",
+      "sha256": "E6756411B5257D919A8774E18433521B0D9562AC9167AA8DF6993E4B91C3BE86",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\events\\hot.ts",
+      "sha256": "DA59B1317BA9E581A16391F0984F8D7AA7031F2531E8BB7E3E14DC77B7D03501",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\events\\recall.ts",
+      "sha256": "BE1BFBE108863885D7121D2DDD9050CF01C9267A1C742801CF947D14C7792089",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\events\\relate.ts",
+      "sha256": "41365AD121700F66518EDDBA60CC7E8CAC6BCE2F6E5DF5832A784EB16CE775CA",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\providers\\receipts.ts",
+      "sha256": "0552FA4B2335DD484C87037124F4FA0318DC8B7485AAC1C177AAB8B843851E52",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\reports\\compose.ts",
+      "sha256": "D1CAA0B3CEC8B097E7F42D6C47837DEAC2166C665C434729740030D76244EF94",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\reports\\edition.ts",
+      "sha256": "E39420EA830D7FE3D788BDC9C7A32F8D2BF3CDBEAAE682A363570032A3B94AA7",
+      "match": true
+    },
+    {
+      "file": "evidence\\aihot\\packages\\backend\\src\\sources\\collect.ts",
+      "sha256": "572776529F4A775BA1C0E554BEE531ACB5A72CDC6B6EAC76A63E5ED77FC5222D",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\AGENTS.md",
+      "sha256": "63F257ADF1195D1C917D45877D0C5684D2A6F0E80A5B1BC783907C57B05BA77B",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\app.py",
+      "sha256": "4B354D50A12FF4D800DFA14E5DE6CD37195F4DA0EBE95B807DBFFFA01CDEAAAC",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\main.py",
+      "sha256": "930D11213AE9D1522294A0179F81074CEA52102563E700973290A5DD6C16EE35",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\docs\\event-pipeline-v1-validation.md",
+      "sha256": "76A9E84E7A351A8D41177929E7F8D9ECF04980CFE3A62297187AED570AD1088C",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\docs\\event-pipeline-v1.md",
+      "sha256": "0F4C308E9E7120E616656859CC329885FF275AE23B69FD167D2D988D1F821750",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\evaluation\\harness.py",
+      "sha256": "8E89334A6F3020D631E3DC0BA098FE16297E1124EB723C2A51A352D58E3B2057",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\evaluation\\README.md",
+      "sha256": "CE05B89F627B7127DAD75341989FD1F09B0D7482659D710B8EBBC056BE56268E",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\evaluation\\round1\\baseline.json",
+      "sha256": "8960D393C7AC75EA0987B7322A1053BABDE11B746E868B73203461996142DB33",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\evaluation\\round1\\cases.json",
+      "sha256": "4684352AAE2DD21549019401EA168A0FD90A9B74CC5EF8C4951EF703A06B3C80",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\intelligence\\api_adapter.py",
+      "sha256": "7B579F614847257D01A01D28B302E885A898ABE2F9D6807A4E8B3908F6FD13EA",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\intelligence\\llm_client.py",
+      "sha256": "DD1072E188180A692BD7B1E196B69E118968778507683DF7B026D1612B2D917D",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\intelligence\\pipeline.py",
+      "sha256": "77543E66584DF7EC8FF9F547F8D2A392E8245C7B777C2E9C409E1F5AE93219D1",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\intelligence\\publication.py",
+      "sha256": "28211B326545ADAF4A8CA335D9810259553856304CA3A771E2A6C431EBA878B4",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\intelligence\\read_model.py",
+      "sha256": "49423E0FF80BCD551BEC542088B2A3CCE74949ED4D6EE4159C58740A5401793D",
+      "match": true
+    },
+    {
+      "file": "evidence\\meridian\\scripts\\cloud\\scheduler.py",
+      "sha256": "6F39B37CFAC154ABF26558D42BDD42776EBB99A98C1AEED7D5B2990EC7D923CE",
+      "match": true
+    },
+    {
+      "file": "fonts\\NotoSansCJKsc-Bold.otf",
+      "sha256": "B5F0D1A190A7F9B43C310A8850630AF12553DF32C4C050543F9059732D9B4C0A",
+      "match": true
+    },
+    {
+      "file": "fonts\\NotoSansCJKsc-Regular.otf",
+      "sha256": "2C76254F6FC379FDDFCE0A7E84FB5385BB135D3E399294F6EEB6680D0365B74B",
+      "match": true
+    },
+    {
+      "file": "review\\page-01.png",
+      "sha256": "2C42617AB11DB4DA97CA796CDB372765BFCD454D23002C62303F8CA4C7DCDBB6",
+      "match": true
+    },
+    {
+      "file": "review\\page-02.png",
+      "sha256": "ABECC353E16277FA4AFEA6E227F4A588C3B2254D66E3EBB08A3A15AD8D707C01",
+      "match": true
+    },
+    {
+      "file": "review\\page-03.png",
+      "sha256": "AE0DAD505E3B52CA7B52F4C891C44171EF7AEF91E8CFFBAFEE08D12893E4353A",
+      "match": true
+    },
+    {
+      "file": "review\\page-04.png",
+      "sha256": "45858C4C158C6FD07E7B436AFFAECCF32995C24FCE4C7084D3D364A4B1226369",
+      "match": true
+    },
+    {
+      "file": "review\\page-05.png",
+      "sha256": "4594869A533389A02AF0EE11A6CD298B0777791F13D37DFCBE77608A24512F78",
+      "match": true
+    },
+    {
+      "file": "review\\page-06.png",
+      "sha256": "AD1CFFB31206AFE2BD4A1F752C93F5B4AAAFAB04D87CE21574B9A86FD7D03574",
+      "match": true
+    },
+    {
+      "file": "review\\page-07.png",
+      "sha256": "8498F6C0CF5340CAB93E291DF5D37C29E05211DD2F62790DBFC37FAC936C7E67",
+      "match": true
+    },
+    {
+      "file": "review\\page-08.png",
+      "sha256": "093B873C416DA7CC1B403F095C7AC9E7D803C393A0428C0952D3A964E7368FB9",
+      "match": true
+    },
+    {
+      "file": "review\\page-09.png",
+      "sha256": "C0483FE050E046759524581D1980C148B70739C40145F9AB7508FBA542E5A579",
+      "match": true
+    },
+    {
+      "file": "review\\page-10.png",
+      "sha256": "5D7AE22E33975DAE90801ABB35BF198DB49DE0C4326108F8EC02FCD292ADCA90",
+      "match": true
+    },
+    {
+      "file": "review\\pages.json",
+      "sha256": "19FC08983478A51E16E18336F0858F11EC84170DCD93DC100A4E1E7A3BDB25F7",
+      "match": true
+    }
+  ]
+}

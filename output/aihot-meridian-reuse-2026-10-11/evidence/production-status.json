@@ -1,0 +1,94 @@
+{
+  "captured_at": "2026-10-11T05:34:37.863982+00:00",
+  "overview": {
+    "decision_source": {
+      "requested": "legacy",
+      "actual": "legacy",
+      "status": "active"
+    },
+    "total_events": 1215,
+    "selected_events": null
+  },
+  "status": {
+    "auto_refresh_enabled": true,
+    "refresh_interval_minutes": 60,
+    "started_at": null,
+    "active_sources": 226,
+    "total_sources": 316,
+    "wechat_ingestion": {
+      "account_sources": 91,
+      "enabled_account_sources": 91,
+      "official_accounts": 58,
+      "public_accounts": 33,
+      "missing_ingestion_sources": 0,
+      "degraded_accounts": 3,
+      "status_counts": {
+        "covered_by_parent": 3,
+        "no_recent_articles": 88
+      },
+      "signal_events": 40,
+      "werss": {
+        "configured": true,
+        "service_online": true,
+        "api_login": true,
+        "wechat_login": true,
+        "search_available": true,
+        "code": "ready",
+        "message": "WeRSS 公众号搜索接口可用。",
+        "checked_at": "2026-10-11T05:31:40Z"
+      }
+    },
+    "depends_on": "生产站由云端调度器每 60 分钟自动抓取和整理；数据、运行状态与备份均保存在服务器持久目录中。",
+    "last_refresh": {
+      "id": 1840,
+      "started_at": "2026-10-11T04:36:17Z",
+      "finished_at": "2026-10-11T04:37:59Z",
+      "checked": 226,
+      "inserted": 0,
+      "skipped": 399,
+      "ok": 0,
+      "errors": [
+        {
+          "source": "FTC Press Releases",
+          "code": "not_found"
+        },
+        {
+          "source": "晚点 LatePost",
+          "code": "fetch_failed"
+        },
+        {
+          "source": "网易投资者关系新闻",
+          "code": "fetch_failed"
+        },
+        {
+          "source": "xAI News",
+          "code": "fetch_failed"
+        }
+      ],
+      "status": "partial"
+    },
+    "freshness": {
+      "refreshed_at": "2026-10-11T04:37:59Z",
+      "age_hours": 0.9,
+      "stale_after_hours": 2,
+      "is_stale": false
+    },
+    "source_health": {
+      "failing_sources": 4,
+      "repeatedly_failing_sources": 4
+    },
+    "visibility_health": {
+      "window_days": 14,
+      "all_events": 419,
+      "selected_events": 94,
+      "non_selected_events": 325,
+      "authoritative_events": 17,
+      "authoritative_quality_review_events": 1,
+      "guaranteed_action_visibility_violations": 1,
+      "monitored_companies": 32,
+      "companies_without_active_sources": 0,
+      "companies_with_all_sources_failing": 0,
+      "status": "critical"
+    }
+  }
+}

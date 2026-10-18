@@ -17,6 +17,7 @@ import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,13 @@ SERVER_STATUS = {
 }
 
 HKEX_ACTIVE_STOCK_CACHE: list[dict[str, Any]] | None = None
+SEC_REQUEST_LOCK = threading.Lock()
+SEC_LAST_REQUEST_AT = 0.0
+SEC_MIN_REQUEST_INTERVAL_SECONDS = 0.2
+SEC_MAX_ATTEMPTS = 3
+FTC_PRESS_RELEASE_RSS_URL = "https://www.ftc.gov/feeds/press-release.xml"
+FTC_PRESS_RELEASE_LIST_URL = "https://www.ftc.gov/news-events/news/press-releases"
+FTC_BACKFILL_MAX_PAGES = 5
 WECHAT_ACCOUNT_FETCH_CACHE: dict[str, tuple[list[dict[str, str]], str]] = {}
 WECHAT_WERSS_CAPABILITY_CACHE: dict[str, Any] = {"checked_at": 0.0, "data": None}
 PUBLIC_SOURCE_COMPANY_ID = "__public__"
@@ -361,6 +369,9 @@ EVENT_STREAM_MODES = {
     "selected": "重点事件",
 }
 
+DECISION_READ_SOURCE_ENV = "MERIDIAN_EVENT_READ_SOURCE"
+DECISION_DB_PATH_ENV = "MERIDIAN_DECISION_DB_PATH"
+
 WECHAT_SIGNAL_TYPES = ("wechat_account_feed",)
 
 SELECTED_EVENT_TYPES = (
@@ -489,22 +500,31 @@ LOW_VALUE_SOURCE_HINTS = [
 ]
 
 
+@lru_cache(maxsize=512)
+def term_pattern(needle: str) -> re.Pattern[str] | None:
+    if re.search(r"[\u4e00-\u9fff]", needle):
+        return None
+    pattern = re.escape(needle).replace(r"\ ", r"\s+")
+    return re.compile(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", flags=re.IGNORECASE)
+
+
 def contains_term(text: str, term: str) -> bool:
     """Match ASCII terms on token boundaries and CJK phrases as substrings."""
     value = str(text or "")
     needle = str(term or "").strip()
     if not value or not needle:
         return False
-    if re.search(r"[\u4e00-\u9fff]", needle):
+    pattern = term_pattern(needle)
+    if pattern is None:
         return needle.lower() in value.lower()
-    pattern = re.escape(needle).replace(r"\ ", r"\s+")
-    return bool(re.search(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", value, flags=re.IGNORECASE))
+    return bool(pattern.search(value))
 
 
 def contains_any(text: str, terms: list[str]) -> bool:
     return any(contains_term(text, term) for term in terms)
 
 
+@lru_cache(maxsize=8192)
 def event_quality_ok_sql(
     title: str | None,
     summary: str | None,
@@ -727,6 +747,7 @@ def connect() -> sqlite3.Connection:
     else:
         conn = sqlite3.connect(DB_PATH, factory=ClosingConnection)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 5000")
     conn.execute("PRAGMA foreign_keys = ON")
     conn.create_function("event_quality_ok", 9, event_quality_ok_sql)
     conn.create_function("authoritative_action_ok", 6, authoritative_action_ok_sql)
@@ -741,6 +762,9 @@ def add_column(conn: sqlite3.Connection, table: str, column: str, definition: st
 
 def init_db() -> None:
     with connect() as conn:
+        if os.getenv("MERIDIAN_DB_READ_ONLY") != "1":
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute("PRAGMA synchronous = NORMAL")
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS companies (
@@ -805,6 +829,27 @@ def init_db() -> None:
                 consecutive_errors INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL,
                 FOREIGN KEY(source_id) REFERENCES sources(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS wechat_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account_key TEXT NOT NULL UNIQUE,
+                account_name TEXT NOT NULL,
+                wechat_id TEXT NOT NULL DEFAULT '',
+                owner_company_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                verified INTEGER NOT NULL DEFAULT 0,
+                tier TEXT NOT NULL DEFAULT 'C',
+                category TEXT NOT NULL DEFAULT 'wechat_account',
+                credibility INTEGER NOT NULL DEFAULT 70,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                topics_json TEXT NOT NULL DEFAULT '[]',
+                source_id INTEGER UNIQUE,
+                source_url TEXT NOT NULL,
+                collection_policy TEXT NOT NULL DEFAULT 'auto',
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY(owner_company_id) REFERENCES companies(id),
+                FOREIGN KEY(source_id) REFERENCES sources(id) ON DELETE SET NULL
             );
 
             CREATE TABLE IF NOT EXISTS system_meta (
@@ -895,6 +940,8 @@ def init_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_event_key ON raw_items(event_key)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_events_event_key ON events(event_key)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_events_company_day_type ON events(company_id, published_at, event_type)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_accounts_owner ON wechat_accounts(owner_company_id, enabled)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_accounts_role ON wechat_accounts(role, enabled)")
         rows = conn.execute(
             """
             SELECT id, company_id, title, summary, url, event_type, published_at
@@ -967,6 +1014,99 @@ def init_db() -> None:
                 """,
                 (score, event_type, confidence, push_level, why, SCORING_VERSION, event_key, row["id"]),
             )
+
+
+def configured_wechat_accounts(config: dict[str, Any]) -> list[dict[str, Any]]:
+    entries: dict[str, dict[str, Any]] = {}
+    source_groups = [
+        (company["id"], company.get("themes", []), company.get("sources", []))
+        for company in config.get("companies", [])
+    ]
+    source_groups.append((PUBLIC_SOURCE_COMPANY_ID, ["public_sources"], config.get("public_sources", [])))
+    for owner_company_id, topics, sources in source_groups:
+        for source in sources:
+            if source.get("type") not in {"wechat_account_feed", "public_wechat_account_feed"}:
+                continue
+            source_url = str(source.get("url") or "")
+            source_info = parse_compact_source_url(source_url)
+            account_name = str(source_info.get("account") or "").strip()
+            if not account_name:
+                continue
+            role = str(source_info.get("role") or "public_media").strip()
+            account_key = f"{owner_company_id}:{slug_text(account_name)}:{slug_text(role)}"
+            entry = {
+                "account_key": account_key,
+                "account_name": account_name,
+                "wechat_id": str(source_info.get("wechat_id") or source_info.get("alias") or ""),
+                "owner_company_id": owner_company_id,
+                "role": role,
+                "verified": 1 if str(source_info.get("verified") or "0").lower() in {"1", "true", "yes"} else 0,
+                "tier": str(source.get("tier") or "C"),
+                "category": str(source.get("category") or "wechat_account"),
+                "credibility": int(source.get("credibility", 70)),
+                "enabled": 1 if source.get("enabled", True) else 0,
+                "topics_json": json.dumps(topics, ensure_ascii=False),
+                "source_url": source_url,
+                "collection_policy": str(source_info.get("collection_policy") or "auto"),
+            }
+            previous = entries.get(account_key)
+            if previous:
+                entry["enabled"] = max(int(previous["enabled"]), int(entry["enabled"]))
+                entry["credibility"] = max(int(previous["credibility"]), int(entry["credibility"]))
+            entries[account_key] = entry
+    return list(entries.values())
+
+
+def sync_wechat_account_registry(conn: sqlite3.Connection, config: dict[str, Any]) -> None:
+    entries = configured_wechat_accounts(config)
+    configured_keys: set[str] = set()
+    for entry in entries:
+        source = conn.execute(
+            "SELECT id FROM sources WHERE company_id = ? AND url = ?",
+            (entry["owner_company_id"], entry["source_url"]),
+        ).fetchone()
+        source_id = int(source["id"]) if source else None
+        configured_keys.add(str(entry["account_key"]))
+        conn.execute(
+            """
+            INSERT INTO wechat_accounts(
+                account_key, account_name, wechat_id, owner_company_id, role,
+                verified, tier, category, credibility, enabled, topics_json,
+                source_id, source_url, collection_policy, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(account_key) DO UPDATE SET
+                account_name=excluded.account_name,
+                wechat_id=excluded.wechat_id,
+                owner_company_id=excluded.owner_company_id,
+                role=excluded.role,
+                verified=excluded.verified,
+                tier=excluded.tier,
+                category=excluded.category,
+                credibility=excluded.credibility,
+                enabled=excluded.enabled,
+                topics_json=excluded.topics_json,
+                source_id=excluded.source_id,
+                source_url=excluded.source_url,
+                collection_policy=excluded.collection_policy,
+                updated_at=excluded.updated_at
+            """,
+            (
+                entry["account_key"], entry["account_name"], entry["wechat_id"],
+                entry["owner_company_id"], entry["role"], entry["verified"],
+                entry["tier"], entry["category"], entry["credibility"],
+                entry["enabled"], entry["topics_json"], source_id,
+                entry["source_url"], entry["collection_policy"], iso_now(),
+            ),
+        )
+    if configured_keys:
+        placeholders = ",".join("?" for _ in configured_keys)
+        conn.execute(
+            f"DELETE FROM wechat_accounts WHERE account_key NOT IN ({placeholders})",
+            sorted(configured_keys),
+        )
+    else:
+        conn.execute("DELETE FROM wechat_accounts")
 
 
 def sync_config() -> None:
@@ -1099,6 +1239,7 @@ def sync_config() -> None:
                     source.get("date_strategy", "feed"),
                 ),
             )
+        sync_wechat_account_registry(conn, config)
         remove_unconfigured_companies(conn, configured_company_ids)
         rows = conn.execute("SELECT id, company_id, url FROM sources").fetchall()
         for row in rows:
@@ -1879,6 +2020,107 @@ def fetch_article_text(url: str) -> str:
         return extract_article_text(fetch_public_text(url))
     except Exception:
         return ""
+
+
+GOOGLE_NEWS_BROWSER_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 Chrome/129.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+}
+
+
+def resolve_google_news_url(
+    url: str,
+    *,
+    page_fetcher: Any = fetch_public_resource,
+    poster: Any = requests.post,
+    url_validator: Any = public_http_url,
+) -> str:
+    """Resolve one opaque Google News article URL without trusting decoded output."""
+    source = str(url or "").strip()
+    parsed = urllib.parse.urlsplit(source)
+    path = [part for part in parsed.path.split("/") if part]
+    if parsed.hostname != "news.google.com" or len(path) < 2 or path[-2] not in {"articles", "read"}:
+        return source
+    token = path[-1]
+    page_html = ""
+    last_error: Exception | None = None
+    for prefix in ("articles", "rss/articles"):
+        try:
+            _, _, page_html, _ = page_fetcher(
+                f"https://news.google.com/{prefix}/{token}",
+                timeout=15,
+                max_bytes=1_500_000,
+                headers=GOOGLE_NEWS_BROWSER_HEADERS,
+            )
+            if page_html:
+                break
+        except Exception as exc:
+            last_error = exc
+    if not page_html:
+        raise ValueError("google_news_parameters_unavailable") from last_error
+    signature = re.search(r'''data-n-a-sg=["']([^"']+)''', page_html)
+    timestamp_value = re.search(r'''data-n-a-ts=["']([^"']+)''', page_html)
+    if not signature or not timestamp_value or not timestamp_value.group(1).isdigit():
+        raise ValueError("google_news_parameters_invalid")
+    inner = json.dumps([
+        "garturlreq",
+        [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1],
+         "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0],
+        token,
+        int(timestamp_value.group(1)),
+        signature.group(1),
+    ], separators=(",", ":"))
+    request_payload = {"f.req": json.dumps([[['Fbv4je', inner]]], separators=(",", ":"))}
+    endpoint = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
+    if not url_validator(endpoint):
+        raise ValueError("unsafe_outbound_url")
+    response = poster(
+        endpoint,
+        headers={**GOOGLE_NEWS_BROWSER_HEADERS, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"},
+        data=request_payload,
+        timeout=15,
+        allow_redirects=False,
+    )
+    try:
+        response.raise_for_status()
+        raw = response.text
+        if len(raw.encode("utf-8")) > 200_000 or "\n\n" not in raw:
+            raise ValueError("google_news_decode_response_invalid")
+        rows = json.loads(raw.split("\n\n", 1)[1])
+        encoded = next((row[2] for row in rows if isinstance(row, list) and len(row) > 2 and row[1] == "Fbv4je"), None)
+        decoded_payload = json.loads(encoded) if isinstance(encoded, str) else None
+        decoded = decoded_payload[1] if isinstance(decoded_payload, list) and len(decoded_payload) > 1 else ""
+        if not isinstance(decoded, str) or not url_validator(decoded):
+            raise ValueError("google_news_decoded_url_invalid")
+        return decoded
+    finally:
+        response.close()
+
+
+def fetch_article_document(url: str) -> dict[str, Any]:
+    """Return a bounded article snapshot; failures are data, never destructive updates."""
+    resolved = str(url or "").strip()
+    try:
+        resolved = resolve_google_news_url(resolved)
+        _, _, page_html, final_url = fetch_public_resource(
+            resolved, timeout=20, headers=GOOGLE_NEWS_BROWSER_HEADERS,
+        )
+        article_text = extract_article_text(page_html)
+        if len(article_text) < 300:
+            return {"status": "failed", "resolved_url": final_url, "text": "", "error_code": "article_text_too_short"}
+        return {"status": "success", "resolved_url": final_url, "text": article_text, "error_code": None}
+    except ValueError as exc:
+        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": str(exc)[:100]}
+    except requests.HTTPError as exc:
+        status = getattr(exc.response, "status_code", None)
+        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": f"http_{status}" if status else "article_http_error"}
+    except requests.RequestException:
+        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": "article_transport_error"}
+    except Exception:
+        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": "article_fetch_failed"}
 
 
 def value_has_clock_time(value: str) -> bool:
@@ -2662,6 +2904,82 @@ def parse_source_items(body: str, source_url: str) -> list[dict[str, str]]:
     return parse_html_links(body, source_url)
 
 
+def parse_ftc_press_release_page(page_html: str) -> list[dict[str, str]]:
+    items: list[dict[str, str]] = []
+    seen: set[str] = set()
+    article_pattern = re.compile(
+        r'''(?is)<article\b(?=[^>]*\bnode--type-press-release\b)'''
+        r'''(?=[^>]*\bnode--view-mode-search-result\b)[^>]*>(.*?)</article>'''
+    )
+    for article_match in article_pattern.finditer(page_html or ""):
+        article = article_match.group(1)
+        title_match = re.search(
+            r'''(?is)<h3\b[^>]*\bnode-title\b[^>]*>\s*<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>''',
+            article,
+        )
+        time_match = re.search(r'''(?is)<time\b[^>]*datetime=["']([^"']+)["']''', article)
+        if not title_match or not time_match:
+            continue
+        url = urllib.parse.urljoin(FTC_PRESS_RELEASE_LIST_URL, html.unescape(title_match.group(1)).strip())
+        canonical_url = canonicalize_url(url)
+        if canonical_url in seen:
+            continue
+        summary_match = re.search(
+            r'''(?is)field--name-body.*?<div\b[^>]*class=["'][^"']*field__item[^"']*["'][^>]*>(.*?)</div>''',
+            article,
+        )
+        seen.add(canonical_url)
+        items.append({
+            "title": compact_text(html.unescape(strip_tags(title_match.group(2))), 220),
+            "url": url,
+            "summary": compact_text(html.unescape(strip_tags(summary_match.group(1) if summary_match else "")), 500),
+            "published_at": parse_date(time_match.group(1)),
+            "published_precision": "datetime",
+        })
+    return items
+
+
+def ftc_items_with_gap_recovery(
+    rss_items: list[dict[str, str]],
+    previous_cursor_url: str,
+    *,
+    page_fetcher: Any = fetch_public_resource,
+) -> tuple[list[dict[str, str]], str]:
+    previous = canonicalize_url(previous_cursor_url) if previous_cursor_url else ""
+    rss_urls = {canonicalize_url(item.get("url", "")) for item in rss_items}
+    if previous and previous in rss_urls:
+        return rss_items, "ok"
+
+    recovered: list[dict[str, str]] = []
+    found_previous = not previous
+    page_limit = 1 if not previous else FTC_BACKFILL_MAX_PAGES
+    for page in range(page_limit):
+        page_url = FTC_PRESS_RELEASE_LIST_URL if page == 0 else f"{FTC_PRESS_RELEASE_LIST_URL}?page={page}"
+        _, _, page_html, _ = page_fetcher(page_url, timeout=20, max_bytes=MAX_FEED_BYTES)
+        page_items = parse_ftc_press_release_page(page_html)
+        if not page_items:
+            break
+        for item in page_items:
+            if previous and canonicalize_url(item["url"]) == previous:
+                found_previous = True
+                break
+            recovered.append(item)
+        if found_previous:
+            break
+
+    combined: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in [*rss_items, *recovered]:
+        canonical_url = canonicalize_url(item.get("url", ""))
+        if not canonical_url or canonical_url in seen:
+            continue
+        seen.add(canonical_url)
+        combined.append(item)
+    if not previous:
+        return combined, "initial_backfill"
+    return combined, "recovered_gap" if found_previous else "coverage_gap"
+
+
 def parse_compact_source_url(url: str) -> dict[str, str]:
     parsed = urllib.parse.urlparse(url or "")
     values = {"scheme": parsed.scheme, "id": parsed.netloc or parsed.path.lstrip("/")}
@@ -2924,6 +3242,10 @@ def werss_capability_status(force: bool = False) -> dict[str, Any]:
     return status
 
 
+class WechatAccountNotFoundError(RuntimeError):
+    pass
+
+
 def werss_account_items(source_info: dict[str, str], max_items: int) -> list[dict[str, str]]:
     base_url = os.getenv("WECHAT_WERSS_BASE_URL", "").rstrip("/")
     if not base_url:
@@ -2931,12 +3253,13 @@ def werss_account_items(source_info: dict[str, str], max_items: int) -> list[dic
     account = source_info.get("account") or source_info.get("id", "")
     if not account:
         return []
+    lookup_account = source_info.get("wechat_name") or account
     headers = werss_headers()
     feed_id = source_info.get("feed_id", "")
     if not feed_id:
         resp = requests.get(
             f"{base_url}/api/v1/wx/mps",
-            params={"kw": account, "limit": 20, "offset": 0},
+            params={"kw": lookup_account, "limit": 20, "offset": 0},
             headers=headers,
             timeout=20,
         )
@@ -2944,11 +3267,45 @@ def werss_account_items(source_info: dict[str, str], max_items: int) -> list[dic
         rows = (((resp.json().get("data") or {}).get("list")) or [])
         for row in rows:
             name = str(row.get("mp_name") or row.get("name") or "")
-            if name == account or account in name or name in account:
+            if re.sub(r"\s+", "", name).casefold() == re.sub(r"\s+", "", lookup_account).casefold():
                 feed_id = str(row.get("id") or row.get("mp_id") or "")
                 break
     if not feed_id:
-        return []
+        resp = requests.get(
+            f"{base_url}/api/v1/wx/mps/search/{urllib.parse.quote(lookup_account, safe='')}",
+            params={"limit": 10, "offset": 0},
+            headers=headers,
+            timeout=20,
+        )
+        resp.raise_for_status()
+        rows = (((resp.json().get("data") or {}).get("list")) or [])
+        normalized_account = re.sub(r"\s+", "", lookup_account).casefold()
+        candidate = next(
+            (
+                row
+                for row in rows
+                if re.sub(r"\s+", "", str(row.get("nickname") or row.get("mp_name") or row.get("name") or "")).casefold()
+                == normalized_account
+            ),
+            None,
+        )
+        if candidate:
+            add_resp = requests.post(
+                f"{base_url}/api/v1/wx/mps",
+                json={
+                    "mp_name": str(candidate.get("nickname") or lookup_account),
+                    "mp_cover": str(candidate.get("round_head_img") or ""),
+                    "mp_id": str(candidate.get("fakeid") or candidate.get("mp_id") or ""),
+                    "avatar": str(candidate.get("round_head_img") or ""),
+                    "mp_intro": str(candidate.get("signature") or ""),
+                },
+                headers=headers,
+                timeout=30,
+            )
+            add_resp.raise_for_status()
+            feed_id = str((add_resp.json().get("data") or {}).get("id") or "")
+    if not feed_id:
+        raise WechatAccountNotFoundError(account)
     resp = requests.get(
         f"{base_url}/feed/{urllib.parse.quote(feed_id, safe='')}.xml",
         params={"limit": max_items, "offset": 0},
@@ -3042,23 +3399,31 @@ def rss_wechat_account_items(source_info: dict[str, str], max_items: int) -> lis
 
 
 def wechat_ingestion_configured(source_info: dict[str, str]) -> bool:
-    if os.getenv("WECHAT_WERSS_BASE_URL"):
-        return True
-    if source_info.get("feed_url") or source_info.get("rss_url") or os.getenv("WECHAT_RSS_URL_TEMPLATE"):
-        return True
-    provider = (source_info.get("provider") or source_info.get("id") or "").upper().replace("-", "_")
-    if os.getenv(f"{provider}_WECHAT_ENDPOINT") or os.getenv("WECHAT_ACCOUNT_FEED_ENDPOINT"):
-        return True
+    return wechat_ingestion_status(source_info) == "ready"
+
+
+def wechat_ingestion_status(source_info: dict[str, str]) -> str:
+    if source_info.get("collection_policy") == "covered_by_parent":
+        return "covered_by_parent"
     account = source_info.get("account", source_info.get("id", ""))
     provider_name = source_info.get("provider", source_info.get("id", "provider"))
-    return any(
+    if any(
         path.exists()
         for path in [
             WECHAT_ARTICLE_DIR / f"{slug_text(provider_name)}_{slug_text(account)}.jsonl",
             WECHAT_ARTICLE_DIR / f"{slug_text(account)}.jsonl",
             WECHAT_ARTICLE_DIR / "all.jsonl",
         ]
-    )
+    ):
+        return "ready"
+    provider = (source_info.get("provider") or source_info.get("id") or "").upper().replace("-", "_")
+    if os.getenv(f"{provider}_WECHAT_ENDPOINT") or os.getenv("WECHAT_ACCOUNT_FEED_ENDPOINT"):
+        return "ready"
+    if source_info.get("feed_url") or source_info.get("rss_url") or os.getenv("WECHAT_RSS_URL_TEMPLATE"):
+        return "ready"
+    if os.getenv("WECHAT_WERSS_BASE_URL"):
+        return str(werss_capability_status().get("code") or "probe_error")
+    return "missing_ingestion"
 
 
 def wechat_account_items(source_url: str, max_items: int) -> list[dict[str, str]]:
@@ -3071,7 +3436,7 @@ def wechat_account_items(source_url: str, max_items: int) -> list[dict[str, str]
     if items:
         WECHAT_ACCOUNT_FETCH_CACHE[cache_key] = (items, iso_now())
         return items
-    items = werss_account_items(source_info, max_items)
+    items = provider_wechat_account_items(source_info, max_items)
     if items:
         WECHAT_ACCOUNT_FETCH_CACHE[cache_key] = (items, iso_now())
         return items
@@ -3079,7 +3444,9 @@ def wechat_account_items(source_url: str, max_items: int) -> list[dict[str, str]
     if items:
         WECHAT_ACCOUNT_FETCH_CACHE[cache_key] = (items, iso_now())
         return items
-    items = provider_wechat_account_items(source_info, max_items)
+    items = []
+    if os.getenv("WECHAT_WERSS_BASE_URL") and werss_capability_status().get("code") == "ready":
+        items = werss_account_items(source_info, max_items)
     WECHAT_ACCOUNT_FETCH_CACHE[cache_key] = (items, iso_now())
     return items
 
@@ -3171,6 +3538,41 @@ def wechat_search_items(source_url: str, max_items: int) -> list[dict[str, str]]
     return fresh_items
 
 
+def sec_request_headers() -> dict[str, str]:
+    configured_user_agent = os.getenv("SEC_USER_AGENT", "").strip()
+    if configured_user_agent:
+        user_agent = configured_user_agent
+    else:
+        contact_email = os.getenv("SEC_CONTACT_EMAIL", "").strip()
+        if contact_email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", contact_email):
+            raise ValueError("sec_contact_email_invalid")
+        user_agent = f"Meridian/1.0 {contact_email}".strip()
+    return {"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"}
+
+
+def sec_submissions_json(url: str) -> dict[str, Any]:
+    global SEC_LAST_REQUEST_AT
+    for attempt in range(SEC_MAX_ATTEMPTS):
+        with SEC_REQUEST_LOCK:
+            wait_seconds = SEC_MIN_REQUEST_INTERVAL_SECONDS - (time.monotonic() - SEC_LAST_REQUEST_AT)
+            if wait_seconds > 0:
+                time.sleep(wait_seconds)
+            response = requests.get(url, headers=sec_request_headers(), timeout=20)
+            SEC_LAST_REQUEST_AT = time.monotonic()
+
+        status_code = int(getattr(response, "status_code", 200) or 200)
+        if status_code == 429 or status_code >= 500:
+            if attempt + 1 < SEC_MAX_ATTEMPTS:
+                time.sleep(2 ** attempt)
+                continue
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("sec_submissions_invalid_response")
+        return payload
+    raise RuntimeError("sec_submissions_retry_exhausted")
+
+
 def sec_company_items(source_url: str, max_items: int) -> list[dict[str, str]]:
     info = parse_compact_source_url(source_url)
     cik = re.sub(r"\D", "", info.get("cik") or info.get("id", ""))
@@ -3178,30 +3580,34 @@ def sec_company_items(source_url: str, max_items: int) -> list[dict[str, str]]:
         return []
     cik_padded = cik.zfill(10)
     url = f"https://data.sec.gov/submissions/CIK{cik_padded}.json"
-    headers = {
-        "User-Agent": "BigTechRadar/1.0 contact=local-research@example.com",
-        "Accept-Encoding": "gzip, deflate",
-    }
-    resp = requests.get(url, headers=headers, timeout=20)
-    resp.raise_for_status()
-    data = resp.json()
-    recent = data.get("filings", {}).get("recent", {})
+    data = sec_submissions_json(url)
+    filings = data.get("filings")
+    recent = filings.get("recent") if isinstance(filings, dict) else None
+    if not isinstance(recent, dict):
+        raise ValueError("sec_submissions_invalid_response")
     forms = recent.get("form", [])
     accession_numbers = recent.get("accessionNumber", [])
     filing_dates = recent.get("filingDate", [])
     report_dates = recent.get("reportDate", [])
     primary_docs = recent.get("primaryDocument", [])
     descriptions = recent.get("primaryDocDescription", [])
+    if not all(isinstance(column, list) for column in (forms, accession_numbers, filing_dates, report_dates, primary_docs, descriptions)):
+        raise ValueError("sec_submissions_invalid_response")
     accepted = {"10-K", "10-Q", "8-K", "6-K", "20-F", "40-F", "S-1", "F-1", "SC 13G", "SC 13D", "DEF 14A"}
     items: list[dict[str, str]] = []
     cik_int = str(int(cik))
     for index, form in enumerate(forms):
-        if form not in accepted:
+        base_form = str(form).removesuffix("/A")
+        if base_form not in accepted:
             continue
-        accession = accession_numbers[index]
+        if index >= len(accession_numbers) or index >= len(filing_dates) or index >= len(primary_docs):
+            continue
+        accession = str(accession_numbers[index]).strip()
+        primary_doc = str(primary_docs[index]).strip()
+        filing_date = str(filing_dates[index]).strip()
+        if not accession or not primary_doc or not filing_date or primary_doc.startswith("/") or ".." in primary_doc:
+            continue
         accession_path = accession.replace("-", "")
-        primary_doc = primary_docs[index] if index < len(primary_docs) else ""
-        filing_date = filing_dates[index] if index < len(filing_dates) else ""
         report_date = report_dates[index] if index < len(report_dates) else ""
         description = descriptions[index] if index < len(descriptions) else ""
         doc_url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_path}/{primary_doc}"
@@ -3222,7 +3628,10 @@ def hkex_active_stocks() -> list[dict[str, Any]]:
             timeout=20,
         )
         resp.raise_for_status()
-        HKEX_ACTIVE_STOCK_CACHE = resp.json()
+        payload = resp.json()
+        if not isinstance(payload, list):
+            raise ValueError("hkex_active_stocks_invalid_response")
+        HKEX_ACTIVE_STOCK_CACHE = payload
     return HKEX_ACTIVE_STOCK_CACHE
 
 
@@ -3246,9 +3655,11 @@ def parse_hkex_datetime(value: str) -> str:
 def hkex_announcement_items(source_url: str, max_items: int) -> list[dict[str, str]]:
     info = parse_compact_source_url(source_url)
     code = info.get("code") or info.get("id", "")
+    if not code:
+        raise ValueError("hkex_stock_code_missing")
     stock_id = info.get("stockId") or hkex_stock_id(code)
     if not stock_id:
-        return []
+        raise ValueError(f"hkex_stock_not_found:{code}")
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
     from_date = today - dt.timedelta(days=int(info.get("days", "45") or 45))
     params = {
@@ -3270,9 +3681,19 @@ def hkex_announcement_items(source_url: str, max_items: int) -> list[dict[str, s
     )
     resp.raise_for_status()
     payload = resp.json()
-    rows = json.loads(payload.get("result", "[]"))
+    if not isinstance(payload, dict) or "result" not in payload:
+        raise ValueError("hkex_announcements_invalid_response")
+    raw_rows = payload["result"]
+    try:
+        rows = json.loads(raw_rows) if isinstance(raw_rows, str) else raw_rows
+    except json.JSONDecodeError as exc:
+        raise ValueError("hkex_announcements_invalid_response") from exc
+    if not isinstance(rows, list):
+        raise ValueError("hkex_announcements_invalid_response")
     items: list[dict[str, str]] = []
-    for row in rows[:max_items]:
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
         title = html.unescape(strip_tags(row.get("TITLE", "")))
         long_text = html.unescape(strip_tags(row.get("LONG_TEXT", "") or row.get("SHORT_TEXT", "")))
         file_link = row.get("FILE_LINK", "")
@@ -3282,26 +3703,35 @@ def hkex_announcement_items(source_url: str, max_items: int) -> list[dict[str, s
         published_at = parse_hkex_datetime(row.get("DATE_TIME", ""))
         summary = f"HKEX announcement: {long_text or title}"
         items.append({"title": title, "url": url, "summary": summary, "published_at": published_at})
+        if len(items) >= max_items:
+            break
     return items
 
 
-def adapter_source_items(source: sqlite3.Row, max_items: int) -> tuple[list[dict[str, str]], str]:
+def adapter_source_items(source: sqlite3.Row, max_items: int) -> tuple[list[dict[str, str]], str, str]:
     source_type = source["type"]
+    collection_status = "ok"
     if source_type == "sec_filings":
         items = sec_company_items(source["url"], max_items)
     elif source_type == "hkex_announcements":
         items = hkex_announcement_items(source["url"], max_items)
     elif source_type in {"wechat_account_feed", "public_wechat_account_feed"}:
         source_info = parse_compact_source_url(source["url"])
-        if not wechat_ingestion_configured(source_info):
-            return [], "missing_ingestion"
-        items = wechat_account_items(source["url"], max_items)
+        ingestion_status = wechat_ingestion_status(source_info)
+        if ingestion_status != "ready":
+            return [], "", ingestion_status
+        try:
+            items = wechat_account_items(source["url"], max_items)
+        except WechatAccountNotFoundError:
+            return [], "", "account_not_found"
+        if not items:
+            collection_status = "no_recent_articles"
     elif source_type == "wechat_search":
         items = wechat_search_items(source["url"], max_items)
     else:
-        return [], ""
+        return [], "", "unsupported_adapter"
     payload = json.dumps(items, ensure_ascii=False, sort_keys=True)
-    return items, stable_hash(payload)
+    return items, stable_hash(payload), collection_status
 
 
 def classify_event(text: str) -> tuple[str, dict[str, int]]:
@@ -3877,7 +4307,10 @@ def process_source_items(
         source_role = source_info.get("role", "")
         matched_company = None
         if source["company_id"] == PUBLIC_SOURCE_COMPANY_ID:
-            matched_company = public_source_company_match(conn, item["title"])
+            matched_company = public_source_company_match(
+                conn,
+                f"{item['title']} {item.get('summary', '')}",
+            )
             if matched_company is None:
                 result["skipped"] += 1
                 continue
@@ -3997,18 +4430,20 @@ def refresh_sources() -> dict[str, Any]:
                 check = conn.execute("SELECT * FROM source_checks WHERE source_id = ?", (source_id,)).fetchone()
                 raw_count = conn.execute("SELECT COUNT(*) AS n FROM raw_items WHERE source_id = ?", (source_id,)).fetchone()["n"]
                 headers = dict(base_headers)
-                if check and raw_count > 0 and check["etag"]:
+                retry_coverage_gap = bool(check and check["last_status"] == "coverage_gap")
+                if check and raw_count > 0 and check["etag"] and not retry_coverage_gap:
                     headers["If-None-Match"] = check["etag"]
-                if check and raw_count > 0 and check["last_modified"]:
+                if check and raw_count > 0 and check["last_modified"] and not retry_coverage_gap:
                     headers["If-Modified-Since"] = check["last_modified"]
                 try:
                     if source["type"] in adapter_types:
                         max_items = max(1, int(source["max_items"] or 20))
                         if source["type"] == "wechat_search":
                             time.sleep(0.8)
-                        items, page_hash = adapter_source_items(source, max_items)
-                        if source["type"] in {"wechat_account_feed", "public_wechat_account_feed"} and page_hash == "missing_ingestion":
-                            result["skipped"] += 1
+                        items, page_hash, adapter_status = adapter_source_items(source, max_items)
+                        if source["type"] in {"wechat_account_feed", "public_wechat_account_feed"} and adapter_status != "ok":
+                            successful_empty_check = adapter_status in {"no_recent_articles", "covered_by_parent"}
+                            result["unchanged" if successful_empty_check else "skipped"] += 1
                             conn.execute(
                                 """
                                 INSERT INTO source_checks(
@@ -4016,22 +4451,24 @@ def refresh_sources() -> dict[str, Any]:
                                     last_seen_url, last_seen_published_at, last_status,
                                     consecutive_errors, updated_at
                                 )
-                                VALUES (?, ?, ?, ?, ?, ?, 'missing_ingestion', 0, ?)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                                 ON CONFLICT(source_id) DO UPDATE SET
                                     last_checked_at=excluded.last_checked_at,
-                                    last_success_at=excluded.last_success_at,
+                                    last_success_at=COALESCE(excluded.last_success_at, source_checks.last_success_at),
                                     page_hash=excluded.page_hash,
                                     last_status=excluded.last_status,
-                                    consecutive_errors=0,
+                                    consecutive_errors=excluded.consecutive_errors,
                                     updated_at=excluded.updated_at
                                 """,
                                 (
                                     source_id,
                                     iso_now(),
-                                    iso_now(),
+                                    iso_now() if successful_empty_check else None,
                                     page_hash,
                                     check["last_seen_url"] if check else "",
                                     check["last_seen_published_at"] if check else "",
+                                    adapter_status,
+                                    0 if successful_empty_check else int(check["consecutive_errors"] or 0) + 1 if check else 1,
                                     iso_now(),
                                 ),
                             )
@@ -4139,7 +4576,7 @@ def refresh_sources() -> dict[str, Any]:
                         )
                         continue
                     page_hash = stable_hash(page_text)
-                    if check and raw_count > 0 and check["page_hash"] == page_hash:
+                    if check and raw_count > 0 and check["page_hash"] == page_hash and not retry_coverage_gap:
                         result["unchanged"] += 1
                         conn.execute(
                             """
@@ -4173,11 +4610,22 @@ def refresh_sources() -> dict[str, Any]:
                         )
                         continue
                     max_items = max(1, int(source["max_items"] or 20))
+                    parsed_items = parse_source_items(page_text, final_url or source["url"])
+                    source_status = "ok"
+                    cursor_url = ""
+                    cursor_published_at = ""
+                    if source["url"] == FTC_PRESS_RELEASE_RSS_URL and parsed_items:
+                        cursor_url = parsed_items[0].get("url", "")
+                        cursor_published_at = parsed_items[0].get("published_at", "")
+                        parsed_items, source_status = ftc_items_with_gap_recovery(
+                            parsed_items[:max_items],
+                            check["last_seen_url"] if check else "",
+                        )
                     newest_url, newest_published_at = process_source_items(
                         conn,
                         source,
                         source_id,
-                        parse_source_items(page_text, final_url or source["url"])[:max_items],
+                        parsed_items[:max_items] if source["url"] != FTC_PRESS_RELEASE_RSS_URL else parsed_items,
                         result,
                     )
                     conn.execute(
@@ -4187,7 +4635,7 @@ def refresh_sources() -> dict[str, Any]:
                             page_hash, last_seen_url, last_seen_published_at, last_status,
                             consecutive_errors, updated_at
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ok', 0, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                         ON CONFLICT(source_id) DO UPDATE SET
                             last_checked_at=excluded.last_checked_at,
                             last_success_at=excluded.last_success_at,
@@ -4207,8 +4655,9 @@ def refresh_sources() -> dict[str, Any]:
                             response_headers.get("etag") or (check["etag"] if check else ""),
                             response_headers.get("last-modified") or (check["last_modified"] if check else ""),
                             page_hash,
-                            newest_url or "",
-                            newest_published_at or "",
+                            cursor_url or newest_url or "",
+                            cursor_published_at or newest_published_at or "",
+                            source_status,
                             iso_now(),
                         ),
                     )
@@ -5028,6 +5477,21 @@ def visibility_health(conn: sqlite3.Connection, window_days: int = 14) -> dict[s
     }
 
 
+def deployment_refresh_status() -> tuple[dict[str, Any], str]:
+    status = dict(SERVER_STATUS)
+    if os.getenv("MERIDIAN_CLOUD_MODE") != "1":
+        return status, "本地仅用于开发和测试；生产抓取、整理与备份由腾讯云调度器运行。"
+    try:
+        interval_seconds = max(60, int(os.getenv("MERIDIAN_REFRESH_INTERVAL_SECONDS", "3600")))
+    except ValueError:
+        interval_seconds = 3600
+    interval_minutes = max(1, interval_seconds // 60)
+    status["auto_refresh_enabled"] = True
+    status["refresh_interval_minutes"] = interval_minutes
+    dependency = f"生产站由云端调度器每 {interval_minutes} 分钟自动抓取和整理；数据、运行状态与备份均保存在服务器持久目录中。"
+    return status, dependency
+
+
 def refresh_status() -> dict[str, Any]:
     with connect() as conn:
         last = conn.execute(
@@ -5050,13 +5514,28 @@ def refresh_status() -> dict[str, Any]:
             """
             SELECT
                 COUNT(*) AS account_sources,
-                SUM(CASE WHEN s.enabled = 1 THEN 1 ELSE 0 END) AS enabled_account_sources,
-                SUM(CASE WHEN sc.last_status = 'missing_ingestion' THEN 1 ELSE 0 END) AS missing_ingestion_sources
-            FROM sources s
-            LEFT JOIN source_checks sc ON sc.source_id = s.id
-            WHERE s.type = 'wechat_account_feed' AND s.tier = 'A'
+                SUM(CASE WHEN wa.enabled = 1 THEN 1 ELSE 0 END) AS enabled_account_sources,
+                SUM(CASE WHEN wa.role IN ('company_official', 'product_official', 'developer', 'recruiting') THEN 1 ELSE 0 END) AS official_accounts,
+                SUM(CASE WHEN wa.role NOT IN ('company_official', 'product_official', 'developer', 'recruiting') THEN 1 ELSE 0 END) AS public_accounts,
+                SUM(CASE WHEN sc.last_status = 'missing_ingestion' THEN 1 ELSE 0 END) AS missing_ingestion_sources,
+                SUM(CASE WHEN wa.enabled = 1 AND COALESCE(sc.last_status, 'never') NOT IN ('ok', 'same_hash', 'no_recent_articles') THEN 1 ELSE 0 END) AS degraded_accounts
+            FROM wechat_accounts wa
+            LEFT JOIN source_checks sc ON sc.source_id = wa.source_id
             """
         ).fetchone()
+        wechat_status_counts = {
+            str(row["status"]): int(row["n"])
+            for row in conn.execute(
+                """
+                SELECT COALESCE(sc.last_status, 'never') AS status, COUNT(*) AS n
+                FROM wechat_accounts wa
+                LEFT JOIN source_checks sc ON sc.source_id = wa.source_id
+                WHERE wa.enabled = 1
+                GROUP BY COALESCE(sc.last_status, 'never')
+                ORDER BY status
+                """
+            ).fetchall()
+        }
         wechat_events = conn.execute(
             """
             SELECT COUNT(DISTINCT COALESCE(NULLIF(event_key, ''), 'legacy-' || id)) AS n
@@ -5101,18 +5580,23 @@ def refresh_status() -> dict[str, Any]:
         last_refresh["errors"] = sanitized_errors
         last_refresh["status"] = "ok" if int(last_refresh.get("ok") or 0) else "partial"
     freshness = data_freshness(last_refresh.get("finished_at") if last_refresh else None)
+    runtime_status, dependency = deployment_refresh_status()
     status = {
-        **SERVER_STATUS,
+        **runtime_status,
         "active_sources": active_sources,
         "total_sources": total_sources,
         "wechat_ingestion": {
             "account_sources": int(wechat["account_sources"] or 0),
             "enabled_account_sources": int(wechat["enabled_account_sources"] or 0),
+            "official_accounts": int(wechat["official_accounts"] or 0),
+            "public_accounts": int(wechat["public_accounts"] or 0),
             "missing_ingestion_sources": int(wechat["missing_ingestion_sources"] or 0),
+            "degraded_accounts": int(wechat["degraded_accounts"] or 0),
+            "status_counts": wechat_status_counts,
             "signal_events": int(wechat_events or 0),
             "werss": werss_capability_status(),
         },
-        "depends_on": "生产站使用只读数据库快照；Windows 定时任务每 5 小时执行抓取、整理并重新部署。电脑长期离线或任务失败时，页面会明确标记数据过期。",
+        "depends_on": dependency,
         "last_refresh": last_refresh,
         "freshness": freshness,
         "source_health": {
@@ -5184,6 +5668,27 @@ def api_overview() -> dict[str, Any]:
         item["priority_rank"] = COMPANY_PRIORITY_RANK.get(item["id"], 999)
         company_items.append(item)
 
+    decision_source = {"requested": "legacy", "actual": "legacy", "status": "active"}
+    if decision_read_requested():
+        from intelligence.api_adapter import DecisionSnapshotUnavailable, PUBLIC_STATES, load_decision_items
+        try:
+            snapshot = load_decision_items(decision_database_path())
+            public_items = [item for item in snapshot if item["decision_state"] in PUBLIC_STATES]
+            selected_items = [item for item in public_items if item["decision_state"].startswith("important_")]
+            total = len(selected_items)
+            all_total = len(public_items)
+            alerts = sum(item["decision_state"] == "important_confirmed" for item in selected_items)
+            daily = sum(local_event_day(item["published_at"]) == today for item in selected_items)
+            for company in company_items:
+                company_events = [item for item in selected_items if item["company_id"] == company["id"]]
+                company["event_count"] = len(company_events)
+                company["today_event_count"] = sum(local_event_day(item["published_at"]) == today for item in company_events)
+                company["top_score"] = max((item["importance"].get("score") or item["importance"].get("score_floor") or 0 for item in company_events), default=0)
+            decision_source = {"requested": "publication_decisions", "actual": "publication_decisions", "status": "active"}
+        except (DecisionSnapshotUnavailable, OSError, sqlite3.Error) as exc:
+            decision_source = {"requested": "publication_decisions", "actual": "legacy", "status": "fallback",
+                               "reason": str(exc) if isinstance(exc, DecisionSnapshotUnavailable) else type(exc).__name__}
+
     return {
         "generated_at": iso_now(),
         "total_events": total,
@@ -5194,6 +5699,7 @@ def api_overview() -> dict[str, Any]:
         "modes": [{"id": key, "label": value} for key, value in EVENT_STREAM_MODES.items()],
         "companies": company_items,
         "source_summary": rows_to_dicts(source_summary),
+        "decision_source": decision_source,
         "refresh": refresh_status(),
         "filters": {
             "regions": [{"id": key, "label": value} for key, value in REGION_LABELS.items()],
@@ -5240,7 +5746,211 @@ def event_group_type_ids(config: dict[str, Any], group_id: str) -> list[str]:
     return []
 
 
+DECISION_CATEGORY_TO_EVENT_TYPE = {
+    "capital_finance": "capital",
+    "financial_performance": "capital",
+    "product_technology": "ai",
+    "organization_people": "organization",
+    "strategy_business": "strategy",
+    "partnership_transaction": "strategy",
+    "regulation_legal": "regulation",
+    "market_operations": "market_competition",
+    "security_incident": "risk_reputation",
+}
+
+
+def decision_read_requested() -> bool:
+    return os.getenv(DECISION_READ_SOURCE_ENV, "legacy").strip().lower() == "decisions"
+
+
+def decision_database_path() -> Path:
+    return Path(os.getenv(DECISION_DB_PATH_ENV, str(DATA_DIR / "meridian-decisions.db")))
+
+
+def local_event_day(value: str) -> str:
+    try:
+        parsed = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        return "unknown"
+
+
+def api_decision_events(query: dict[str, list[str]]) -> dict[str, Any]:
+    from intelligence.api_adapter import PUBLIC_STATES, load_decision_items
+
+    mode = (query.get("mode", ["selected"])[0] or "selected")[:20]
+    normalized_mode = mode if mode in EVENT_STREAM_MODES else "selected"
+    min_score = query_int(query, "min_score", 0 if normalized_mode == "all" else 50, 0, 100)
+    page = query_int(query, "page", 1, 1, 1_000)
+    page_size = query_int(query, "page_size", 10, 5, 50)
+    sort = query.get("sort", ["time"])[0][:12]
+    region = query.get("region", [""])[0][:20]
+    segment = query.get("segment", [""])[0][:40]
+    event_type = query.get("event_type", [""])[0][:40]
+    event_group = query.get("event_group", [""])[0][:40]
+    event_tag = query.get("tag", [""])[0][:80]
+    source_tier = query.get("source_tier", [""])[0][:8]
+    push_level = query.get("push_level", [""])[0][:40]
+    keyword = query.get("q", [""])[0].strip()[:120].casefold()
+    day = query.get("day", [""])[0][:12]
+    date_value = query.get("date", [""])[0].strip()[:10]
+    if date_value and not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", date_value):
+        date_value = ""
+    companies = []
+    for raw_value in query.get("company", []):
+        for candidate in str(raw_value)[:2000].split(","):
+            company_id = candidate.strip()
+            if company_id and company_id not in companies and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", company_id):
+                companies.append(company_id)
+            if len(companies) >= 50:
+                break
+
+    with connect() as conn:
+        company_rows = conn.execute("SELECT id,name,region,sector,segment FROM companies").fetchall()
+    company_by_id = {row["id"]: dict(row) for row in company_rows}
+    source_meta = {
+        "company_official": ("official_html", "A", "official"),
+        "regulator": ("official_html", "A", "regulatory"),
+        "newsroom": ("public_media_html", "C", "top_media"),
+        "specialist": ("media_rss", "C", "industry"),
+        "aggregator": ("public_media_rss", "D", "general"),
+        "unknown": ("media_rss", "D", "general"),
+    }
+    evidence_labels = {"sufficient": ("confirmed", "证据充分"), "limited": ("lead", "证据有限"),
+                       "conflicted": ("conflicted", "存在冲突"), "unsupported": ("pending", "缺少支持"),
+                       "pending": ("pending", "待评估")}
+    state_labels = {"important_confirmed": ("selected", "重点已确认"),
+                    "important_unverified": ("priority_review", "重要线索 · 待核实"),
+                    "normal": ("observed", "普通事件")}
+    requested_types = set(event_group_type_ids(load_config(), event_group)) if event_group else set()
+    if event_tag.startswith("type:"):
+        requested_types = {event_tag.removeprefix("type:")}
+    elif event_tag.startswith("group:"):
+        requested_types = set(event_group_type_ids(load_config(), event_tag.removeprefix("group:")))
+
+    items = []
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    for source in load_decision_items(decision_database_path()):
+        state = source["decision_state"]
+        if state not in PUBLIC_STATES or (normalized_mode == "selected" and not state.startswith("important_")):
+            continue
+        importance = source["importance"]
+        importance_score = importance.get("score")
+        ordering_score = importance_score if importance_score is not None else importance.get("score_floor")
+        if ordering_score is None or int(ordering_score) < min_score:
+            continue
+        company = company_by_id.get(source["company_id"], {})
+        category = source["classification"].get("primary_category")
+        mapped_type = DECISION_CATEGORY_TO_EVENT_TYPE.get(category, "general")
+        source_type, item_tier, source_category = source_meta.get(source["source_role"], source_meta["unknown"])
+        event_day = local_event_day(source["published_at"])
+        selected = state.startswith("important_")
+        selection_status, selection_label = state_labels[state]
+        evidence_status = source["evidence"].get("status", "pending")
+        evidence_score = source["evidence"].get("score")
+        if companies and source["company_id"] not in companies:
+            continue
+        if region and company.get("region") != region:
+            continue
+        if segment and company.get("segment") != segment:
+            continue
+        if event_type and mapped_type != event_type:
+            continue
+        if requested_types and mapped_type not in requested_types:
+            continue
+        if source_tier and item_tier != source_tier:
+            continue
+        item_push_level = "实时预警" if state == "important_confirmed" else "进入日报" if selected else "观察池"
+        if push_level and item_push_level != push_level:
+            continue
+        searchable = " ".join((source["title"], source["summary"], str(company.get("name") or source["company_id"]))).casefold()
+        if keyword and keyword not in searchable:
+            continue
+        if date_value and event_day != date_value:
+            continue
+        if not date_value and day == "today" and event_day != local_event_day(iso_now()):
+            continue
+        try:
+            published = dt.datetime.fromisoformat(str(source["published_at"]).replace("Z", "+00:00"))
+            if published.tzinfo is None:
+                published = published.replace(tzinfo=dt.timezone.utc)
+            age_days = max(0.0, (now_utc - published.astimezone(dt.timezone.utc)).total_seconds() / 86400)
+        except (TypeError, ValueError):
+            age_days = 3650
+        freshness = 100 if age_days <= 1 else 82 if age_days <= 3 else 64 if age_days <= 7 else 42 if age_days <= 30 else 20
+        evidence_status_id, evidence_label = evidence_labels.get(evidence_status, evidence_labels["pending"])
+        item = {
+            **source,
+            "company_name": company.get("name") or source["company_id"],
+            "region": company.get("region") or "",
+            "sector": company.get("sector") or "",
+            "segment": company.get("segment") or "",
+            "event_type": mapped_type,
+            "score": importance_score,
+            "importance_score": importance_score,
+            "importance_range": {"floor": importance.get("score_floor"), "ceiling": importance.get("score_ceiling")},
+            "evidence_score": evidence_score,
+            "confidence": confidence_for_evidence(evidence_score) if evidence_score is not None else None,
+            "is_selected": 1 if selected else 0,
+            "selection_status": selection_status,
+            "selection_label": selection_label,
+            "selection_reason_codes": source["decision_reason_codes"],
+            "selection_explanation": source["decision_reason"],
+            "evidence_status": evidence_status_id,
+            "evidence_label": evidence_label,
+            "evidence_explanation": source["decision_reason"],
+            "readiness_status": "ready",
+            "readiness_label": "已完成",
+            "assessment_origin": "publication_decision",
+            "assessment_label": "新决策流程",
+            "impact_level": impact_band(importance_score)[0],
+            "impact_label": impact_band(importance_score)[1],
+            "push_level": item_push_level,
+            "event_day": event_day,
+            "rank_score": int(int(ordering_score) * 0.72 + freshness * 0.28),
+            "cluster_count": source["source_count"],
+            "event_key": f"decision-{source['id']}",
+            "why_it_matters": source["decision_reason"],
+            "original_title": source["title"],
+            "original_summary": source["summary"],
+            "relevance_status": "in_scope",
+            "relevance_label": "监测范围内",
+            "importance_components": importance.get("components"),
+            "evidence_claims": source["evidence"].get("claims"),
+            "impact_components": None,
+            "evidence_components": None,
+        }
+        items.append(item)
+
+    items.sort(key=(lambda item: (item["rank_score"], item["published_at"], item["id"])) if sort == "hot"
+               else (lambda item: (item["event_day"], item["published_at"], item["id"])), reverse=True)
+    total = len(items)
+    offset = (page - 1) * page_size
+    items = decorate_event_items(items[offset:offset + page_size])
+    return {
+        "items": items,
+        "pagination": {"page": page, "page_size": page_size, "total": total,
+                       "total_pages": max(1, (total + page_size - 1) // page_size)},
+        "sort": {"mode": "hot" if sort == "hot" else "time",
+                 "description": "读取已保存的发布决定；页面不重新计算重要性或展示门槛。"},
+        "mode": {"id": normalized_mode, "label": EVENT_STREAM_MODES[normalized_mode]},
+        "tag": event_tag,
+        "decision_source": {"requested": "publication_decisions", "actual": "publication_decisions", "status": "active"},
+    }
+
+
 def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
+    decision_fallback = ""
+    if decision_read_requested():
+        from intelligence.api_adapter import DecisionSnapshotUnavailable
+        try:
+            return api_decision_events(query)
+        except (OSError, sqlite3.Error) as exc:
+            decision_fallback = type(exc).__name__
+        except DecisionSnapshotUnavailable as exc:
+            decision_fallback = str(exc)
     mode = (query.get("mode", ["selected"])[0] or "selected")[:20]
     min_score = query_int(query, "min_score", 0 if mode == "all" else 50, 0, 100)
     companies: list[str] = []
@@ -5333,6 +6043,7 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
     where_sql = " AND ".join(where)
     selected_sql, selected_params, _ = event_mode_filter("selected", 50)
     supported_assessment_versions = ",".join(str(version) for version in SUPPORTED_AI_ASSESSMENT_VERSIONS)
+    order_sql = "rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "event_day DESC, published_at DESC, id DESC"
     count_sql = f"""
         WITH grouped_events AS (
             SELECT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key
@@ -5352,7 +6063,6 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
         ),
         base_events AS (
             SELECT e.*, c.region, c.sector, c.segment,
-                   CASE WHEN {selected_sql} THEN 1 ELSE 0 END AS is_selected,
                    CASE
                        WHEN e.assessment_model = '{PRESENTATION_LLM_MODEL}'
                             AND COALESCE(e.assessment_version, 0) IN ({supported_assessment_versions})
@@ -5386,20 +6096,26 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
                        ORDER BY score DESC, published_at DESC, id DESC
                    ) AS rn
             FROM base_events
+        ),
+        paged_events AS (
+            SELECT *,
+                   CASE WHEN source_count > event_key_count THEN source_count ELSE event_key_count END AS cluster_count,
+                   CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
+            FROM ranked_events
+            WHERE rn = 1
+            ORDER BY {order_sql}
+            LIMIT ? OFFSET ?
         )
         SELECT *,
-               CASE WHEN source_count > event_key_count THEN source_count ELSE event_key_count END AS cluster_count,
-               CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
-        FROM ranked_events
-        WHERE rn = 1
-        ORDER BY {"rank_score DESC, score DESC, published_at DESC" if sort == "hot" else "event_day DESC, published_at DESC, id DESC"}
-        LIMIT ? OFFSET ?
+               CASE WHEN {selected_sql} THEN 1 ELSE 0 END AS is_selected
+        FROM paged_events e
+        ORDER BY {order_sql}
     """
     with connect() as conn:
         total = conn.execute(count_sql, params).fetchone()["n"]
-        rows = conn.execute(sql, [*selected_params, *params, page_size, offset]).fetchall()
+        rows = conn.execute(sql, [*params, page_size, offset, *selected_params]).fetchall()
     items = decorate_event_items(attach_event_evidence(rows_to_dicts(rows)))
-    return {
+    result = {
         "items": items,
         "pagination": {
             "page": page,
@@ -5421,19 +6137,23 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
         },
         "tag": event_tag,
     }
+    if decision_fallback:
+        result["decision_source"] = {"requested": "publication_decisions", "actual": "legacy", "status": "fallback", "reason": decision_fallback}
+    return result
 
 
 def api_daily(date_value: str = "") -> dict[str, Any]:
     day = date_value if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", date_value or "") else ""
     if not day:
         day = dt.datetime.now(dt.timezone.utc).astimezone(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d")
-    selected = api_events({
+    selected_response = api_events({
         "mode": ["selected"],
         "date": [day],
         "sort": ["hot"],
         "page": ["1"],
         "page_size": ["50"],
-    })["items"]
+    })
+    selected = selected_response["items"]
     def by_types(types: set[str], limit: int = 8) -> list[dict[str, Any]]:
         return [item for item in selected if item.get("event_type") in types][:limit]
 
@@ -5455,7 +6175,7 @@ def api_daily(date_value: str = "") -> dict[str, Any]:
             "items": by_types({"capital", "regulation", "risk_reputation", "market_competition"}),
         },
     ]
-    return {
+    result = {
         "date": day,
         "generated_at": iso_now(),
         "lead": selected[0] if selected else None,
@@ -5464,10 +6184,31 @@ def api_daily(date_value: str = "") -> dict[str, Any]:
             "selected": len(selected),
         },
     }
+    if "decision_source" in selected_response:
+        result["decision_source"] = selected_response["decision_source"]
+    return result
 
 
 def api_dailies(limit: int = 14) -> dict[str, Any]:
     limit = min(90, max(1, int(limit or 14)))
+    decision_fallback = ""
+    if decision_read_requested():
+        from intelligence.api_adapter import DecisionSnapshotUnavailable, load_decision_items
+        try:
+            grouped: dict[str, dict[str, Any]] = {}
+            for item in load_decision_items(decision_database_path()):
+                if not item["decision_state"].startswith("important_"):
+                    continue
+                day = local_event_day(item["published_at"])
+                score = item["importance"].get("score") or item["importance"].get("score_floor") or 0
+                bucket = grouped.setdefault(day, {"date": day, "event_count": 0, "top_score": 0})
+                bucket["event_count"] += 1
+                bucket["top_score"] = max(bucket["top_score"], score)
+            return {"items": sorted(grouped.values(), key=lambda item: item["date"], reverse=True)[:limit],
+                    "generated_at": iso_now(),
+                    "decision_source": {"requested": "publication_decisions", "actual": "publication_decisions", "status": "active"}}
+        except (DecisionSnapshotUnavailable, OSError, sqlite3.Error) as exc:
+            decision_fallback = str(exc) if isinstance(exc, DecisionSnapshotUnavailable) else type(exc).__name__
     where_sql, params, _ = event_mode_filter("selected", 50)
     sql = f"""
         SELECT date(datetime(e.published_at, '+8 hours')) AS date,
@@ -5481,10 +6222,13 @@ def api_dailies(limit: int = 14) -> dict[str, Any]:
     """
     with connect() as conn:
         rows = conn.execute(sql, [*params, limit]).fetchall()
-    return {
+    result = {
         "items": rows_to_dicts(rows),
         "generated_at": iso_now(),
     }
+    if decision_fallback:
+        result["decision_source"] = {"requested": "publication_decisions", "actual": "legacy", "status": "fallback", "reason": decision_fallback}
+    return result
 
 
 def api_companies() -> dict[str, Any]:
@@ -5629,8 +6373,74 @@ def api_sources() -> dict[str, Any]:
     }
 
 
+def api_wechat_accounts() -> dict[str, Any]:
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT wa.*, c.name AS owner_name,
+                   sc.last_checked_at, sc.last_success_at, sc.last_status,
+                   sc.consecutive_errors, sc.last_seen_published_at,
+                   COALESCE(raw.raw_count, 0) AS raw_count
+            FROM wechat_accounts wa
+            JOIN companies c ON c.id = wa.owner_company_id
+            LEFT JOIN source_checks sc ON sc.source_id = wa.source_id
+            LEFT JOIN (
+                SELECT source_id, COUNT(*) AS raw_count
+                FROM raw_items
+                GROUP BY source_id
+            ) raw ON raw.source_id = wa.source_id
+            ORDER BY wa.role, wa.owner_company_id, wa.account_name
+            """
+        ).fetchall()
+    items = rows_to_dicts(rows)
+    for item in items:
+        try:
+            item["topics"] = json.loads(item.pop("topics_json") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            item["topics"] = []
+        source_info = parse_compact_source_url(str(item.get("source_url") or ""))
+        item["collector_hint"] = source_info.get("provider") or "auto"
+    return {
+        "items": items,
+        "summary": {
+            "total": len(items),
+            "enabled": sum(1 for item in items if int(item.get("enabled") or 0) == 1),
+            "official": sum(
+                1
+                for item in items
+                if item.get("role") in {"company_official", "product_official", "developer", "recruiting"}
+            ),
+            "public": sum(
+                1
+                for item in items
+                if item.get("role") not in {"company_official", "product_official", "developer", "recruiting"}
+            ),
+            "degraded": sum(
+                1
+                for item in items
+                if int(item.get("enabled") or 0) == 1
+                and (item.get("last_status") or "never") not in {"ok", "same_hash", "no_recent_articles"}
+            ),
+        },
+    }
+
+
 def api_status() -> dict[str, Any]:
     return refresh_status()
+
+
+def api_runtime_bootstrap() -> dict[str, Any]:
+    return {
+        "overview": api_overview(),
+        "hot_topics": api_events({
+            "mode": ["selected"], "sort": ["hot"], "day": ["today"],
+            "page": ["1"], "page_size": ["5"],
+        }),
+        "events": api_events({
+            "mode": ["all"], "sort": ["time"],
+            "page": ["1"], "page_size": ["20"],
+        }),
+    }
 
 
 def configured_refresh_token() -> str:
@@ -5663,6 +6473,9 @@ class RadarHandler(SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(parsed.query)
+        if parsed.path == "/bootstrap.json" and decision_read_requested():
+            self.send_json(api_runtime_bootstrap())
+            return
         if parsed.path == "/api/overview":
             self.send_json(api_overview())
             return
@@ -5700,6 +6513,9 @@ class RadarHandler(SimpleHTTPRequestHandler):
             return
         if parsed.path == "/api/sources":
             self.send_json(api_sources())
+            return
+        if parsed.path == "/api/wechat/accounts":
+            self.send_json(api_wechat_accounts())
             return
         if parsed.path == "/api/status":
             self.send_json(api_status())
@@ -5780,7 +6596,7 @@ def main() -> None:
     parser.add_argument("--enrich-workers", type=int, default=4)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--reset", action="store_true")
-    parser.add_argument("--refresh-interval-minutes", type=int, default=60)
+    parser.add_argument("--refresh-interval-minutes", type=int, default=0)
     args = parser.parse_args()
 
     if args.reset and DB_PATH.exists():

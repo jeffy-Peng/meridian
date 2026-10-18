@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source_sha256": "9c683569fd5b9f0e81adc5616fa656f9f4edd9b6a39ff2b80cf5a49fb17cfabf",
+  "output_sha256": "7dec54a3e38f96c3e9d2864035724d90bec1a56f81488d15ebcf039ad8f7ee97",
+  "dependencies": [
+    {
+      "path": "..\\..\\..\\..\\..\\.agents\\skills\\3d-deep-research\\assets\\report.css",
+      "sha256": "665ffd0feb1177cb5c0f15f0ebd85a4b3a9936e2a67f7fbeb45d5d09b7014820"
+    }
+  ],
+  "remote_resources": []
+}

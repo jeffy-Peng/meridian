@@ -1,0 +1,143 @@
+name: meridian
+
+x-app-environment: &app-environment
+  BIGTECH_RADAR_DB_PATH: /data/radar.db
+  BIGTECH_LLM_API_STYLE: openai
+  BIGTECH_LLM_BASE_URL: ${BIGTECH_LLM_BASE_URL:-https://api.deepseek.com}
+  BIGTECH_LLM_MODEL: ${BIGTECH_LLM_MODEL:-deepseek-v4-flash}
+  BIGTECH_LLM_API_KEY: ${BIGTECH_LLM_API_KEY:-}
+  SEC_CONTACT_EMAIL: ${SEC_CONTACT_EMAIL:-}
+  SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+  WECHAT_WERSS_BASE_URL: ${WECHAT_WERSS_BASE_URL:-}
+  WECHAT_WERSS_USERNAME: ${WECHAT_WERSS_USERNAME:-}
+  WECHAT_WERSS_PASSWORD: ${WECHAT_WERSS_PASSWORD:-}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  init:
+    build:
+      context: .
+    image: meridian:${MERIDIAN_IMAGE_TAG:-local}
+    command: ["python", "-c", "import app; app.init_db(); app.sync_config()"]
+    environment:
+      <<: *app-environment
+    volumes:
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/db:/data
+    restart: "no"
+    logging: *default-logging
+
+  api:
+    build:
+      context: .
+    image: meridian:${MERIDIAN_IMAGE_TAG:-local}
+    environment:
+      <<: *app-environment
+      MERIDIAN_DB_READ_ONLY: "1"
+      MERIDIAN_CLOUD_MODE: "1"
+      MERIDIAN_REFRESH_INTERVAL_SECONDS: ${MERIDIAN_REFRESH_INTERVAL_SECONDS:-3600}
+      MERIDIAN_ALLOWED_HOSTS: ${MERIDIAN_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      MERIDIAN_SEED_DEMO: "0"
+      FEEDBACK_SMTP_HOST: ${FEEDBACK_SMTP_HOST:-}
+      FEEDBACK_SMTP_PORT: ${FEEDBACK_SMTP_PORT:-465}
+      FEEDBACK_SMTP_SSL: ${FEEDBACK_SMTP_SSL:-1}
+      FEEDBACK_SMTP_USER: ${FEEDBACK_SMTP_USER:-}
+      FEEDBACK_SMTP_PASSWORD: ${FEEDBACK_SMTP_PASSWORD:-}
+      FEEDBACK_FROM_EMAIL: ${FEEDBACK_FROM_EMAIL:-}
+      FEEDBACK_TO_EMAIL: ${FEEDBACK_TO_EMAIL:-}
+    volumes:
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/db:/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).read()"]
+      interval: 20s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging: *default-logging
+
+  web:
+    image: meridian:${MERIDIAN_IMAGE_TAG:-local}
+    command: ["python", "-m", "http.server", "8080", "--bind", "0.0.0.0", "--directory", "/app/public"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/index.html', timeout=3).read()"]
+      interval: 20s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *default-logging
+
+  scheduler:
+    image: meridian:${MERIDIAN_IMAGE_TAG:-local}
+    command: ["python", "scripts/cloud/scheduler.py"]
+    environment:
+      <<: *app-environment
+      MERIDIAN_REFRESH_INTERVAL_SECONDS: ${MERIDIAN_REFRESH_INTERVAL_SECONDS:-3600}
+      MERIDIAN_ENRICH_LIMIT: ${MERIDIAN_ENRICH_LIMIT:-30}
+      MERIDIAN_ENRICH_WORKERS: ${MERIDIAN_ENRICH_WORKERS:-4}
+      MERIDIAN_SCHEDULER_STATE: /state/scheduler-health.json
+    volumes:
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/db:/data
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/state:/state
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    healthcheck:
+      test: ["CMD", "python", "scripts/cloud/scheduler.py", "--health-check"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20m
+      retries: 3
+    logging: *default-logging
+
+  maintenance:
+    image: meridian:${MERIDIAN_IMAGE_TAG:-local}
+    profiles: ["maintenance"]
+    entrypoint: ["python", "scripts/cloud/storage.py"]
+    environment:
+      MERIDIAN_DATA_ROOT: /var/lib/meridian
+      MERIDIAN_BACKUP_ROOT: /var/backups/meridian
+      MERIDIAN_RELEASE: ${MERIDIAN_IMAGE_TAG:-local}
+    volumes:
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}:/var/lib/meridian
+      - ${MERIDIAN_BACKUP_ROOT:-./.runtime/backups}:/var/backups/meridian
+    restart: "no"
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2.11.4-alpine
+    environment:
+      MERIDIAN_SITE_ADDRESS: ${MERIDIAN_SITE_ADDRESS:-http://localhost}
+    ports:
+      - ${MERIDIAN_HTTP_PORT:-80}:80
+      - ${MERIDIAN_HTTPS_PORT:-443}:443
+      - ${MERIDIAN_HTTPS_PORT:-443}:443/udp
+    volumes:
+      - ./deploy/cloud/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/caddy/data:/data
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/caddy/config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging

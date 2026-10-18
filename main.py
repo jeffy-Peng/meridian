@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import smtplib
+import sqlite3
 import ssl
 import sys
 import tempfile
@@ -37,10 +38,19 @@ import app as radar  # noqa: E402
 
 
 api = FastAPI(title="Meridian API", docs_url=None, redoc_url=None, openapi_url=None)
-api.add_middleware(
-    TrustedHostMiddleware,
-    allowed_hosts=["meridian.jeffy.cc", "*.vercel.app", "localhost", "127.0.0.1", "testserver"],
-)
+
+
+def configured_allowed_hosts() -> list[str]:
+    configured = [
+        item.strip()
+        for item in os.getenv("MERIDIAN_ALLOWED_HOSTS", "").split(",")
+        if item.strip()
+    ]
+    defaults = ["meridian.jeffy.cc", "*.vercel.app", "localhost", "127.0.0.1", "testserver"]
+    return list(dict.fromkeys([*configured, *defaults]))
+
+
+api.add_middleware(TrustedHostMiddleware, allowed_hosts=configured_allowed_hosts())
 _runtime_lock = threading.Lock()
 _runtime_initialized = False
 _feedback_lock = threading.Lock()
@@ -51,6 +61,10 @@ EVENT_QUERY_KEYS = {
     "mode", "company", "region", "segment", "event_type", "event_group", "source_tier",
     "push_level", "q", "tag", "sort", "day", "date", "include_demo", "min_score", "page", "page_size",
 }
+
+
+class RuntimeDatabaseUnavailable(RuntimeError):
+    pass
 
 
 def validate_feedback_payload(payload: object) -> tuple[str, str, bool]:
@@ -206,9 +220,22 @@ def ensure_runtime_db() -> None:
             return
         if USE_BUNDLED_DB:
             if not radar.DB_PATH.is_file():
-                raise RuntimeError("bundled database snapshot is missing")
-            with radar.connect() as conn:
-                conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+                raise RuntimeDatabaseUnavailable("bundled database snapshot is missing")
+            try:
+                with radar.connect() as conn:
+                    conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+            except sqlite3.Error as exc:
+                raise RuntimeDatabaseUnavailable("bundled database snapshot is invalid") from exc
+            _runtime_initialized = True
+            return
+        if os.getenv("MERIDIAN_DB_READ_ONLY") == "1":
+            if not radar.DB_PATH.is_file():
+                raise RuntimeDatabaseUnavailable("runtime database is missing")
+            try:
+                with radar.connect() as conn:
+                    conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+            except sqlite3.Error as exc:
+                raise RuntimeDatabaseUnavailable("runtime database is invalid") from exc
             _runtime_initialized = True
             return
         bundled_db = ROOT / "radar.db"
@@ -230,14 +257,25 @@ def ensure_runtime_db() -> None:
         radar.sync_config()
         with radar.connect() as conn:
             count = conn.execute("SELECT COUNT(*) AS n FROM events").fetchone()["n"]
-        if count == 0:
+        if count == 0 and os.getenv("MERIDIAN_SEED_DEMO") == "1":
             radar.seed_demo_events()
         _runtime_initialized = True
 
 
 @api.middleware("http")
 async def prepare_runtime(request: Request, call_next):
-    ensure_runtime_db()
+    if request.url.path != "/health/live":
+        try:
+            ensure_runtime_db()
+        except RuntimeDatabaseUnavailable:
+            response = JSONResponse(
+                {"detail": "runtime database unavailable"},
+                status_code=503,
+                headers={"Cache-Control": "no-store"},
+            )
+            for name, value in radar.SECURITY_HEADERS.items():
+                response.headers[name] = value
+            return response
     response = await call_next(request)
     for name, value in radar.SECURITY_HEADERS.items():
         response.headers[name] = value
@@ -257,7 +295,22 @@ async def prepare_runtime(request: Request, call_next):
                 f"[security] status={response.status_code} path={safe_path} "
                 f"client={request_client_key(request)[:12]}\n"
             )
+    elif request.url.path.startswith("/health/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@api.get("/health/live", include_in_schema=False)
+def health_live():
+    return JSONResponse({"status": "ok"})
+
+
+@api.get("/health/ready", include_in_schema=False)
+def health_ready():
+    ensure_runtime_db()
+    with radar.connect() as conn:
+        conn.execute("SELECT 1").fetchone()
+    return JSONResponse({"status": "ok"})
 
 
 @api.get("/", include_in_schema=False)

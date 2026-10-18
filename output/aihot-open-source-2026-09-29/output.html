@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIHOT 开源框架调研</title>
+  <style>@page {
+    size: A4;
+    margin: 25mm 20mm 20mm;
+
+    @top-center {
+        content: "AIHOT 开源框架调研";
+        font-family: "Noto Sans CJK SC", "Microsoft YaHei", "Droid Sans Fallback", Arial, sans-serif;
+        font-size: 8pt;
+        color: #8c6f6f;
+        border-bottom: 0.5pt solid #f0d9d9;
+        padding-bottom: 3mm;
+    }
+
+    @bottom-center {
+        content: "第 " counter(page) " 页";
+        font-family: "Noto Sans CJK SC", "Microsoft YaHei", "Droid Sans Fallback", Arial, sans-serif;
+        font-size: 8pt;
+        color: #8c6f6f;
+        border-top: 0.8pt solid #c00000;
+        padding-top: 2mm;
+    }
+}
+
+@page :first {
+    @top-center { content: none; }
+    @bottom-center { content: none; }
+}
+
+html {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+body {
+    font-family: "Noto Sans CJK SC", "Microsoft YaHei", "Droid Sans Fallback", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.75;
+    color: #2f2727;
+    text-align: justify;
+    background: #fff;
+}
+
+.cover {
+    page-break-after: always;
+    text-align: center;
+    padding-top: 42%;
+}
+
+.cover h1 {
+    font-size: 28pt;
+    color: #c00000;
+    margin-bottom: 8mm;
+    font-weight: 700;
+    letter-spacing: 1.5pt;
+    line-height: 1.25;
+}
+
+.cover .meta {
+    font-size: 10pt;
+    color: #8c6f6f;
+    margin-bottom: 4mm;
+}
+
+.cover .divider {
+    width: 60%;
+    margin: 8mm auto;
+    border: 0;
+    border-top: 1.8pt solid #c00000;
+}
+
+h1 {
+    font-size: 20pt;
+    color: #c00000;
+    margin-top: 16mm;
+    margin-bottom: 6mm;
+    padding: 0 0 3mm 4mm;
+    border-bottom: 2pt solid #c00000;
+    border-left: 5pt solid #c00000;
+    page-break-before: always;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 14pt;
+    color: #8a0000;
+    margin-top: 10mm;
+    margin-bottom: 5mm;
+    padding-bottom: 1.5mm;
+    border-bottom: 0.6pt solid #e2bcbc;
+    font-weight: 700;
+    break-after: avoid;
+}
+
+h3 {
+    font-size: 12pt;
+    color: #a60000;
+    margin-top: 6mm;
+    margin-bottom: 3mm;
+    font-weight: 700;
+    break-after: avoid;
+}
+
+h4 {
+    font-size: 11pt;
+    color: #7a0000;
+    margin-top: 5mm;
+    margin-bottom: 2mm;
+    font-weight: 700;
+    break-after: avoid;
+}
+
+p {
+    margin: 1.5mm 0;
+    text-indent: 2em;
+    orphans: 3;
+    widows: 3;
+}
+
+blockquote p,
+li p,
+td p,
+th p,
+figcaption p {
+    text-indent: 0;
+}
+
+blockquote {
+    margin: 4mm 0;
+    padding: 4mm 4mm 4mm 8mm;
+    background: #fff7f7;
+    border-left: 3pt solid #c00000;
+    color: #5f4b4b;
+    font-size: 10pt;
+    break-inside: avoid;
+}
+
+blockquote p {
+    margin: 1mm 0;
+}
+
+strong {
+    font-weight: 700;
+    color: #2b1a1a;
+}
+
+code {
+    font-family: "Cascadia Mono", "Courier New", monospace;
+    background: #fff0f0;
+    color: #c00000;
+    padding: 0.5mm 1.5mm;
+    border-radius: 2pt;
+    font-size: 9.5pt;
+}
+
+pre {
+    padding: 3mm;
+    background: #fff7f7;
+    border: 0.5pt solid #e2bcbc;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+}
+
+pre code {
+    padding: 0;
+    background: transparent;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4mm 0;
+    font-size: 9pt;
+    break-inside: auto;
+}
+
+thead {
+    display: table-header-group;
+}
+
+thead th {
+    background: #c00000;
+    color: #fff;
+    padding: 3mm;
+    text-align: left;
+    font-weight: 700;
+}
+
+tbody tr {
+    break-inside: avoid;
+}
+
+tbody td {
+    padding: 2.5mm 3mm;
+    border-bottom: 0.5pt solid #e2bcbc;
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+    background: #fff7f7;
+}
+
+hr {
+    border: 0;
+    border-top: 0.5pt solid #e2bcbc;
+    margin: 4mm 0;
+}
+
+ul,
+ol {
+    margin: 2mm 0;
+    padding-left: 8mm;
+}
+
+li {
+    margin-bottom: 1mm;
+}
+
+a {
+    color: #c00000;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+figure {
+    margin: 6mm 0;
+    padding: 4mm;
+    border: 0.7pt solid #e2bcbc;
+    border-radius: 3pt;
+    background: #fffdfd;
+    break-inside: avoid;
+}
+
+figcaption {
+    margin-bottom: 3mm;
+    color: #8a0000;
+    font-size: 9.5pt;
+    font-weight: 700;
+    text-align: left;
+}
+
+figure svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+figure svg text {
+    font-family: "Noto Sans CJK SC", "Microsoft YaHei", "Droid Sans Fallback", Arial, sans-serif;
+}
+
+/* figure images: fit page box, cap height in print to avoid overflow/cropping */
+figure img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+@media print {
+    figure img,
+    figure svg {
+        max-height: 150mm;
+    }
+
+    figure img {
+        width: auto;
+        max-width: 100%;
+        object-fit: contain;
+    }
+}
+</style>
+</head>
+<body>
+<div class="cover">
+  <h1 style="page-break-before: avoid; border: none;">AIHOT 开源框架调研</h1>
+  <div class="meta">研究问题：AIHOT 本次开放了什么、是否可自行部署，以及对 Meridian 有何借鉴价值？ | 资料截止：2026-09-29 | 完成日期：2026-09-29</div>
+  <hr class="divider">
+</div>
+<h2>一、核心结论</h2>
+<h3>一句话判断</h3>
+<p>AIHOT 这次公开的是可自行部署的行业热点站完整代码框架，覆盖采集、模型筛选、事件聚合、热度、日报、网页和对外接口；代码采用 MIT 许可。它没有开放官方运营信源名单、历史运营数据，也没有把 AIHOT 名称、Logo 和线上服务数据一并授权。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="src-link">[S02]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/NOTICE" target="_blank" rel="noopener noreferrer" class="src-link">[S03]</a><a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer" class="src-link">[S10]</a> 对 Meridian，最有价值的是可拆解的编辑工作流和公开读取层设计；直接替换现有系统会改变数据库、运行环境和事件判断目标，现阶段不宜仅凭仓库发布就决定迁移。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="src-link">[S04]</a><a href="#src-S11" class="src-link">[S11]</a><a href="#src-S12" class="src-link">[S12]</a></p>
+<h3>对象与当前状态</h3>
+<p>本报告区分三件事：<code>KKKKhazix/AIHOT</code> 的 MIT 代码、<code>aihot.news</code> 持续运营的数据服务、以及用示范信源启动的自托管站。仓库自述为线上代码的快照，带 18 个公开海外 AI 示范信源，未来更新尽量同步但没有每次同步保证。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a> 官方站的基础 API、RSS、MCP 和 Skill 可匿名读取；持续对外商业使用这些数据仍按站点使用规则单独管理。<a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer" class="src-link">[S10]</a></p>
+<p>AIHOT 的目标是把多来源材料处理成面向读者的“精选、热点和日报”。Meridian 的当前目标是中外科技公司的战略情报时间线，正在本地影子流程中分别形成事件、评估重要性与证据、作出发布决定。两者都有采集、聚合和排序，但“读者注意力价值”与“战略重要性、证据充分度”并非同一判断。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="#src-S11" class="src-link">[S11]</a><a href="#src-S12" class="src-link">[S12]</a></p>
+<h3>关键发现</h3>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>核验结果</th>
+<th>对 Meridian 的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开放范围</td>
+<td>仓库包含网站、后台、处理流程、提示词和入选门槛；没有官方运营数据与完整信源名单。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a></td>
+<td>可研究方法并自建实例，不可把仓库当作 AIHOT 官方数据备份。</td>
+</tr>
+<tr>
+<td>技术门槛</td>
+<td>Node.js 24、TypeScript、React Router、Fastify、PostgreSQL、pg-boss、Docker Compose；需要自备模型 API Key。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/deploy.md" target="_blank" rel="noopener noreferrer" class="src-link">[S06]</a></td>
+<td>与现有 Python、SQLite、Vercel 只读快照路径差异大。<a href="#src-S11" class="src-link">[S11]</a></td>
+</tr>
+<tr>
+<td>编辑方法</td>
+<td>宽预筛、两次独立评分、按信源级别设门槛、结构化、聚簇，随后写摘要和日报；行业标准集中在 <code>industry/</code>。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/editorial/analyze.ts" target="_blank" rel="noopener noreferrer" class="src-link">[S08]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/customize.md" target="_blank" rel="noopener noreferrer" class="src-link">[S13]</a></td>
+<td>可以把评分校准和提示词版本化作为独立参考，但须保留 Meridian 的证据门槛。<a href="#src-S12" class="src-link">[S12]</a></td>
+</tr>
+<tr>
+<td>可运行性</td>
+<td>截至访问日，仓库 GitHub CI 的检查与 Docker 作业为成功；本地克隆的类型检查和网页构建通过。<a href="https://github.com/KKKKhazix/AIHOT/actions/runs/36501455672" target="_blank" rel="noopener noreferrer" class="src-link">[S07]</a></td>
+<td>有可操作的启动路径，但还缺独立生产负载和跨平台稳定性证据。</td>
+</tr>
+</tbody>
+</table>
+<h2>二、哪些变化塑造了今天</h2>
+<h3>从公开读取服务到可复制的网站框架</h3>
+<p>此前 AIHOT 对外提供匿名 API、RSS、MCP 与 Skill；这些入口解决“读取 AIHOT 内容”的问题，其使用仍受站点规则限制。<a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer" class="src-link">[S10]</a> 本次仓库发布把采集、精选、聚簇、展示和部署代码公开，允许使用者替换信源及行业判断标准，建立自己的站。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="src-link">[S02]</a> 变化在于可以运行自己的处理链，而不仅是消费 AIHOT 提供的结果；它没有转移官方数据、品牌或第三方内容权利。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/NOTICE" target="_blank" rel="noopener noreferrer" class="src-link">[S03]</a><a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer" class="src-link">[S10]</a></p>
+<h3>线上快照已经提供工程验证，但复用成熟度待观察</h3>
+<p>仓库的 Linux CI 对安装、类型检查、构建、测试、站点冒烟与 Docker 启动设有检查；最新可见运行显示成功。<a href="https://github.com/KKKKhazix/AIHOT/actions/runs/36501455672" target="_blank" rel="noopener noreferrer" class="src-link">[S07]</a> 我在 2026-09-29 将提交 <code>589f79e</code> 克隆到独立临时目录，<code>npm ci</code>、<code>npm run typecheck</code>、网页构建通过。Windows 本地 11 个网页测试中有 2 个通过、9 个因子进程使用 <code>C:</code> 绝对路径触发 Node 的 <code>ERR_UNSUPPORTED_ESM_URL_SCHEME</code> 而失败；该现象限定于本次本机测试，不能据此判定 Linux 部署失败。<a href="#src-S15" class="src-link">[S15]</a> 仓库作者也明确称它是线上快照，不保证后续每次同步。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a></p>
+<h2>三、为什么会形成这种开源方式</h2>
+<h3>把行业知识放在配置与提示词层</h3>
+<p>作者给出的直接理由是其他行业使用者想建类似站，而作者不了解他们的信源和热点标准。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="src-link">[S01]</a> 仓库因此把站名、分类、主题、示范源、提示词、评分门槛、品牌与页面规则集中在 <code>industry/</code>。这是可观察的设计选择；它降低了改行业时修改业务代码的范围，但是否能在其他行业稳定选准，仍取决于新信源和新样本校准。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/customize.md" target="_blank" rel="noopener noreferrer" class="src-link">[S13]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a></p>
+<p>与之对应的反向材料也写在文档里：默认 T1 60、T1.5 65、T2 76 的门槛是 AI 领域的口味，换行业要用本行业标注样本重跑。文档建议准备 100–200 条材料，分开发集和留出集，观察查准、查全与错例；这是一套校准办法，并非其他领域已验证有效的成绩。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a></p>
+<h3>为什么 Meridian 不适合整体搬迁</h3>
+<p>AIHOT 的评分目标是读者今天是否值得花注意力，模型给出两次 0–100 分后按来源层级门槛入选。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/editorial/analyze.ts" target="_blank" rel="noopener noreferrer" class="src-link">[S08]</a> Meridian 的影子流程先从原文提取可引用的事实，再分别评估重要性、证据关系与发布状态，并为未知和冲突保留复核路径。<a href="#src-S12" class="src-link">[S12]</a> 如果把 AIHOT 的精选分数直接作为 Meridian 发布决定，会把读者兴趣、事实重要性和证据充分度重新混在一起。这是根据两套公开规则作出的架构推断，尚未进行同批样本对照实验。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="#src-S12" class="src-link">[S12]</a></p>
+<h2>四、这些因素如何产生结果</h2>
+<h3>精选和事件热度分别解决两类噪声</h3>
+<p>单篇材料进入 AIHOT 后先判重与预筛，再针对可能重要的内容发起两次独立评分；达到对应信源层级门槛的资料进入精选，结构化信息用于主题与事件归组。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/editorial/analyze.ts" target="_blank" rel="noopener noreferrer" class="src-link">[S08]</a> 这条链把“这篇材料是否值得展示”与“几篇材料是不是同一件事”分开。热度又按事件的参与来源计算，在 48 小时窗口里同一参与者只计一次，并按 24 小时半衰期递减；因此同一来源重复发稿不会按篇数无限抬高热度。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/events/hot.ts" target="_blank" rel="noopener noreferrer" class="src-link">[S09]</a> 但多家报道是否真正独立、事件归组是否正确，仍需要具体样本验证，不能从算法设计直接推断热榜准确性。</p>
+<h3>模型调用和自托管把质量控制转为持续成本</h3>
+<p>这种多步处理意味着一次采集会触发多次模型请求。部署文档称示范信源首批 152 条资料约用了 930 次模型调用，平均约每条 6.1 次；这是作者的一次试跑，不代表 Meridian 的日常成本或所有行业的稳定单价。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/deploy.md" target="_blank" rel="noopener noreferrer" class="src-link">[S06]</a> 仓库用付费请求回执、预算上限和 worker 异步任务来降低重试重复付费与突发用量风险；需要独立运维 PostgreSQL、任务队列和 Web/API 三进程。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="src-link">[S04]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/deploy.md" target="_blank" rel="noopener noreferrer" class="src-link">[S06]</a></p>
+<h2>五、对 Meridian 意味着什么</h2>
+<p>建议先把 AIHOT 当作<strong>可检验的设计样本</strong>：优先对照其 <code>industry/prompts/</code>、SelectBench 的错例校准、事件聚簇的人工覆盖规则、付费调用回执，以及统一公开读取层。这些点分别对应 Meridian 正在推进的分类复核、重要性与证据分离、可追溯发布及快照读取。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="src-link">[S04]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="#src-S12" class="src-link">[S12]</a></p>
+<p>若后续要验证迁移价值，先在相同的 100–200 条科技公司原文材料上离线比较两套流程的漏选、误选、错归组、证据冲突处理、单条调用量和人工复核时间。只有在 Meridian 的关键判定不退化、运营成本可接受、部署方式明确后，才有整体迁移的证据；目前没有这组比较结果。<a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md" target="_blank" rel="noopener noreferrer" class="src-link">[S05]</a><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/deploy.md" target="_blank" rel="noopener noreferrer" class="src-link">[S06]</a><a href="#src-S12" class="src-link">[S12]</a> 若只需要 AIHOT 资讯作为 Meridian 的发现线索，现有项目已配置 AIHOT RSS，并将其列为 C 级公开媒体源；使用时仍应回到原文核实重要主张。<a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer" class="src-link">[S10]</a><a href="#src-S14" class="src-link">[S14]</a></p>
+<h2>附录：来源与证据边界</h2>
+<h3>A1 来源账本</h3>
+<table>
+<thead>
+<tr>
+<th>Source ID</th>
+<th>来源与日期</th>
+<th>证据作用；shared-origin</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr id="src-S01"><td>S01</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/README.md">AIHOT README</a>；发布者：数字生命卡兹克；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始仓库说明；开放范围、定位、快照声明。；shared-origin</td>
+<td>作者自述，不能单独证明其他领域运行效果。</td>
+</tr>
+<tr id="src-S02"><td>S02</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/LICENSE">AIHOT LICENSE</a>；发布者：数字生命卡兹克；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始许可文本；MIT 代码许可。；shared-origin</td>
+<td>不覆盖第三方材料和未列入许可的服务数据。</td>
+</tr>
+<tr id="src-S03"><td>S03</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/NOTICE">AIHOT NOTICE</a>；发布者：数字生命卡兹克；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始权利声明；名称、Logo、字体和示范源边界。；shared-origin</td>
+<td>具体第三方原文仍需按各权利人规则判断。</td>
+</tr>
+<tr id="src-S04"><td>S04</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/architecture.md">架构说明</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始设计文档；进程、任务、公开读取层、成本控制。；shared-origin</td>
+<td>设计声明不等于独立的负载测量。</td>
+</tr>
+<tr id="src-S05"><td>S05</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/selection.md">精选与校准</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始流程文档；评分门槛、样本校准。；shared-origin</td>
+<td>校准样本数量是建议，没有跨行业质量结果。</td>
+</tr>
+<tr id="src-S06"><td>S06</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/deploy.md">部署文档</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始部署说明与首批调用量自测。；shared-origin</td>
+<td>152 条、约 930 次为示范源单次试跑。</td>
+</tr>
+<tr id="src-S07"><td>S07</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/actions/runs/36501455672">GitHub CI 运行 36501455672</a>；发布者：GitHub Actions；发布：2026-09-29；访问：2026-09-29</td>
+<td>平台运行记录；check 与 docker 作业成功，独立于仓库文案。；independent</td>
+<td>只能证明该提交在 CI 环境通过，不能证明生产流量表现。</td>
+</tr>
+<tr id="src-S08"><td>S08</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/editorial/analyze.ts">精选处理代码 analyze.ts</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始实现；两次评分、分层门槛与处理顺序。；shared-origin</td>
+<td>静态代码显示设计，不证明模型评分正确率。</td>
+</tr>
+<tr id="src-S09"><td>S09</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/packages/backend/src/events/hot.ts">事件热度代码 hot.ts</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始实现；48 小时窗口、24 小时半衰、参与者去重。；shared-origin</td>
+<td>参与者身份与事件关联质量未独立评测。</td>
+</tr>
+<tr id="src-S10"><td>S10</td>
+<td><a href="https://aihot.news/terms">AIHOT 公开使用规则</a>；发布者：北京虚实空际文化科技有限公司；发布：2026-08-10；访问：2026-09-29</td>
+<td>原始服务规则；官方 API 与数据的使用边界。；shared-origin</td>
+<td>规则适用于官方服务，需与代码 MIT 许可分别理解。</td>
+</tr>
+<tr id="src-S11"><td>S11</td>
+<td><a href="../../README.md">Meridian README</a>；发布者：Meridian 本地项目；发布：未知；访问：2026-09-29</td>
+<td>本地一手项目记录；目标、技术栈、AIHOT 线索源。；independent</td>
+<td>工作区含未提交修改，是本次本地状态。</td>
+</tr>
+<tr id="src-S12"><td>S12</td>
+<td><a href="../../docs/event-pipeline-v1.md">Meridian 影子流程说明</a>；发布者：Meridian 本地项目；发布：未知；访问：2026-09-29</td>
+<td>本地一手设计记录；事实、证据、发布分离。；independent</td>
+<td>影子流程未切换正式发布，结果不能当作生产效果。</td>
+</tr>
+<tr id="src-S13"><td>S13</td>
+<td><a href="https://github.com/KKKKhazix/AIHOT/blob/main/docs/customize.md">行业定制文档</a>；发布者：AIHOT 仓库；发布：2026-09-29；访问：2026-09-29</td>
+<td>原始说明；行业包和上线前定制项。；shared-origin</td>
+<td>易改性需要其他行业实例检验。</td>
+</tr>
+<tr id="src-S14"><td>S14</td>
+<td><a href="../../config/sources.json">Meridian 信源配置</a>与<a href="aihot-source-excerpt.md">本次摘录</a>；发布者：Meridian 本地项目；发布：未知；访问：2026-09-29</td>
+<td>本地一手配置；AIHOT RSS 的链接、类型和 C 级；independent</td>
+<td>工作区含未提交修改，以本次读取为准。</td>
+</tr>
+<tr id="src-S15"><td>S15</td>
+<td><a href="validation.md">本地核验记录</a>；发布者：本次调研；发布：2026-09-29；访问：2026-09-29</td>
+<td>本机安装、类型检查、构建、网页测试和报告验证；independent</td>
+<td>本机观察，未进行完整实时生产试跑。</td>
+</tr>
+</tbody>
+</table>
+<h3>A2 关键判断与证据</h3>
+<table>
+<thead>
+<tr>
+<th>Claim ID</th>
+<th>可核查判断</th>
+<th>类型／证据范围</th>
+<th>支持证据与独立性</th>
+<th>替代解释／反向证据</th>
+<th>置信度、缺口与修订条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C01</td>
+<td>2026-09-29 的官方仓库公开了完整网站框架，但没有官方运营信源名单和数据。</td>
+<td>fact</td>
+<td>S01、S04、S13；shared-origin，均来自同一仓库。</td>
+<td>反向核查：后续提交是否补充数据导出与运营源。</td>
+<td>置信度：high；缺口：仅针对当前快照；修订条件：仓库新增相关数据文件。</td>
+</tr>
+<tr>
+<td>C02</td>
+<td>仓库代码可按 MIT 条款使用；AIHOT 名称、Logo 和官方数据不随代码许可开放。</td>
+<td>fact</td>
+<td>S02、S03、S10；mixed，仓库许可与站点规则出自同一运营方但分别约束代码和服务。</td>
+<td>反向核查：未来品牌或数据另发明确授权。</td>
+<td>置信度：high；缺口：第三方素材逐项许可未全面核验；修订条件：新增权利声明。</td>
+</tr>
+<tr>
+<td>C03</td>
+<td>AIHOT 通过预筛、双评分、结构化归组和按事件热度排序减少重复展示。</td>
+<td>mechanism；过程：代码与文档显示步骤和公式，具体线上结果未独立抽样；归因：支持机制存在，不支持准确率或热榜质量幅度。</td>
+<td>S05、S08、S09；shared-origin，同一仓库代码与文档。</td>
+<td>替代解释：展示质量还可能主要由信源选择、模型和人工纠错决定；缺少控制样本。</td>
+<td>置信度：medium；缺口：缺独立错例与负载测试；修订条件：同批样本显示步骤未发挥预期效果。</td>
+</tr>
+<tr>
+<td>C04</td>
+<td>将 AIHOT 精选分数直接替代 Meridian 发布规则会改变重要性和证据判断的边界。</td>
+<td>mechanism；过程：两套规则对评分目标和发布输入不同，替代后可能省略独立证据判断；归因：支持架构风险，不证明实际误发数量。</td>
+<td>S05、S08、S12；mixed，两个不同项目原始材料。</td>
+<td>替代解释：在 AIHOT 外层增加 Meridian 证据规则可保留边界；尚无集成实验。</td>
+<td>置信度：medium；缺口：缺同批样本对照；修订条件：集成方案保留独立重要性、证据与发布判定。</td>
+</tr>
+<tr>
+<td>C05</td>
+<td>官方示范源首次处理 152 条资料约发生 930 次模型调用。</td>
+<td>fact</td>
+<td>S06；shared-origin，单次作者自测。</td>
+<td>反向核查：用相同版本、源、模型配置复跑；缓存与初次运行口径可能改变次数。</td>
+<td>置信度：medium；缺口：未取得逐次调用原始日志；修订条件：可复核日志与文档数字不符。</td>
+</tr>
+<tr>
+<td>C06</td>
+<td>当前提交的 Linux CI 成功，本机 Windows 网页测试出现路径加载错误。</td>
+<td>fact</td>
+<td>S07、S15；independent，CI 与本地环境分立。</td>
+<td>反向核查：Windows 修复后重跑或用 Linux 同版本复跑；本机结果不代表所有 Windows 部署。</td>
+<td>置信度：high；缺口：未实测带真实模型的完整生产链；修订条件：新提交或不同环境测试结果。</td>
+</tr>
+</tbody>
+</table>
+<h3>A3 资料边界</h3>
+<p>本次读取仓库原始文档、代码、许可、站点使用规则与 GitHub CI；没有调用付费模型、接入官方运营数据或以真实信源长期试跑，因此不评价其内容准确率、生产容量和单位成本。官网 README 的速度数字没有独立复测，不作为结论依据。Windows 网页测试失败定位为 Node 子进程对绝对路径的 ESM 处理，未修改上游代码。Meridian 的对照依据来自当前含未提交工作的本地目录，其影子流程尚未完成正式切换。核心关系是短顺序流程与两套发布目标的逐项比较，表格比网络图更易核对；无可靠可比的量化序列，故不制作数据图。事实审计逐项回到 S01–S15 原文；报告中 930÷152≈6.1 仅为单次试跑的平均调用数。</p>
+</body>
+</html>

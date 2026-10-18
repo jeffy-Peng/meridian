@@ -1,0 +1,136 @@
+{
+  "captured_at": "2026-10-11T05:34:50.456545+00:00",
+  "upstream_commit": "9cf2a3c261d3e4d8f4350ece98d1f9e197a71a8b",
+  "files": [
+    {
+      "path": "evidence/aihot/docs/architecture.md",
+      "sha256": "e79f6b83cb4dc54532df3c4ab891e070c22a7f18037f7de77c0711f1144e69d9"
+    },
+    {
+      "path": "evidence/aihot/docs/grouping.md",
+      "sha256": "3abfbf023d077c0856d3a787d2e07434c8e36339a841bf49f7239ceffcd2b198"
+    },
+    {
+      "path": "evidence/aihot/docs/selection.md",
+      "sha256": "e6756411b5257d919a8774e18433521b0d9562ac9167aa8df6993e4b91c3be86"
+    },
+    {
+      "path": "evidence/aihot/LICENSE",
+      "sha256": "0e170b2be5e73adb4892de4b511ba1e3b76a0adbc11957e96ef8b3ad581a059f"
+    },
+    {
+      "path": "evidence/aihot/NOTICE",
+      "sha256": "50013d7f47755df09695557cdc48666199727dad2fd3c94e1b2d33c353487b0a"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/events/hot.ts",
+      "sha256": "da59b1317ba9e581a16391f0984f8d7aa7031f2531e8bb7e3e14dc77b7d03501"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/events/recall.ts",
+      "sha256": "be1bfbe108863885d7121d2ddd9050cf01c9267a1c742801cf947d14c7792089"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/events/relate.ts",
+      "sha256": "41365ad121700f66518eddba60cc7e8cac6bce2f6e5df5832a784eb16ce775ca"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/providers/receipts.ts",
+      "sha256": "0552fa4b2335dd484c87037124f4fa0318dc8b7485aac1c177aab8b843851e52"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/reports/compose.ts",
+      "sha256": "d1caa0b3cec8b097e7f42d6c47837deac2166c665c434729740030d76244ef94"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/reports/edition.ts",
+      "sha256": "e39420ea830d7fe3d788bdc9c7a32f8d2bf3cdbeaae682a363570032a3b94aa7"
+    },
+    {
+      "path": "evidence/aihot/packages/backend/src/sources/collect.ts",
+      "sha256": "572776529f4a775ba1c0e554bee531acb5a72cdc6b6eac76a63e5ed77fc5222d"
+    },
+    {
+      "path": "evidence/aihot/README.md",
+      "sha256": "6afdf3a96e324fd511212b2e47ab55203104ca9ebb29bbcc3a7e8b2b827a9d14"
+    },
+    {
+      "path": "evidence/evaluation-current.json",
+      "sha256": "3b4aa7492619e9393096c0141e065bcf3569237e0e6f146f6c413cd6bb0ffdc1"
+    },
+    {
+      "path": "evidence/meridian/AGENTS.md",
+      "sha256": "63f257adf1195d1c917d45877d0c5684d2a6f0e80a5b1bc783907c57b05ba77b"
+    },
+    {
+      "path": "evidence/meridian/app.py",
+      "sha256": "4b354d50a12ff4d800dfa14e5de6cd37195f4da0ebe95b807dbfffa01cdeaaac"
+    },
+    {
+      "path": "evidence/meridian/docs/event-pipeline-v1-validation.md",
+      "sha256": "76a9e84e7a351a8d41177929e7f8d9ecf04980cfe3a62297187aed570ad1088c"
+    },
+    {
+      "path": "evidence/meridian/docs/event-pipeline-v1.md",
+      "sha256": "0f4c308e9e7120e616656859cc329885ff275ae23b69fd167d2d988d1f821750"
+    },
+    {
+      "path": "evidence/meridian/evaluation/harness.py",
+      "sha256": "8e89334a6f3020d631e3dc0ba098fe16297e1124eb723c2a51a352d58e3b2057"
+    },
+    {
+      "path": "evidence/meridian/evaluation/README.md",
+      "sha256": "ce05b89f627b7127dad75341989fd1f09b0d7482659d710b8ebbc056be56268e"
+    },
+    {
+      "path": "evidence/meridian/evaluation/round1/baseline.json",
+      "sha256": "8960d393c7ac75ea0987b7322a1053babde11b746e868b73203461996142db33"
+    },
+    {
+      "path": "evidence/meridian/evaluation/round1/cases.json",
+      "sha256": "4684352aae2dd21549019401ea168a0fd90a9b74cc5ef8c4951ef703a06b3c80"
+    },
+    {
+      "path": "evidence/meridian/intelligence/api_adapter.py",
+      "sha256": "7b579f614847257d01a01d28b302e885a898abe2f9d6807a4e8b3908f6fd13ea"
+    },
+    {
+      "path": "evidence/meridian/intelligence/llm_client.py",
+      "sha256": "dd1072e188180a692bd7b1e196b69e118968778507683df7b026d1612b2d917d"
+    },
+    {
+      "path": "evidence/meridian/intelligence/pipeline.py",
+      "sha256": "77543e66584df7ec8ff9f547f8d2a392e8245c7b777c2e9c409e1f5ae93219d1"
+    },
+    {
+      "path": "evidence/meridian/intelligence/publication.py",
+      "sha256": "28211b326545adaf4a8ca335d9810259553856304ca3a771e2a6c431eba878b4"
+    },
+    {
+      "path": "evidence/meridian/intelligence/read_model.py",
+      "sha256": "49423e0ff80bcd551bec542088b2a3cce74949ed4d6ee4159c58740a5401793d"
+    },
+    {
+      "path": "evidence/meridian/main.py",
+      "sha256": "930d11213ae9d1522294a0179f81074cea52102563e700973290a5dd6c16ee35"
+    },
+    {
+      "path": "evidence/meridian/scripts/cloud/scheduler.py",
+      "sha256": "6f39b37cfac154abf26558d42bdd42776ebb99a98c1aeed7d5b2990ec7d923ce"
+    },
+    {
+      "path": "evidence/production-recheck.json",
+      "sha256": "38ba837c630a26d078d856e8659d5f8a81ef021492f76d872545a61a4acc4caf"
+    },
+    {
+      "path": "evidence/production-status.json",
+      "sha256": "b715096424c3bcfc4c4a57510cae4efe9be83603467508519e765446e88cee3d"
+    },
+    {
+      "path": "evidence/upstream-recheck.txt",
+      "sha256": "2f17470cd9332f45dff728321d592858f34865c7b30d060fb052984a3cab1abc"
+    }
+  ],
+  "verified_at": "2026-10-11T09:17:36.075762+00:00",
+  "upstream_head_rechecked": "931a4eb5edf344b12b9e65f0d039f7c52a2e0792"
+}

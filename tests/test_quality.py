@@ -262,11 +262,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.14.3">', html)
-        self.assertIn('class="release-entry current" data-version="1.14.3"', html)
+        self.assertIn('<meta name="app-version" content="1.14.4">', html)
+        self.assertIn('class="release-entry current" data-version="1.14.4"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20260804-4", html)
+        self.assertIn("20261012-1", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -277,8 +277,13 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(len(aihot), 1)
         self.assertEqual(aihot[0]["type"], "public_media_rss")
         self.assertEqual(aihot[0]["tier"], "C")
+        ftc = [source for source in config["public_sources"] if source["url"] == "https://www.ftc.gov/feeds/press-release.xml"]
+        self.assertEqual(len(ftc), 1)
+        self.assertEqual(ftc[0]["type"], "official_rss")
+        self.assertEqual(ftc[0]["tier"], "A")
+        self.assertEqual(ftc[0]["category"], "regulatory")
         backend = (ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertIn('public_source_company_match(conn, item["title"])', backend)
+        self.assertIn("f\"{item['title']} {item.get('summary', '')}\"", backend)
 
     def test_wechat_signals_are_folded_into_all_and_selected(self):
         all_sql, all_params, all_mode = app.event_mode_filter("all", 50)
@@ -549,7 +554,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20260804-4', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20261012-1', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -565,8 +570,8 @@ class SecurityTests(unittest.TestCase):
         frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertIn('state.mode === "all" && Number(item.is_selected ?? 0) === 1', frontend)
-        self.assertIn(".event-highlighted::before", styles)
-        self.assertIn(".event-all::before", styles)
+        self.assertNotIn(".event-highlighted::before", styles)
+        self.assertNotIn(".event-all::before", styles)
         self.assertNotIn(".event-selected::before", styles)
 
     def test_event_stream_defaults_to_time_and_can_sort_a_day_by_importance(self):
@@ -601,7 +606,7 @@ class SecurityTests(unittest.TestCase):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.14.3")
+        self.assertEqual(versions[0], "1.14.4")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -651,22 +656,23 @@ class SecurityTests(unittest.TestCase):
         root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20260804-4", html)
+        self.assertIn("20261012-1", html)
 
-    def test_first_load_uses_cdn_parallel_requests_and_nearby_compute(self):
+    def test_first_load_fetches_live_data_in_parallel(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
         bootstrap = json.loads((ROOT / "public" / "bootstrap.json").read_text(encoding="utf-8"))
-        deploy_source = (ROOT / "scripts" / "deploy-vercel.ps1").read_text(encoding="utf-8")
+        deploy_source = (ROOT / "scripts" / "deploy-cloud.ps1").read_text(encoding="utf-8")
         self.assertEqual(config["regions"], ["hkg1"])
         self.assertIn(
             {"source": "/", "destination": "/index.html", "permanent": False},
             config["redirects"],
         )
-        self.assertIn('fetchJson("/bootstrap.json?v=20260804-4")', source)
+        self.assertNotIn('fetchJson("/bootstrap.json', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
-        self.assertIn("build-bootstrap.py", deploy_source)
+        self.assertIn("security-check.ps1", deploy_source)
+        self.assertIn("publish-release.sh", deploy_source)
         self.assertIn("overview", bootstrap)
         self.assertLessEqual(len(bootstrap["hot_topics"]["items"]), 5)
         self.assertLessEqual(len(bootstrap["events"]["items"]), 20)
@@ -764,9 +770,43 @@ class SecurityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsafe_outbound_url"):
                 app.fetch_public_resource("https://example.com/feed.xml")
 
+    def test_google_news_article_url_resolves_to_validated_publisher(self):
+        page = '<c-wiz><div jscontroller="x" data-n-a-sg="signature" data-n-a-ts="1789452841"></div></c-wiz>'
+        decoded = json.dumps(["garturlres", "https://www.jiemian.com/article/1.html"])
+        response = SimpleNamespace(
+            text=")]}'\n\n" + json.dumps([["wrb.fr", "Fbv4je", decoded], ["di", 1], ["af.httprm", 1]]),
+            raise_for_status=lambda: None,
+            close=lambda: None,
+        )
+        resolved = app.resolve_google_news_url(
+            "https://news.google.com/rss/articles/token?oc=5",
+            page_fetcher=lambda *args, **kwargs: (200, {}, page, args[0]),
+            poster=lambda *args, **kwargs: response,
+            url_validator=lambda value: value.startswith("https://"),
+        )
+        self.assertEqual(resolved, "https://www.jiemian.com/article/1.html")
+
+    def test_google_news_decoder_rejects_unsafe_destination(self):
+        page = '<div data-n-a-sg="signature" data-n-a-ts="1789452841"></div>'
+        decoded = json.dumps(["garturlres", "http://127.0.0.1/admin"])
+        response = SimpleNamespace(
+            text=")]}'\n\n" + json.dumps([["wrb.fr", "Fbv4je", decoded]]),
+            raise_for_status=lambda: None,
+            close=lambda: None,
+        )
+        with self.assertRaisesRegex(ValueError, "google_news_decoded_url_invalid"):
+            app.resolve_google_news_url(
+                "https://news.google.com/rss/articles/token?oc=5",
+                page_fetcher=lambda *args, **kwargs: (200, {}, page, args[0]),
+                poster=lambda *args, **kwargs: response,
+                url_validator=lambda value: value.startswith("https://"),
+            )
+
     def test_search_wildcards_are_treated_as_text(self):
-        result = app.api_events({"q": ["%"], "page": ["1"], "page_size": ["5"]})
-        baseline = app.api_events({"page": ["1"], "page_size": ["5"]})
+        with tempfile.TemporaryDirectory() as directory, patch.object(app, "DB_PATH", Path(directory) / "radar.db"):
+            app.init_db()
+            result = app.api_events({"q": ["%"], "page": ["1"], "page_size": ["5"]})
+            baseline = app.api_events({"page": ["1"], "page_size": ["5"]})
         self.assertLessEqual(result["pagination"]["total"], baseline["pagination"]["total"])
         self.assertEqual(app.escape_like_term("%_\\"), "\\%\\_\\\\")
 
@@ -788,6 +828,215 @@ class SecurityTests(unittest.TestCase):
 
 
 class RobustnessTests(unittest.TestCase):
+    def test_ftc_gap_recovery_uses_official_listing_until_previous_cursor(self):
+        old_url = "https://www.ftc.gov/news-events/news/press-releases/2026/09/old-release"
+        rss_items = [{
+            "title": "Newest release",
+            "summary": "Amazon is named here.",
+            "url": "https://www.ftc.gov/news-events/news/press-releases/2026/09/newest-release",
+            "published_at": "2026-09-22T12:00:00Z",
+        }]
+        page_html = f"""
+        <article class="node node--type-press-release node--view-mode-search-result">
+          <h3 class="node-title"><a href="/news-events/news/press-releases/2026/09/middle-release">Middle release</a></h3>
+          <time datetime="2026-09-21T12:00:00Z">September 21, 2026</time>
+          <div class="field field--name-body"><div class="field__item">Meta is named here.</div></div>
+        </article>
+        <article class="node node--type-press-release node--view-mode-search-result">
+          <h3 class="node-title"><a href="{old_url}">Old release</a></h3>
+          <time datetime="2026-09-20T12:00:00Z">September 20, 2026</time>
+        </article>
+        """
+        response = (200, {"content-type": "text/html"}, page_html, app.FTC_PRESS_RELEASE_LIST_URL)
+        fetcher = unittest.mock.Mock(return_value=response)
+
+        items, status = app.ftc_items_with_gap_recovery(rss_items, old_url, page_fetcher=fetcher)
+
+        self.assertEqual(status, "recovered_gap")
+        self.assertEqual([item["title"] for item in items], ["Newest release", "Middle release"])
+        self.assertEqual(items[1]["summary"], "Meta is named here.")
+        self.assertEqual(fetcher.call_count, 1)
+
+    def test_ftc_unresolved_gap_is_explicit(self):
+        rss_items = [{
+            "title": "Newest release",
+            "summary": "",
+            "url": "https://www.ftc.gov/news-events/news/press-releases/2026/09/newest-release",
+            "published_at": "2026-09-22T12:00:00Z",
+        }]
+        page_html = """
+        <article class="node node--type-press-release node--view-mode-search-result">
+          <h3 class="node-title"><a href="/news-events/news/press-releases/2026/09/middle-release">Middle release</a></h3>
+          <time datetime="2026-09-21T12:00:00Z">September 21, 2026</time>
+        </article>
+        """
+        fetcher = unittest.mock.Mock(return_value=(200, {}, page_html, app.FTC_PRESS_RELEASE_LIST_URL))
+
+        items, status = app.ftc_items_with_gap_recovery(
+            rss_items,
+            "https://www.ftc.gov/news-events/news/press-releases/2026/01/missing-release",
+            page_fetcher=fetcher,
+        )
+
+        self.assertEqual(status, "coverage_gap")
+        self.assertEqual(len(items), 2)
+        self.assertEqual(fetcher.call_count, app.FTC_BACKFILL_MAX_PAGES)
+
+    def test_public_source_matches_company_mentioned_only_in_summary(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            with patch.object(app, "DB_PATH", db_path):
+                app.init_db()
+                with app.connect() as connection:
+                    connection.executemany(
+                        "INSERT INTO companies(id, name, aliases_json, themes_json) VALUES (?, ?, ?, '[]')",
+                        [
+                            (app.PUBLIC_SOURCE_COMPANY_ID, "公共平台", "[]"),
+                            ("amazon", "Amazon", json.dumps(["Amazon", "亚马逊"], ensure_ascii=False)),
+                        ],
+                    )
+                    source_id = connection.execute(
+                        """
+                        INSERT INTO sources(
+                            company_id, name, url, type, credibility, tier, category,
+                            enabled, max_items, date_strategy
+                        )
+                        VALUES (?, 'FTC Press Releases', ?, 'official_rss', 98, 'A',
+                                'regulatory', 1, 10, 'feed')
+                        """,
+                        (app.PUBLIC_SOURCE_COMPANY_ID, "https://www.ftc.gov/feeds/press-release.xml"),
+                    ).lastrowid
+                    source = connection.execute(
+                        """
+                        SELECT s.*, c.name AS company_name, c.aliases_json AS company_aliases_json
+                        FROM sources s JOIN companies c ON c.id = s.company_id
+                        WHERE s.id = ?
+                        """,
+                        (source_id,),
+                    ).fetchone()
+                    captured: dict[str, object] = {}
+
+                    def fake_insert_raw_item(conn, source_id, candidate):
+                        captured.update(candidate)
+                        return 1, candidate
+
+                    result = {"skipped": 0, "new_raw": 0, "inserted": 0, "merged": 0}
+                    with patch.object(app, "insert_raw_item", side_effect=fake_insert_raw_item), patch.object(
+                        app, "persist_event", return_value="inserted"
+                    ):
+                        app.process_source_items(
+                            connection,
+                            source,
+                            int(source_id),
+                            [{
+                                "title": "FTC Announces Additional Consumer Payments",
+                                "summary": "The payments stem from the FTC's Amazon Prime settlement.",
+                                "url": "https://www.ftc.gov/example",
+                                "published_at": "2026-09-17T12:00:00Z",
+                            }],
+                            result,
+                        )
+
+        self.assertEqual(captured["company_id"], "amazon")
+        self.assertEqual(result["inserted"], 1)
+        self.assertEqual(result["skipped"], 0)
+
+    def test_sec_filings_use_declared_identity_and_skip_malformed_rows(self):
+        response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "filings": {
+                    "recent": {
+                        "form": ["144", "8-K", "10-Q/A"],
+                        "accessionNumber": ["0000000000-26-000001", "", "0000320193-26-000020"],
+                        "filingDate": ["2026-09-22", "2026-09-21", "2026-07-31"],
+                        "reportDate": ["2026-09-22", "2026-09-21", "2026-06-27"],
+                        "primaryDocument": ["primary.xml", "missing.htm", "aapl-20260627.htm"],
+                        "primaryDocDescription": ["Form 144", "Current report", "Quarterly report amendment"],
+                    }
+                }
+            },
+            raise_for_status=lambda: None,
+        )
+        with patch.dict("os.environ", {"SEC_CONTACT_EMAIL": "ops@example.com"}, clear=False), patch.object(
+            app.requests, "get", return_value=response
+        ) as get, patch.object(app.time, "sleep"):
+            app.SEC_LAST_REQUEST_AT = 0.0
+            items = app.sec_company_items("sec://0000320193", 2)
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["title"], "SEC 10-Q/A: Quarterly report amendment")
+        self.assertEqual(items[0]["published_at"], "2026-07-31T00:00:00Z")
+        self.assertEqual(
+            items[0]["url"],
+            "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm",
+        )
+        self.assertEqual(get.call_args.kwargs["headers"]["User-Agent"], "Meridian/1.0 ops@example.com")
+
+    def test_sec_filings_retry_transient_failure_and_reject_malformed_response(self):
+        transient = SimpleNamespace(status_code=503, raise_for_status=lambda: None)
+        malformed = SimpleNamespace(status_code=200, json=lambda: {"filings": {}}, raise_for_status=lambda: None)
+        with patch.object(app.requests, "get", side_effect=[transient, malformed]) as get, patch.object(
+            app.time, "sleep"
+        ):
+            app.SEC_LAST_REQUEST_AT = 0.0
+            with self.assertRaisesRegex(ValueError, "sec_submissions_invalid_response"):
+                app.sec_company_items("sec://0000320193", 1)
+        self.assertEqual(get.call_count, 2)
+
+    def test_sec_contact_email_must_be_valid(self):
+        with patch.dict("os.environ", {"SEC_CONTACT_EMAIL": "not-an-email", "SEC_USER_AGENT": ""}, clear=False):
+            with self.assertRaisesRegex(ValueError, "sec_contact_email_invalid"):
+                app.sec_request_headers()
+
+    def test_hkex_announcements_use_official_json_and_count_valid_rows(self):
+        stock_response = SimpleNamespace(
+            json=lambda: [{"i": 7609, "c": "00700", "n": "TENCENT"}],
+            raise_for_status=lambda: None,
+        )
+        announcement_response = SimpleNamespace(
+            json=lambda: {
+                "result": json.dumps(
+                    [
+                        {"TITLE": "Incomplete row", "DATE_TIME": "22/09/2026 17:00"},
+                        {
+                            "NEWS_ID": "12341271",
+                            "TITLE": "Next Day Disclosure Return",
+                            "LONG_TEXT": "Share Buyback &#x2f; Changes in issued shares",
+                            "DATE_TIME": "22/09/2026 17:19",
+                            "FILE_LINK": "/listedco/listconews/sehk/2026/0922/2026092200647.pdf",
+                        },
+                    ]
+                )
+            },
+            raise_for_status=lambda: None,
+        )
+        app.HKEX_ACTIVE_STOCK_CACHE = None
+        try:
+            with patch.object(app.requests, "get", side_effect=[stock_response, announcement_response]) as get:
+                items = app.hkex_announcement_items("hkex://00700?days=7", 1)
+        finally:
+            app.HKEX_ACTIVE_STOCK_CACHE = None
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["title"], "Next Day Disclosure Return")
+        self.assertEqual(items[0]["published_at"], "2026-09-22T09:19:00Z")
+        self.assertEqual(
+            items[0]["url"],
+            "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0922/2026092200647.pdf",
+        )
+        self.assertIn("Share Buyback / Changes", items[0]["summary"])
+        self.assertEqual(get.call_count, 2)
+        query_call = get.call_args_list[1]
+        self.assertEqual(query_call.kwargs["params"]["stockId"], "7609")
+        self.assertEqual(query_call.kwargs["params"]["market"], "SEHK")
+
+    def test_hkex_announcements_reject_malformed_response(self):
+        malformed_response = SimpleNamespace(json=lambda: {"loadedRecord": 0}, raise_for_status=lambda: None)
+        with patch.object(app.requests, "get", return_value=malformed_response):
+            with self.assertRaisesRegex(ValueError, "hkex_announcements_invalid_response"):
+                app.hkex_announcement_items("hkex://00700?stockId=7609&days=7", 1)
+
     def test_event_filter_combines_multiple_companies(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
@@ -1188,6 +1437,176 @@ class RobustnessTests(unittest.TestCase):
                 self.assertEqual(source["url"], "https://tech.meituan.com/rss.xml")
                 self.assertEqual(source["type"], "official_rss")
                 self.assertEqual(check["last_status"], "error")
+
+    def test_wechat_account_registry_deduplicates_configured_accounts(self):
+        config = json.loads((ROOT / "config" / "sources.json").read_text(encoding="utf-8"))
+        configured_count = sum(
+            1
+            for company in config["companies"]
+            for source in company.get("sources", [])
+            if source.get("type") == "wechat_account_feed"
+        ) + sum(
+            1
+            for source in config.get("public_sources", [])
+            if source.get("type") == "public_wechat_account_feed"
+        )
+        accounts = app.configured_wechat_accounts(config)
+        expected_public_accounts = {
+            "财新", "第一财经", "界面新闻", "经济观察报", "财经十一人",
+            "极客公园", "InfoQ", "Founder Park", "硅星人", "甲子光年",
+            "投资界", "IT桔子", "暗涌Waves", "东四十条资本",
+            "PaperWeekly", "夕小瑶科技说", "智东西", "AI科技评论",
+            "白鲸出海", "霞光社", "窄播", "增长黑盒",
+            "晚点Auto", "汽车商业评论", "半导体行业观察",
+        }
+        self.assertEqual(configured_count, 92)
+        self.assertEqual(len(accounts), 91)
+        self.assertEqual(len({item["account_key"] for item in accounts}), 91)
+        self.assertTrue(all(item["account_name"] for item in accounts))
+        self.assertTrue(any(item["role"] == "public_media" for item in accounts))
+        public_account_names = {
+            item["account_name"]
+            for item in accounts
+            if item["owner_company_id"] == app.PUBLIC_SOURCE_COMPANY_ID
+        }
+        self.assertTrue(expected_public_accounts.issubset(public_account_names))
+
+    def test_sync_config_builds_wechat_account_registry(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "radar.db"
+            config = {
+                "companies": [{
+                    "id": "example",
+                    "name": "Example",
+                    "aliases": ["Example"],
+                    "themes": ["ai"],
+                    "sources": [{
+                        "name": "Example 微信公众号",
+                        "url": "wechat-account://registry?account=ExampleTech&role=company_official&verified=1&days=7",
+                        "type": "wechat_account_feed",
+                        "tier": "A",
+                        "category": "wechat_account",
+                        "credibility": 92,
+                        "enabled": True,
+                    }],
+                }],
+                "public_sources": [],
+            }
+            with patch.object(app, "DB_PATH", db_path), patch.object(app, "load_config", return_value=config):
+                app.init_db()
+                app.sync_config()
+                with app.connect() as connection:
+                    account = connection.execute(
+                        "SELECT * FROM wechat_accounts WHERE account_name = 'ExampleTech'"
+                    ).fetchone()
+                    source = connection.execute(
+                        "SELECT * FROM sources WHERE company_id = 'example'"
+                    ).fetchone()
+                self.assertEqual(account["role"], "company_official")
+                self.assertEqual(account["verified"], 1)
+                self.assertEqual(account["tier"], "A")
+                self.assertEqual(account["source_id"], source["id"])
+                self.assertEqual(json.loads(account["topics_json"]), ["ai"])
+
+    def test_wechat_adapter_reports_precise_collection_states(self):
+        source = {
+            "type": "wechat_account_feed",
+            "url": "wechat-account://registry?account=ExampleTech&role=company_official&verified=1",
+        }
+        with patch.object(app, "wechat_ingestion_status", return_value="wechat_not_logged_in"):
+            items, page_hash, status = app.adapter_source_items(source, 10)
+        self.assertEqual(items, [])
+        self.assertEqual(page_hash, "")
+        self.assertEqual(status, "wechat_not_logged_in")
+
+        with patch.object(app, "wechat_ingestion_status", return_value="ready"), patch.object(
+            app, "wechat_account_items", return_value=[]
+        ):
+            items, page_hash, status = app.adapter_source_items(source, 10)
+        self.assertEqual(items, [])
+        self.assertTrue(page_hash)
+        self.assertEqual(status, "no_recent_articles")
+
+        with patch.object(app, "wechat_ingestion_status", return_value="ready"), patch.object(
+            app, "wechat_account_items", side_effect=app.WechatAccountNotFoundError("ExampleTech")
+        ):
+            items, page_hash, status = app.adapter_source_items(source, 10)
+        self.assertEqual(items, [])
+        self.assertEqual(page_hash, "")
+        self.assertEqual(status, "account_not_found")
+
+        covered_source = {
+            "type": "wechat_account_feed",
+            "url": "wechat-account://registry?account=App+Store&wechat_name=Apple&collection_policy=covered_by_parent",
+        }
+        items, page_hash, status = app.adapter_source_items(covered_source, 10)
+        self.assertEqual(items, [])
+        self.assertEqual(page_hash, "")
+        self.assertEqual(status, "covered_by_parent")
+
+    def test_werss_discovers_and_adds_an_exact_account_before_reading_its_feed(self):
+        local_list = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": {"list": []}},
+        )
+        global_search = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": {"list": [{
+                "fakeid": "TWpZMk56Z3dNalUwTUE9PQ==",
+                "nickname": "财经新商业",
+                "round_head_img": "https://example.com/avatar.png",
+                "signature": "财经新闻",
+            }]}},
+        )
+        feed = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"items": [{
+                "title": "测试文章",
+                "url": "https://mp.weixin.qq.com/s/example",
+                "published_at": "2026-09-24T00:00:00Z",
+                "digest": "测试摘要",
+            }]},
+            text="",
+            url="http://127.0.0.1:8001/feed/MP_WXS_1.xml",
+        )
+        added = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": {"id": "MP_WXS_1"}},
+        )
+
+        with patch.dict("os.environ", {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001"}), patch.object(
+            app, "werss_headers", return_value={"Authorization": "Bearer test"}
+        ), patch.object(app.requests, "get", side_effect=[local_list, global_search, feed]) as get_mock, patch.object(
+            app.requests, "post", return_value=added
+        ) as post_mock:
+            items = app.werss_account_items(
+                {"account": "财经十一人", "wechat_name": "财经新商业", "id": "caijing-eleven"}, 3
+            )
+
+        self.assertEqual([item["title"] for item in items], ["测试文章"])
+        self.assertIn("/api/v1/wx/mps/search/", get_mock.call_args_list[1].args[0])
+        self.assertIn("%E8%B4%A2%E7%BB%8F%E6%96%B0%E5%95%86%E4%B8%9A", get_mock.call_args_list[1].args[0])
+        self.assertEqual(post_mock.call_args.kwargs["json"]["mp_name"], "财经新商业")
+        self.assertIn("/feed/MP_WXS_1.xml", get_mock.call_args_list[2].args[0])
+
+    def test_werss_does_not_subscribe_a_partial_name_match(self):
+        empty_local_list = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": {"list": []}},
+        )
+        partial_search = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": {"list": [{"fakeid": "abc", "nickname": "财新我闻"}]}},
+        )
+        with patch.dict("os.environ", {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001"}), patch.object(
+            app, "werss_headers", return_value={"Authorization": "Bearer test"}
+        ), patch.object(app.requests, "get", side_effect=[empty_local_list, partial_search]), patch.object(
+            app.requests, "post"
+        ) as post_mock:
+            with self.assertRaises(app.WechatAccountNotFoundError):
+                app.werss_account_items({"account": "财新", "id": "caixin"}, 3)
+
+        post_mock.assert_not_called()
 
     def test_unconfigured_company_cleanup_removes_sources_and_checks(self):
         with tempfile.TemporaryDirectory() as temp_dir:

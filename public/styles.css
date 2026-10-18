@@ -2394,20 +2394,6 @@ input::placeholder {
   overflow: hidden;
 }
 
-.event-all::before,
-.event-highlighted::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--green);
-}
-
-.event-highlighted::before {
-  width: 4px;
-  background: var(--accent);
-}
-
 .event-compact {
   padding: 12px 14px;
   border-radius: 12px;
@@ -2645,6 +2631,30 @@ input::placeholder {
 .event-compact .event-meta-row {
   margin-top: 9px;
   padding-top: 9px;
+}
+
+.decision-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.decision-badge.is-unverified {
+  border-color: #d6a64f;
+  background: #fff7e7;
+  color: #805900;
+}
+
+.decision-badge.is-confirmed {
+  border-color: #7ea88f;
+  background: #edf8f1;
+  color: #285f3c;
 }
 
 .event-selected .summary {
