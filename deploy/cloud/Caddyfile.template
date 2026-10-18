@@ -1,0 +1,40 @@
+{$MERIDIAN_SITE_ADDRESS:http://localhost} {
+    encode zstd gzip
+
+    # Production reads live API data rather than a development database snapshot.
+    handle /bootstrap.json {
+        respond "" 404
+    }
+
+    @backend path /api/* /health/*
+    handle @backend {
+        reverse_proxy api:8000
+    }
+
+    handle {
+        reverse_proxy web:8080
+    }
+
+    @html path / /index.html
+    header @html Cache-Control "public, max-age=0, must-revalidate"
+
+    @immutable path /app.js /styles.css /company-logos/*
+    header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+    @bootstrap path /bootstrap.json
+    header @bootstrap Cache-Control "no-store"
+
+    header {
+        -Server
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        Cross-Origin-Opener-Policy "same-origin"
+        Cross-Origin-Resource-Policy "same-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Referrer-Policy "no-referrer"
+        Strict-Transport-Security "max-age=63072000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-Permitted-Cross-Domain-Policies "none"
+        X-XSS-Protection "0"
+    }
+}

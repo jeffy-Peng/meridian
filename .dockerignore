@@ -1,0 +1,6 @@
+tests/
+evaluation/
+__pycache__/
+*.pyc
+*.db
+.env*

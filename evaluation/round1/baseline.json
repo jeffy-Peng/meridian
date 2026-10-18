@@ -1,0 +1,20 @@
+{
+  "provisional": true,
+  "event_cases_evaluated": 40,
+  "duplicate_pairs_evaluated": 10,
+  "important_recall": 0.3462,
+  "important_precision": 1.0,
+  "important_true_positive": 9,
+  "important_false_negative": 17,
+  "important_false_positive": 0,
+  "high_importance_low_evidence_missed": 9,
+  "classification_accuracy": 0.95,
+  "primary_attribution_accuracy": 1.0,
+  "duplicate_pair_precision": null,
+  "duplicate_pair_recall": 0.0,
+  "duplicate_pair_f1": null,
+  "duplicate_pair_true_positive": 0,
+  "duplicate_pair_false_positive": 0,
+  "duplicate_pair_false_negative": 8,
+  "duplicate_pair_true_negative": 2
+}

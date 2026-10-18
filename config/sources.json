@@ -1,0 +1,4885 @@
+{
+  "source_policy": [
+    {
+      "tier": "A",
+      "label": "官方与公告",
+      "categories": [
+        "official",
+        "filing",
+        "earnings",
+        "developer_docs",
+        "regulatory"
+      ],
+      "use": "公司官网、投资者关系、交易所公告、财报、监管文件和官方开发者文档，用于确认一手事实。"
+    },
+    {
+      "tier": "B",
+      "label": "产品与行为",
+      "categories": [
+        "engineering_blog",
+        "product_surface",
+        "hiring",
+        "app_store",
+        "pricing",
+        "policy_page"
+      ],
+      "use": "工程博客、产品页面、招聘、价格页、应用商店和政策页面，用于捕捉真实行为变化。"
+    },
+    {
+      "tier": "C",
+      "label": "媒体与研究",
+      "categories": [
+        "top_media",
+        "specialist_media",
+        "analyst",
+        "industry_data",
+        "wechat",
+        "wechat_account"
+      ],
+      "use": "头部新闻、垂直媒体、分析师、行业数据和可信公众号，用于补充背景和交叉验证。"
+    },
+    {
+      "tier": "D",
+      "label": "社区与线索",
+      "categories": [
+        "social",
+        "forum",
+        "leak",
+        "community",
+        "wechat_discovery"
+      ],
+      "use": "社交平台、社区论坛、爆料和搜索线索，只用于早期提示，必须等待更强信源确认。"
+    }
+  ],
+  "source_catalog": [
+    {
+      "group": "信源收敛规则",
+      "status": "recommended",
+      "items": [
+        "主干信源：公司官网、官方 RSS、SEC、HKEX、官方公众号，优先进入正式事件流。",
+        "监测信源：核心媒体与监管主题 RSS，只用于二手确认和背景补充，单源抓取量已降低。",
+        "退役弱源：关键词微信搜索、重复的非官方公众号、招聘泛搜索和产品泛搜索不再自动轮询。",
+        "参考源：没有稳定机器可读入口的页面保留在清单中，但不自动轮询。"
+      ]
+    },
+    {
+      "group": "企业官网与官方公告",
+      "status": "active",
+      "items": [
+        "公司 Newsroom、Blog、Investor Relations、开发者文档和产品更新页",
+        "SEC、HKEX、交易所公告、财报、监管披露",
+        "官方微信、官方公众号文章和企业认证账号",
+        "优先作为事实确认来源"
+      ]
+    },
+    {
+      "group": "公共网站与数据源",
+      "status": "active",
+      "items": [
+        "RSS、站点地图、公开 API、招聘页、价格页、应用商店页面",
+        "云服务、开发者平台、模型与 API 文档更新",
+        "App Store、Google Play、产品政策和服务条款变更",
+        "用于发现产品和组织行为变化"
+      ]
+    },
+    {
+      "group": "头部新闻与专业媒体",
+      "status": "planned",
+      "items": [
+        "Reuters、Bloomberg、FT、WSJ、The Information 等国际媒体",
+        "36氪、晚点、财新、界面、科创板日报等中文科技与财经媒体",
+        "行业研究、券商报告、数据服务和垂直社区",
+        "用于补充背景、交叉验证和发现早期信号"
+      ]
+    },
+    {
+      "group": "微信与社交线索",
+      "status": "planned",
+      "items": [
+        "目标公众号文章、企业官方公众号、垂直媒体公众号",
+        "脉脉、LinkedIn、X、Reddit、Hacker News 等弱信号来源",
+        "只作为线索来源，需要官方、媒体或公开数据二次确认",
+        "重复线索按标题、URL、公司、日期和语义相似度合并"
+      ]
+    },
+    {
+      "group": "使用规则",
+      "status": "recommended",
+      "items": [
+        "官方与公告用于确认事实，产品与行为用于捕捉变化",
+        "媒体与研究用于解释背景，社区与线索只做早期提醒",
+        "同一事件合并展示，优先保留发布时间准确、来源更强的版本"
+      ]
+    },
+    {
+      "group": "企业战略子品牌源",
+      "status": "active",
+      "items": [
+        "核心企业维护产品、AI模型、云与开发者平台等战略子品牌别名。",
+        "有官方或准官方公众号的产品线，单独作为企业下的 A 类产品信源接入。",
+        "例如美团 LongCat、阿里通义、腾讯混元、字节豆包、百度文心、快手可灵。"
+      ]
+    },
+    {
+      "group": "公共平台归因源",
+      "status": "active",
+      "items": [
+        "公共媒体和行业公众号统一作为全局信源池，不挂到单家公司。",
+        "抓到文章后，按公司名、产品名、模型名和别名做归因。",
+        "未命中企业或关键产品别名的公共平台文章会跳过，避免把泛行业内容塞进事件流。",
+        "公共平台属于 C 类监测源，进入事件流时保留二手来源属性。"
+      ]
+    }
+  ],
+  "event_types": [
+    {
+      "id": "strategy",
+      "label": "战略/资源配置",
+      "group": "公司层",
+      "description": "战略转向、资源倾斜、长期路线、业务重组。"
+    },
+    {
+      "id": "organization",
+      "label": "组织架构",
+      "group": "公司层",
+      "description": "事业群、部门调整、汇报线变化、裁撤合并。"
+    },
+    {
+      "id": "leadership",
+      "label": "关键人员",
+      "group": "公司层",
+      "description": "高管任免、业务负责人变化、核心团队流动。"
+    },
+    {
+      "id": "capital",
+      "label": "资本/财务",
+      "group": "公司层",
+      "description": "财报、并购、投资、回购、融资、利润率变化。"
+    },
+    {
+      "id": "ai",
+      "label": "AI/技术投入",
+      "group": "业务层",
+      "description": "大模型、智能体、算力、云 AI、AI 产品线投入。"
+    },
+    {
+      "id": "platform",
+      "label": "平台/生态",
+      "group": "业务层",
+      "description": "平台政策、开发者生态、API、订阅和商业化规则。"
+    },
+    {
+      "id": "commerce",
+      "label": "电商/交易业务",
+      "group": "业务层",
+      "description": "电商、广告、交易、商家生态和零售业务变化。"
+    },
+    {
+      "id": "local_services",
+      "label": "本地生活/履约",
+      "group": "业务层",
+      "description": "本地生活、即时零售、配送履约和线下服务网络。"
+    },
+    {
+      "id": "globalization",
+      "label": "出海/国际化",
+      "group": "业务层",
+      "description": "出海、跨境、海外市场、本地化和地缘扩张。"
+    },
+    {
+      "id": "regulation",
+      "label": "监管/政策",
+      "group": "外部层",
+      "description": "监管政策、反垄断、数据合规、诉讼和处罚。"
+    },
+    {
+      "id": "market_competition",
+      "label": "竞争格局",
+      "group": "外部层",
+      "description": "竞品动作、价格战、渠道变化、份额变化。"
+    },
+    {
+      "id": "risk_reputation",
+      "label": "风险/舆情",
+      "group": "外部层",
+      "description": "公共风险、舆情、劳动关系、安全和信任问题。"
+    },
+    {
+      "id": "general",
+      "label": "综合动态",
+      "group": "其他",
+      "description": "相关但暂未归入上述类型的动态。"
+    }
+  ],
+  "companies": [
+    {
+      "id": "apple",
+      "name": "Apple",
+      "region": "global",
+      "sector": "硬件/平台/服务",
+      "watch_level": "core",
+      "aliases": [
+        "Apple",
+        "苹果",
+        "App Store",
+        "iPhone",
+        "Apple Intelligence",
+        "Siri"
+      ],
+      "themes": [
+        "ai",
+        "hardware",
+        "services",
+        "platform",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "Apple Newsroom",
+          "url": "https://www.apple.com/newsroom/rss-feed.rss",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 95,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "Apple Investor Relations",
+          "url": "https://investor.apple.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Apple Developer News",
+          "url": "https://developer.apple.com/news/rss/news.rss",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "developer_docs",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Apple Jobs",
+          "url": "https://jobs.apple.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Apple SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0000320193",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "苹果/Apple 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Apple+OR+%E8%8B%B9%E6%9E%9C+OR+%22App+Store%22+OR+iPhone+OR+%22Apple+Intelligence%22%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "苹果/Apple 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Apple+OR+%E8%8B%B9%E6%9E%9C+OR+%22App+Store%22+OR+iPhone+OR+%22Apple+Intelligence%22%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "Apple - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Apple&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Apple - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Apple+Developer&wechat_name=Apple+%E5%BC%80%E5%8F%91%E8%80%85&role=developer&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Apple - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=App+Store&wechat_name=Apple&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "region": "global",
+      "sector": "社交/广告/AI/硬件",
+      "watch_level": "core",
+      "aliases": [
+        "Meta",
+        "Facebook",
+        "Instagram",
+        "WhatsApp",
+        "Threads",
+        "Reality Labs",
+        "扎克伯格"
+      ],
+      "themes": [
+        "ai",
+        "social",
+        "ads",
+        "metaverse",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "Meta Newsroom",
+          "url": "https://about.fb.com/news/feed/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 95,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Meta Investor Relations",
+          "url": "https://investor.atmeta.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Meta Careers",
+          "url": "https://www.metacareers.com/jobs/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Meta Developer Policies",
+          "url": "https://developers.facebook.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "developer_docs",
+          "credibility": 90,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Meta Engineering Blog",
+          "url": "https://engineering.fb.com/feed/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "engineering_blog",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Meta SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001326801&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001326801",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Meta 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meta+OR+Facebook+OR+Instagram+OR+WhatsApp+OR+Threads%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "Meta 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meta+OR+Facebook+OR+Instagram+OR+WhatsApp+OR+Threads%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "Meta - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Meta&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Meta - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Meta+for+Business&wechat_name=Meta&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Meta - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Instagram&wechat_name=Meta&collection_policy=covered_by_parent&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "region": "global",
+      "sector": "搜索/广告/AI/云",
+      "watch_level": "core",
+      "aliases": [
+        "Google",
+        "Alphabet",
+        "谷歌",
+        "Gemini",
+        "DeepMind",
+        "YouTube",
+        "Android"
+      ],
+      "themes": [
+        "ai",
+        "cloud",
+        "search",
+        "ads",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "Google Blog",
+          "url": "https://blog.google/rss/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Alphabet Investor Relations",
+          "url": "https://abc.xyz/investor/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Google Careers",
+          "url": "https://www.google.com/about/careers/applications/jobs/results/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Google Developers Blog",
+          "url": "https://developers.googleblog.com/feeds/posts/default/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "developer_docs",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Google Cloud Blog",
+          "url": "https://cloudblog.withgoogle.com/rss/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Google Ads & Commerce Blog",
+          "url": "https://blog.google/products/ads-commerce/rss/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "YouTube Official Blog",
+          "url": "https://blog.youtube/rss/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Alphabet SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001652044&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001652044",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "谷歌/Google 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Google+OR+Alphabet+OR+%E8%B0%B7%E6%AD%8C+OR+Gemini+OR+DeepMind%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "谷歌/Google 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Google+OR+Alphabet+OR+%E8%B0%B7%E6%AD%8C+OR+Gemini+OR+DeepMind%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "Google - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Google&wechat_name=%E8%B0%B7%E6%AD%8C%E9%BB%91%E6%9D%BF%E6%8A%A5&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Google - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Google+Cloud&wechat_name=%E8%B0%B7%E6%AD%8C%E4%BA%91%E6%9C%8D%E5%8A%A1&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Google - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Google+Developers&wechat_name=%E8%B0%B7%E6%AD%8C%E5%BC%80%E5%8F%91%E8%80%85&role=developer&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "region": "global",
+      "sector": "云/企业/AI/开发者",
+      "watch_level": "core",
+      "aliases": [
+        "Microsoft",
+        "微软",
+        "Azure",
+        "Copilot",
+        "GitHub",
+        "LinkedIn"
+      ],
+      "themes": [
+        "ai",
+        "cloud",
+        "enterprise",
+        "developer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "Microsoft Blog",
+          "url": "https://blogs.microsoft.com/feed/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Microsoft Investor Relations",
+          "url": "https://www.microsoft.com/en-us/investor",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Microsoft Careers",
+          "url": "https://jobs.careers.microsoft.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Azure Updates",
+          "url": "https://azure.microsoft.com/updates/",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Azure Blog",
+          "url": "https://azure.microsoft.com/en-us/blog/feed/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Microsoft Security Blog",
+          "url": "https://www.microsoft.com/en-us/security/blog/feed/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Microsoft SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0000789019",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "微软/Microsoft 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Microsoft+OR+%E5%BE%AE%E8%BD%AF+OR+Azure+OR+Copilot+OR+OpenAI%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微软/Microsoft 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Microsoft+OR+%E5%BE%AE%E8%BD%AF+OR+Azure+OR+Copilot+OR+OpenAI%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微软/Microsoft 产品与业务信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Microsoft+OR+%E5%BE%AE%E8%BD%AF+OR+Azure+OR+Copilot+OR+OpenAI%29+%28product+OR+launch+OR+update+OR+AI+OR+cloud+OR+app+OR+developer+OR+commercialization+OR+%E4%BA%A7%E5%93%81+OR+%E5%8F%91%E5%B8%83+OR+%E4%B8%8A%E7%BA%BF+OR+%E5%A4%A7%E6%A8%A1%E5%9E%8B+OR+%E4%BA%91+OR+%E5%95%86%E4%B8%9A%E5%8C%96+OR+%E5%BC%80%E5%8F%91%E8%80%85%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 72,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "Microsoft - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft&wechat_name=%E5%BE%AE%E8%BD%AF%E7%A7%91%E6%8A%80&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Microsoft - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Azure&wechat_name=Azure%E4%BA%91%E7%A7%91%E6%8A%80&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Microsoft - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Microsoft+Developer&wechat_name=%E5%BE%AE%E8%BD%AFReactor&role=developer&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "region": "global",
+      "sector": "电商/云/物流",
+      "watch_level": "core",
+      "aliases": [
+        "Amazon",
+        "亚马逊",
+        "AWS",
+        "Prime"
+      ],
+      "themes": [
+        "cloud",
+        "ai",
+        "commerce",
+        "logistics",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "AWS News Blog",
+          "url": "https://aws.amazon.com/blogs/aws/feed/",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Amazon Investor Relations",
+          "url": "https://ir.aboutamazon.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Amazon Jobs",
+          "url": "https://www.amazon.jobs/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Amazon News",
+          "url": "https://www.aboutamazon.com/news",
+          "type": "reference",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "About Amazon News",
+          "url": "https://www.aboutamazon.com/rss/feed.rss",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "AWS Machine Learning Blog",
+          "url": "https://aws.amazon.com/blogs/machine-learning/feed/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Amazon SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001018724&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001018724",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "亚马逊/Amazon 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Amazon+OR+%E4%BA%9A%E9%A9%AC%E9%80%8A+OR+AWS+OR+Prime+OR+Anthropic%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "亚马逊/Amazon 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Amazon+OR+%E4%BA%9A%E9%A9%AC%E9%80%8A+OR+AWS+OR+Prime+OR+Anthropic%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "Amazon - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Amazon&wechat_name=%E4%BA%9A%E9%A9%AC%E9%80%8A%E4%B8%AD%E5%9B%BD&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "bytedance",
+      "name": "ByteDance",
+      "region": "china",
+      "sector": "内容/广告/AI/企业协同",
+      "watch_level": "core",
+      "aliases": [
+        "ByteDance",
+        "字节跳动",
+        "TikTok",
+        "抖音",
+        "飞书",
+        "火山引擎",
+        "豆包",
+        "剪映",
+        "Doubao",
+        "豆包大模型",
+        "即梦AI",
+        "CapCut",
+        "Lemon8",
+        "Coze",
+        "扣子",
+        "火山方舟"
+      ],
+      "themes": [
+        "ai",
+        "content",
+        "ads",
+        "enterprise",
+        "globalization"
+      ],
+      "sources": [
+        {
+          "name": "字节跳动官网/新闻",
+          "url": "https://www.bytedance.com/",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "字节跳动招聘",
+          "url": "https://jobs.bytedance.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "火山引擎产品与文档",
+          "url": "https://www.volcengine.com/docs",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 84,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "字节跳动/ByteDance 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28ByteDance+OR+%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8+OR+TikTok+OR+%E6%8A%96%E9%9F%B3+OR+%E9%A3%9E%E4%B9%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "字节跳动/ByteDance 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28ByteDance+OR+%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8+OR+TikTok+OR+%E6%8A%96%E9%9F%B3+OR+%E9%A3%9E%E4%B9%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "字节跳动/ByteDance 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28ByteDance+OR+%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8+OR+TikTok+OR+%E6%8A%96%E9%9F%B3+OR+%E9%A3%9E%E4%B9%A6%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "字节跳动/ByteDance 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28ByteDance+OR+%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8+OR+TikTok+OR+%E6%8A%96%E9%9F%B3+OR+%E9%A3%9E%E4%B9%A6%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "字节跳动/ByteDance 产品与业务信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28ByteDance+OR+%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8+OR+TikTok+OR+%E6%8A%96%E9%9F%B3+OR+%E9%A3%9E%E4%B9%A6%29+%28product+OR+launch+OR+update+OR+AI+OR+cloud+OR+app+OR+developer+OR+commercialization+OR+%E4%BA%A7%E5%93%81+OR+%E5%8F%91%E5%B8%83+OR+%E4%B8%8A%E7%BA%BF+OR+%E5%A4%A7%E6%A8%A1%E5%9E%8B+OR+%E4%BA%91+OR+%E5%95%86%E4%B8%9A%E5%8C%96+OR+%E5%BC%80%E5%8F%91%E8%80%85%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 72,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：字节跳动",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：火山引擎",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%81%AB%E5%B1%B1%E5%BC%95%E6%93%8E&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：豆包",
+          "url": "wechat-account://newrank?provider=newrank&account=%E8%B1%86%E5%8C%85&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：飞书",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%A3%9E%E4%B9%A6&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：扣子Coze",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%89%A3%E5%AD%90Coze&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "alibaba",
+      "name": "Alibaba",
+      "region": "china",
+      "sector": "电商/云/AI/物流",
+      "watch_level": "core",
+      "aliases": [
+        "Alibaba",
+        "阿里巴巴",
+        "阿里云",
+        "淘宝",
+        "天猫",
+        "通义",
+        "菜鸟",
+        "饿了么",
+        "Qwen",
+        "Qwen3",
+        "通义千问",
+        "阿里云百炼",
+        "ModelScope",
+        "魔搭社区",
+        "钉钉",
+        "高德地图",
+        "夸克"
+      ],
+      "themes": [
+        "cloud",
+        "ai",
+        "commerce",
+        "logistics",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "阿里巴巴投资者关系/公告",
+          "url": "https://www.alibabagroup.com/en-US/ir-filings",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "阿里巴巴新闻中心",
+          "url": "https://www.alibabagroup.com/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "阿里云文档/产品更新",
+          "url": "https://help.aliyun.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 84,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "阿里巴巴招聘",
+          "url": "https://talent.alibaba.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "阿里巴巴/Alibaba Newsroom",
+          "url": "https://www.alibabacloud.com/en/press-room",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "阿里巴巴/Alibaba 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Alibaba+OR+%E9%98%BF%E9%87%8C%E5%B7%B4%E5%B7%B4+OR+%E9%98%BF%E9%87%8C%E4%BA%91+OR+%E6%B7%98%E5%AE%9D+OR+%E5%A4%A9%E7%8C%AB%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001577552",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://09988?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "阿里巴巴/Alibaba 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Alibaba+OR+%E9%98%BF%E9%87%8C%E5%B7%B4%E5%B7%B4+OR+%E9%98%BF%E9%87%8C%E4%BA%91+OR+%E6%B7%98%E5%AE%9D+OR+%E5%A4%A9%E7%8C%AB%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "阿里巴巴/Alibaba 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Alibaba+OR+%E9%98%BF%E9%87%8C%E5%B7%B4%E5%B7%B4+OR+%E9%98%BF%E9%87%8C%E4%BA%91+OR+%E6%B7%98%E5%AE%9D+OR+%E5%A4%A9%E7%8C%AB%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "阿里巴巴/Alibaba 产品与业务信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Alibaba+OR+%E9%98%BF%E9%87%8C%E5%B7%B4%E5%B7%B4+OR+%E9%98%BF%E9%87%8C%E4%BA%91+OR+%E6%B7%98%E5%AE%9D+OR+%E5%A4%A9%E7%8C%AB%29+%28product+OR+launch+OR+update+OR+AI+OR+cloud+OR+app+OR+developer+OR+commercialization+OR+%E4%BA%A7%E5%93%81+OR+%E5%8F%91%E5%B8%83+OR+%E4%B8%8A%E7%BA%BF+OR+%E5%A4%A7%E6%A8%A1%E5%9E%8B+OR+%E4%BA%91+OR+%E5%95%86%E4%B8%9A%E5%8C%96+OR+%E5%BC%80%E5%8F%91%E8%80%85%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 72,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：阿里巴巴",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%98%BF%E9%87%8C%E5%B7%B4%E5%B7%B4&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：阿里云",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%98%BF%E9%87%8C%E4%BA%91&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：通义千问",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE&wechat_name=%E5%8D%83%E9%97%AE%E5%A4%A7%E6%A8%A1%E5%9E%8B&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：钉钉",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%92%89%E9%92%89&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "tencent",
+      "name": "Tencent",
+      "region": "china",
+      "sector": "社交/游戏/云/支付",
+      "watch_level": "core",
+      "aliases": [
+        "Tencent",
+        "腾讯",
+        "微信",
+        "WeChat",
+        "混元",
+        "腾讯云",
+        "视频号",
+        "Hunyuan",
+        "腾讯混元",
+        "腾讯元宝",
+        "元宝",
+        "企业微信",
+        "腾讯会议",
+        "微信小店",
+        "微信公开课"
+      ],
+      "themes": [
+        "ai",
+        "social",
+        "games",
+        "cloud",
+        "payments"
+      ],
+      "sources": [
+        {
+          "name": "腾讯控股投资者关系/公告",
+          "url": "https://www.tencent.com/en-us/investors.html",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "腾讯新闻中心",
+          "url": "https://www.tencent.com/zh-cn/media/news.html",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "腾讯云文档/产品更新",
+          "url": "https://cloud.tencent.com/document/product",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 84,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "腾讯招聘",
+          "url": "https://careers.tencent.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "腾讯/Tencent 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tencent+OR+%E8%85%BE%E8%AE%AF+OR+%E5%BE%AE%E4%BF%A1+OR+WeChat+OR+%E6%B7%B7%E5%85%83%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://00700?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "腾讯/Tencent 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tencent+OR+%E8%85%BE%E8%AE%AF+OR+%E5%BE%AE%E4%BF%A1+OR+WeChat+OR+%E6%B7%B7%E5%85%83%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "腾讯/Tencent 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tencent+OR+%E8%85%BE%E8%AE%AF+OR+%E5%BE%AE%E4%BF%A1+OR+WeChat+OR+%E6%B7%B7%E5%85%83%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "腾讯/Tencent 产品与业务信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tencent+OR+%E8%85%BE%E8%AE%AF+OR+%E5%BE%AE%E4%BF%A1+OR+WeChat+OR+%E6%B7%B7%E5%85%83%29+%28product+OR+launch+OR+update+OR+AI+OR+cloud+OR+app+OR+developer+OR+commercialization+OR+%E4%BA%A7%E5%93%81+OR+%E5%8F%91%E5%B8%83+OR+%E4%B8%8A%E7%BA%BF+OR+%E5%A4%A7%E6%A8%A1%E5%9E%8B+OR+%E4%BA%91+OR+%E5%95%86%E4%B8%9A%E5%8C%96+OR+%E5%BC%80%E5%8F%91%E8%80%85%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 72,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：腾讯",
+          "url": "wechat-account://newrank?provider=newrank&account=%E8%85%BE%E8%AE%AF&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：腾讯云",
+          "url": "wechat-account://newrank?provider=newrank&account=%E8%85%BE%E8%AE%AF%E4%BA%91&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：腾讯混元",
+          "url": "wechat-account://newrank?provider=newrank&account=%E8%85%BE%E8%AE%AF%E6%B7%B7%E5%85%83&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：微信公开课",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%BE%AE%E4%BF%A1%E5%85%AC%E5%BC%80%E8%AF%BE&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "meituan",
+      "name": "Meituan",
+      "region": "china",
+      "sector": "本地生活/即时零售/配送",
+      "watch_level": "core",
+      "aliases": [
+        "Meituan",
+        "美团",
+        "大众点评",
+        "LongCat",
+        "LongCat-2.0",
+        "LongCat-Flash",
+        "LongCat-Flash-Chat",
+        "LongCat-Flash-Thinking",
+        "LongCat-Video",
+        "LongCat API",
+        "longcat.chat",
+        "龙猫",
+        "龙猫大模型",
+        "美团LongCat",
+        "CatPaw",
+        "catpaw.meituan.com",
+        "美团技术团队"
+      ],
+      "themes": [
+        "local_services",
+        "logistics",
+        "retail",
+        "regulation",
+        "organization"
+      ],
+      "sources": [
+        {
+          "name": "美团投资者关系/公告",
+          "url": "https://about.meituan.com/investor-relations",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "美团新闻中心",
+          "url": "https://about.meituan.com/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "美团招聘",
+          "url": "https://zhaopin.meituan.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "美团/Meituan 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meituan+OR+%E7%BE%8E%E5%9B%A2+OR+%E5%A4%A7%E4%BC%97%E7%82%B9%E8%AF%84+OR+%E5%8D%B3%E6%97%B6%E9%9B%B6%E5%94%AE+OR+%E5%A4%96%E5%8D%96%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "美团/Meituan 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meituan+OR+%E7%BE%8E%E5%9B%A2+OR+%E5%A4%A7%E4%BC%97%E7%82%B9%E8%AF%84+OR+%E5%8D%B3%E6%97%B6%E9%9B%B6%E5%94%AE+OR+%E5%A4%96%E5%8D%96%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://03690?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "美团/Meituan 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meituan+OR+%E7%BE%8E%E5%9B%A2+OR+%E5%A4%A7%E4%BC%97%E7%82%B9%E8%AF%84+OR+%E5%8D%B3%E6%97%B6%E9%9B%B6%E5%94%AE+OR+%E5%A4%96%E5%8D%96%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "美团/Meituan 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Meituan+OR+%E7%BE%8E%E5%9B%A2+OR+%E5%A4%A7%E4%BC%97%E7%82%B9%E8%AF%84+OR+%E5%8D%B3%E6%97%B6%E9%9B%B6%E5%94%AE+OR+%E5%A4%96%E5%8D%96%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：美团",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%BE%8E%E5%9B%A2&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "美团技术团队",
+          "url": "https://tech.meituan.com/rss.xml",
+          "replaces_url": "https://tech.meituan.com/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "engineering_blog",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "LongCat API Platform Changelog",
+          "url": "https://longcat.chat/platform/docs/ChangeLog.html",
+          "type": "official_html",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "LongCat GitHub LongCat-2.0 Commits",
+          "url": "https://github.com/meituan-longcat/LongCat-2.0/commits/main.atom",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "LongCat GitHub Organization",
+          "url": "https://github.com/meituan-longcat",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 84,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "LongCat API Platform",
+          "url": "https://longcat.chat/platform/",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 84,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "微信公众号：美团技术团队",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%BE%8E%E5%9B%A2%E6%8A%80%E6%9C%AF%E5%9B%A2%E9%98%9F&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "pdd",
+      "name": "PDD",
+      "region": "china",
+      "sector": "电商/出海/供应链",
+      "watch_level": "core",
+      "aliases": [
+        "PDD",
+        "拼多多",
+        "Temu",
+        "多多买菜",
+        "拼多多跨境"
+      ],
+      "themes": [
+        "commerce",
+        "globalization",
+        "supply_chain",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "PDD 投资者关系/SEC",
+          "url": "https://investor.pddholdings.com/",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "拼多多/PDD 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28PDD+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+Temu+OR+%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "拼多多/PDD 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28PDD+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+Temu+OR+%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "拼多多/PDD 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28PDD+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+Temu+OR+%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001737806",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "拼多多/PDD 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28PDD+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+Temu+OR+%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：拼多多",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%8B%BC%E5%A4%9A%E5%A4%9A&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "PDD - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=Temu&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "netease",
+      "name": "NetEase",
+      "region": "china",
+      "sector": "游戏/教育/音乐/AI",
+      "watch_level": "core",
+      "aliases": [
+        "NetEase",
+        "网易有道",
+        "有道",
+        "网易",
+        "Youdao",
+        "有道词典",
+        "有道智云"
+      ],
+      "themes": [
+        "ai",
+        "games",
+        "education",
+        "music",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "网易投资者关系新闻",
+          "url": "https://ir.netease.com/news-releases",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 96,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "有道智云 AI 开放平台",
+          "url": "https://ai.youdao.com/DOCSIRMA/html/thinkflow/api/guide/index.html",
+          "type": "official_html",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "网易/有道核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28NetEase+OR+%E7%BD%91%E6%98%93+OR+Youdao+OR+%E7%BD%91%E6%98%93%E6%9C%89%E9%81%93+OR+%E6%9C%89%E9%81%93%E6%99%BA%E4%BA%91%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+games+OR+education+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：网易有道",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%BD%91%E6%98%93%E6%9C%89%E9%81%93&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "baidu",
+      "name": "Baidu",
+      "region": "china",
+      "sector": "搜索/AI/云/自动驾驶",
+      "watch_level": "core",
+      "aliases": [
+        "Baidu",
+        "百度",
+        "文心",
+        "ERNIE",
+        "Apollo",
+        "百度智能云",
+        "文心一言",
+        "文心大模型",
+        "ERNIE Bot",
+        "百度千帆",
+        "千帆",
+        "Apollo Go",
+        "萝卜快跑",
+        "昆仑芯"
+      ],
+      "themes": [
+        "ai",
+        "cloud",
+        "search",
+        "autonomous",
+        "ads"
+      ],
+      "sources": [
+        {
+          "name": "百度投资者关系/公告",
+          "url": "https://ir.baidu.com/",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "百度新闻中心",
+          "url": "https://home.baidu.com/index.html",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "百度招聘",
+          "url": "https://talent.baidu.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "百度/Baidu 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Baidu+OR+%E7%99%BE%E5%BA%A6+OR+%E6%96%87%E5%BF%83+OR+ERNIE+OR+Apollo%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "百度/Baidu 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Baidu+OR+%E7%99%BE%E5%BA%A6+OR+%E6%96%87%E5%BF%83+OR+ERNIE+OR+Apollo%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001329099",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://09888?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "百度/Baidu 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Baidu+OR+%E7%99%BE%E5%BA%A6+OR+%E6%96%87%E5%BF%83+OR+ERNIE+OR+Apollo%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "百度/Baidu 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Baidu+OR+%E7%99%BE%E5%BA%A6+OR+%E6%96%87%E5%BF%83+OR+ERNIE+OR+Apollo%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：百度",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%BA%A6&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：百度智能云",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%BA%A6%E6%99%BA%E8%83%BD%E4%BA%91&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：文心一言",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%96%87%E5%BF%83%E4%B8%80%E8%A8%80&wechat_name=%E7%99%BE%E5%BA%A6%E6%96%87%E5%BF%83%E4%B8%80%E8%A8%80&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：百度Apollo智能驾驶",
+          "url": "wechat-account://newrank?provider=newrank&account=%E7%99%BE%E5%BA%A6Apollo%E6%99%BA%E8%83%BD%E9%A9%BE%E9%A9%B6&wechat_name=Apollo%E6%99%BA%E8%83%BD%E9%A9%BE%E9%A9%B6&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "jd",
+      "name": "JD.com",
+      "region": "china",
+      "sector": "电商/物流/本地零售",
+      "watch_level": "core",
+      "aliases": [
+        "JD",
+        "JD.com",
+        "京东",
+        "京东物流",
+        "京东云",
+        "京喜",
+        "言犀",
+        "京东健康",
+        "京东工业",
+        "七鲜"
+      ],
+      "themes": [
+        "commerce",
+        "logistics",
+        "local_services",
+        "cloud",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "京东投资者关系/公告",
+          "url": "https://ir.jd.com/",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "京东/JD.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28JD.com+OR+JD+OR+%E4%BA%AC%E4%B8%9C+OR+%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81+OR+%E4%BA%AC%E4%B8%9C%E4%BA%91%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "京东招聘",
+          "url": "https://campus.jd.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "京东/JD.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28JD.com+OR+JD+OR+%E4%BA%AC%E4%B8%9C+OR+%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81+OR+%E4%BA%AC%E4%B8%9C%E4%BA%91%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "京东/JD.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28JD.com+OR+JD+OR+%E4%BA%AC%E4%B8%9C+OR+%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81+OR+%E4%BA%AC%E4%B8%9C%E4%BA%91%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001549802",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://09618?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "京东/JD.com 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28JD.com+OR+JD+OR+%E4%BA%AC%E4%B8%9C+OR+%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81+OR+%E4%BA%AC%E4%B8%9C%E4%BA%91%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "京东/JD.com 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28JD.com+OR+JD+OR+%E4%BA%AC%E4%B8%9C+OR+%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81+OR+%E4%BA%AC%E4%B8%9C%E4%BA%91%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：京东",
+          "url": "wechat-account://newrank?provider=newrank&account=%E4%BA%AC%E4%B8%9C&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：京东云",
+          "url": "wechat-account://newrank?provider=newrank&account=%E4%BA%AC%E4%B8%9C%E4%BA%91&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：京东物流",
+          "url": "wechat-account://newrank?provider=newrank&account=%E4%BA%AC%E4%B8%9C%E7%89%A9%E6%B5%81&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "kuaishou",
+      "name": "Kuaishou",
+      "region": "china",
+      "sector": "短视频/直播/广告/电商",
+      "watch_level": "core",
+      "aliases": [
+        "Kuaishou",
+        "快手",
+        "可灵",
+        "快手电商",
+        "磁力引擎",
+        "Kling",
+        "可灵AI",
+        "可灵大模型",
+        "快手可灵",
+        "快手本地生活"
+      ],
+      "themes": [
+        "content",
+        "ads",
+        "commerce",
+        "ai",
+        "globalization"
+      ],
+      "sources": [
+        {
+          "name": "快手投资者关系/公告",
+          "url": "https://ir.kuaishou.com/",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "快手/Kuaishou 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Kuaishou+OR+%E5%BF%AB%E6%89%8B+OR+%E5%8F%AF%E7%81%B5+OR+%E5%BF%AB%E6%89%8B%E7%94%B5%E5%95%86+OR+%E7%A3%81%E5%8A%9B%E5%BC%95%E6%93%8E%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "快手招聘",
+          "url": "https://zhaopin.kuaishou.cn/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "快手/Kuaishou 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Kuaishou+OR+%E5%BF%AB%E6%89%8B+OR+%E5%8F%AF%E7%81%B5+OR+%E5%BF%AB%E6%89%8B%E7%94%B5%E5%95%86+OR+%E7%A3%81%E5%8A%9B%E5%BC%95%E6%93%8E%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "快手/Kuaishou 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Kuaishou+OR+%E5%BF%AB%E6%89%8B+OR+%E5%8F%AF%E7%81%B5+OR+%E5%BF%AB%E6%89%8B%E7%94%B5%E5%95%86+OR+%E7%A3%81%E5%8A%9B%E5%BC%95%E6%93%8E%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://01024?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "快手/Kuaishou 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Kuaishou+OR+%E5%BF%AB%E6%89%8B+OR+%E5%8F%AF%E7%81%B5+OR+%E5%BF%AB%E6%89%8B%E7%94%B5%E5%95%86+OR+%E7%A3%81%E5%8A%9B%E5%BC%95%E6%93%8E%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "快手/Kuaishou 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Kuaishou+OR+%E5%BF%AB%E6%89%8B+OR+%E5%8F%AF%E7%81%B5+OR+%E5%BF%AB%E6%89%8B%E7%94%B5%E5%95%86+OR+%E7%A3%81%E5%8A%9B%E5%BC%95%E6%93%8E%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：快手",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%BF%AB%E6%89%8B&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：快手",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%BF%AB%E6%89%8B&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：快手技术",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%BF%AB%E6%89%8B%E6%8A%80%E6%9C%AF&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：可灵AI",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%8F%AF%E7%81%B5AI&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "xiaomi",
+      "name": "Xiaomi",
+      "region": "china",
+      "sector": "硬件/IoT/汽车/AI",
+      "watch_level": "core",
+      "aliases": [
+        "Xiaomi",
+        "小米",
+        "小米汽车",
+        "澎湃 OS",
+        "SU7",
+        "小爱",
+        "HyperOS",
+        "澎湃OS",
+        "小爱大模型",
+        "YU7",
+        "SU7 Ultra"
+      ],
+      "themes": [
+        "hardware",
+        "ev",
+        "ai",
+        "iot",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "小米投资者关系/公告",
+          "url": "https://company.mi.com/en-us/ir/indexContent/index.html",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "小米新闻中心",
+          "url": "https://www.mi.com/global/discover/newsroom",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "小米招聘",
+          "url": "https://hr.xiaomi.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "小米/Xiaomi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaomi+OR+%E5%B0%8F%E7%B1%B3+OR+%E5%B0%8F%E7%B1%B3%E6%B1%BD%E8%BD%A6+OR+%22%E6%BE%8E%E6%B9%83+OS%22+OR+SU7%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 72,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "小米/Xiaomi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaomi+OR+%E5%B0%8F%E7%B1%B3+OR+%E5%B0%8F%E7%B1%B3%E6%B1%BD%E8%BD%A6+OR+%22%E6%BE%8E%E6%B9%83+OS%22+OR+SU7%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://01810?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "小米/Xiaomi 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaomi+OR+%E5%B0%8F%E7%B1%B3+OR+%E5%B0%8F%E7%B1%B3%E6%B1%BD%E8%BD%A6+OR+%22%E6%BE%8E%E6%B9%83+OS%22+OR+SU7%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "小米/Xiaomi 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaomi+OR+%E5%B0%8F%E7%B1%B3+OR+%E5%B0%8F%E7%B1%B3%E6%B1%BD%E8%BD%A6+OR+%22%E6%BE%8E%E6%B9%83+OS%22+OR+SU7%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：小米",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%B1%B3&wechat_name=%E5%B0%8F%E7%B1%B3%E5%85%AC%E5%8F%B8&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：小米汽车",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%B1%B3%E6%B1%BD%E8%BD%A6&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：小米澎湃OS",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%B1%B3%E6%BE%8E%E6%B9%83OS&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "trip",
+      "name": "Trip.com",
+      "region": "china",
+      "sector": "在线旅游/本地服务/出海",
+      "watch_level": "important",
+      "aliases": [
+        "Trip.com",
+        "携程",
+        "Ctrip",
+        "去哪儿"
+      ],
+      "themes": [
+        "travel",
+        "local_services",
+        "globalization",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "携程投资者关系/公告",
+          "url": "https://investors.trip.com/",
+          "type": "filing_html",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "article",
+          "max_items": 3,
+          "scope": "reference"
+        },
+        {
+          "name": "携程/Trip.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "携程/Trip.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "携程/Trip.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 72,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "携程/Trip.com 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001269238",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://09961?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "携程/Trip.com 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：携程",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%90%BA%E7%A8%8B&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "xiaohongshu",
+      "name": "Xiaohongshu",
+      "region": "china",
+      "sector": "内容社区/种草/电商/广告",
+      "watch_level": "core",
+      "aliases": [
+        "Xiaohongshu",
+        "小红书",
+        "小红书电商"
+      ],
+      "themes": [
+        "content",
+        "community",
+        "commerce",
+        "ads",
+        "local_services"
+      ],
+      "sources": [
+        {
+          "name": "小红书/Xiaohongshu 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaohongshu+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6+OR+RED+OR+%E7%A7%8D%E8%8D%89+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6%E7%94%B5%E5%95%86%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "小红书招聘",
+          "url": "https://job.xiaohongshu.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "小红书/Xiaohongshu 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaohongshu+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6+OR+RED+OR+%E7%A7%8D%E8%8D%89+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6%E7%94%B5%E5%95%86%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "小红书/Xiaohongshu 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaohongshu+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6+OR+RED+OR+%E7%A7%8D%E8%8D%89+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6%E7%94%B5%E5%95%86%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "小红书/Xiaohongshu 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaohongshu+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6+OR+RED+OR+%E7%A7%8D%E8%8D%89+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6%E7%94%B5%E5%95%86%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "小红书/Xiaohongshu 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Xiaohongshu+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6+OR+RED+OR+%E7%A7%8D%E8%8D%89+OR+%E5%B0%8F%E7%BA%A2%E4%B9%A6%E7%94%B5%E5%95%86%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：小红书",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%B0%8F%E7%BA%A2%E4%B9%A6&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "didi",
+      "name": "Didi",
+      "region": "china",
+      "sector": "出行/自动驾驶/本地服务",
+      "watch_level": "important",
+      "aliases": [
+        "Didi",
+        "滴滴",
+        "滴滴出行"
+      ],
+      "themes": [
+        "mobility",
+        "autonomous",
+        "local_services",
+        "regulation",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "滴滴/Didi 公告财报 RSS监控",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28earnings+OR+results+OR+filing+OR+announcement+OR+annual+report+OR+quarterly+OR+HKEX+OR+SEC+OR+%E8%B4%A2%E6%8A%A5+OR+%E4%B8%9A%E7%BB%A9+OR+%E5%85%AC%E5%91%8A+OR+%E5%B9%B4%E6%8A%A5+OR+%E5%AD%A3%E6%8A%A5%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "filing",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "滴滴/Didi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "滴滴/Didi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "滴滴/Didi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 75,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "滴滴/Didi 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "滴滴/Didi 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Didi+OR+%E6%BB%B4%E6%BB%B4+OR+%E6%BB%B4%E6%BB%B4%E5%87%BA%E8%A1%8C+OR+%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：滴滴",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%BB%B4%E6%BB%B4&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA",
+      "region": "global",
+      "sector": "芯片/AI基础设施/云生态",
+      "watch_level": "core",
+      "aliases": [
+        "NVIDIA",
+        "英伟达",
+        "CUDA",
+        "Blackwell",
+        "Jensen Huang"
+      ],
+      "themes": [
+        "ai",
+        "chip",
+        "cloud",
+        "developer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "NVIDIA Newsroom",
+          "url": "https://nvidianews.nvidia.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "NVIDIA Investor Relations",
+          "url": "https://investor.nvidia.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "NVIDIA Careers",
+          "url": "https://www.nvidia.com/en-us/about-nvidia/careers/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "NVIDIA Newsroom RSS",
+          "url": "https://nvidianews.nvidia.com/releases.xml",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "NVIDIA Blog",
+          "url": "https://blogs.nvidia.com/feed/",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "NVIDIA SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001045810",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "英伟达/NVIDIA 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28NVIDIA+OR+%E8%8B%B1%E4%BC%9F%E8%BE%BE+OR+CUDA+OR+GPU+OR+Blackwell%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "英伟达/NVIDIA 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28NVIDIA+OR+%E8%8B%B1%E4%BC%9F%E8%BE%BE+OR+CUDA+OR+GPU+OR+Blackwell%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        }
+      ]
+    },
+    {
+      "id": "tesla",
+      "name": "Tesla",
+      "region": "global",
+      "sector": "电动车/自动驾驶/机器人/能源",
+      "watch_level": "core",
+      "aliases": [
+        "Tesla",
+        "特斯拉",
+        "FSD",
+        "Optimus",
+        "Robotaxi"
+      ],
+      "themes": [
+        "ev",
+        "autonomous",
+        "ai",
+        "robotics",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "Tesla Investor Relations",
+          "url": "https://ir.tesla.com/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Tesla Newsroom",
+          "url": "https://www.tesla.com/blog",
+          "type": "reference",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Tesla Careers",
+          "url": "https://www.tesla.com/careers",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Tesla SEC 8-K Filings",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=8-K&dateb=&owner=exclude&count=5&output=atom",
+          "type": "filing_rss",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 99,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "reference"
+        },
+        {
+          "name": "特斯拉/Tesla 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tesla+OR+%E7%89%B9%E6%96%AF%E6%8B%89+OR+%22Elon+Musk%22+OR+FSD+OR+Optimus%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=en-US&gl=US&ceid=US%3Aen",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001318605",
+          "type": "sec_filings",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "特斯拉/Tesla 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tesla+OR+%E7%89%B9%E6%96%AF%E6%8B%89+OR+%22Elon+Musk%22+OR+FSD+OR+Optimus%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "特斯拉/Tesla 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Tesla+OR+%E7%89%B9%E6%96%AF%E6%8B%89+OR+%22Elon+Musk%22+OR+FSD+OR+Optimus%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        }
+      ]
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung",
+      "region": "global",
+      "sector": "终端/半导体/AI硬件",
+      "watch_level": "important",
+      "aliases": [
+        "Samsung",
+        "三星",
+        "Galaxy",
+        "Exynos"
+      ],
+      "themes": [
+        "hardware",
+        "chip",
+        "ai",
+        "mobile"
+      ],
+      "sources": [
+        {
+          "name": "Samsung Newsroom",
+          "url": "https://news.samsung.com/global/",
+          "type": "reference",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Samsung Investor Relations",
+          "url": "https://www.samsung.com/global/ir/",
+          "type": "reference",
+          "tier": "A",
+          "category": "earnings",
+          "credibility": 98,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "Samsung Global Newsroom RSS",
+          "url": "https://news.samsung.com/global/feed",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "三星/Samsung 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Samsung+OR+%E4%B8%89%E6%98%9F+OR+Galaxy+OR+HBM+OR+Exynos%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        }
+      ]
+    },
+    {
+      "id": "huawei",
+      "name": "Huawei",
+      "region": "china",
+      "sector": "ICT/终端/云/智能汽车",
+      "watch_level": "core",
+      "aliases": [
+        "Huawei",
+        "华为",
+        "鸿蒙",
+        "昇腾",
+        "盘古",
+        "问界",
+        "华为云",
+        "HarmonyOS",
+        "鸿蒙智行",
+        "盘古大模型",
+        "MindSpore",
+        "ModelArts",
+        "智界",
+        "享界"
+      ],
+      "themes": [
+        "ai",
+        "cloud",
+        "hardware",
+        "ev",
+        "chip"
+      ],
+      "sources": [
+        {
+          "name": "华为新闻中心",
+          "url": "https://www.huawei.com/cn/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "华为招聘",
+          "url": "https://career.huawei.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "华为云文档/产品",
+          "url": "https://support.huaweicloud.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 84,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "华为/Huawei 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Huawei+OR+%E5%8D%8E%E4%B8%BA+OR+%E9%B8%BF%E8%92%99+OR+%E6%98%87%E8%85%BE+OR+%E7%9B%98%E5%8F%A4%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "华为/Huawei 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Huawei+OR+%E5%8D%8E%E4%B8%BA+OR+%E9%B8%BF%E8%92%99+OR+%E6%98%87%E8%85%BE+OR+%E7%9B%98%E5%8F%A4%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "华为/Huawei 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Huawei+OR+%E5%8D%8E%E4%B8%BA+OR+%E9%B8%BF%E8%92%99+OR+%E6%98%87%E8%85%BE+OR+%E7%9B%98%E5%8F%A4%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "华为/Huawei 产品与业务信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Huawei+OR+%E5%8D%8E%E4%B8%BA+OR+%E9%B8%BF%E8%92%99+OR+%E6%98%87%E8%85%BE+OR+%E7%9B%98%E5%8F%A4%29+%28product+OR+launch+OR+update+OR+AI+OR+cloud+OR+app+OR+developer+OR+commercialization+OR+%E4%BA%A7%E5%93%81+OR+%E5%8F%91%E5%B8%83+OR+%E4%B8%8A%E7%BA%BF+OR+%E5%A4%A7%E6%A8%A1%E5%9E%8B+OR+%E4%BA%91+OR+%E5%95%86%E4%B8%9A%E5%8C%96+OR+%E5%BC%80%E5%8F%91%E8%80%85%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 72,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "微信公众号：华为",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%8D%8E%E4%B8%BA&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "微信公众号：华为云",
+          "url": "wechat-account://newrank?provider=newrank&account=%E5%8D%8E%E4%B8%BA%E4%BA%91&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：HarmonyOS开发者",
+          "url": "wechat-account://newrank?provider=newrank&account=HarmonyOS%E5%BC%80%E5%8F%91%E8%80%85&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "微信公众号：昇腾",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%98%87%E8%85%BE&wechat_name=%E6%98%87%E8%85%BEAI%E5%BC%80%E5%8F%91%E8%80%85&role=product_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed"
+        }
+      ]
+    },
+    {
+      "id": "oppo",
+      "name": "OPPO",
+      "region": "china",
+      "sector": "手机/IoT/AI终端",
+      "watch_level": "important",
+      "aliases": [
+        "OPPO",
+        "ColorOS",
+        "一加",
+        "OnePlus"
+      ],
+      "themes": [
+        "hardware",
+        "mobile",
+        "ai",
+        "globalization"
+      ],
+      "sources": [
+        {
+          "name": "OPPO 新闻中心",
+          "url": "https://www.oppo.com/en/newsroom/",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "OPPO 招聘",
+          "url": "https://careers.oppo.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "date_strategy": "feed",
+          "max_items": 2,
+          "scope": "reference"
+        },
+        {
+          "name": "OPPO 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28OPPO+OR+ColorOS+OR+Find+OR+%E4%B8%80%E5%8A%A0+OR+OnePlus%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "OPPO 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28OPPO+OR+ColorOS+OR+Find+OR+%E4%B8%80%E5%8A%A0+OR+OnePlus%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "OPPO 组织与招聘信号 RSS",
+          "url": "https://news.google.com/rss/search?q=%28OPPO+OR+ColorOS+OR+Find+OR+%E4%B8%80%E5%8A%A0+OR+OnePlus%29+%28organization+OR+leadership+OR+executive+OR+hiring+OR+layoff+OR+reorganization+OR+restructuring+OR+%E6%8B%9B%E8%81%98+OR+%E8%A3%81%E5%91%98+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E4%BB%BB%E5%91%BD+OR+%E8%B0%83%E6%95%B4%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 70,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "feed",
+          "scope": "signal"
+        },
+        {
+          "name": "OPPO - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=OPPO&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "vivo",
+      "name": "vivo",
+      "region": "china",
+      "sector": "手机/AI终端/影像",
+      "watch_level": "important",
+      "aliases": [
+        "vivo",
+        "蓝厂",
+        "OriginOS",
+        "X系列"
+      ],
+      "themes": [
+        "hardware",
+        "mobile",
+        "ai",
+        "globalization"
+      ],
+      "sources": [
+        {
+          "name": "vivo 新闻中心",
+          "url": "https://www.vivo.com/en/about-vivo/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 90,
+          "enabled": true,
+          "date_strategy": "article",
+          "max_items": 8,
+          "scope": "core"
+        },
+        {
+          "name": "vivo 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28vivo+OR+%E8%93%9D%E5%8E%82+OR+OriginOS+OR+X%E7%B3%BB%E5%88%97%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "date_strategy": "feed",
+          "max_items": 4,
+          "scope": "monitor"
+        },
+        {
+          "name": "vivo 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28vivo+OR+%E8%93%9D%E5%8E%82+OR+OriginOS+OR+X%E7%B3%BB%E5%88%97%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "vivo 公共网站与监管 RSS",
+          "url": "https://news.google.com/rss/search?q=%28vivo+OR+%E8%93%9D%E5%8E%82+OR+OriginOS+OR+X%E7%B3%BB%E5%88%97%29+%28regulation+OR+regulatory+OR+antitrust+OR+lawsuit+OR+investigation+OR+penalty+OR+FTC+OR+DOJ+OR+SEC+OR+%22EU+Commission%22+OR+CMA+OR+SAMR+OR+CAC+OR+MIIT+OR+%E7%9B%91%E7%AE%A1+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E7%BD%91%E4%BF%A1%E5%8A%9E+OR+%E5%B8%82%E7%9B%91%E6%80%BB%E5%B1%80+OR+%E5%B7%A5%E4%BF%A1%E9%83%A8+OR+%E5%A4%84%E7%BD%9A+OR+%E8%B0%83%E6%9F%A5+OR+%E8%AF%89%E8%AE%BC%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "regulatory",
+          "credibility": 78,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "vivo - Newrank - WeChat Account",
+          "url": "wechat-account://newrank?provider=newrank&account=vivo&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "region": "global",
+      "sector": "基础模型/AI产品/开发者平台",
+      "watch_level": "core",
+      "aliases": [
+        "OpenAI",
+        "ChatGPT",
+        "GPT-5",
+        "GPT-4",
+        "Sora",
+        "Codex",
+        "Sam Altman"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "agent",
+        "developer",
+        "capital",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "OpenAI News RSS",
+          "url": "https://openai.com/news/rss.xml",
+          "type": "official_rss",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "OpenAI 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28OpenAI+OR+ChatGPT%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "OpenAI Release Notes",
+          "url": "https://openai.com/products/release-notes/",
+          "type": "reference",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 3,
+          "date_strategy": "article",
+          "scope": "reference"
+        },
+        {
+          "name": "OpenAI Careers",
+          "url": "https://openai.com/careers/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "region": "global",
+      "sector": "基础模型/AI安全/企业AI",
+      "watch_level": "core",
+      "aliases": [
+        "Anthropic",
+        "Claude",
+        "Claude Code",
+        "Dario Amodei"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "agent",
+        "safety",
+        "enterprise",
+        "capital",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "Anthropic Newsroom",
+          "url": "https://www.anthropic.com/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "Anthropic Python SDK Releases",
+          "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 86,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Anthropic 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28Anthropic+OR+Claude%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "Anthropic Careers",
+          "url": "https://www.anthropic.com/careers",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "region": "global",
+      "sector": "基础模型/AI产品/算力基础设施",
+      "watch_level": "core",
+      "aliases": [
+        "xAI",
+        "Grok",
+        "Colossus",
+        "SpaceXAI"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "agent",
+        "compute",
+        "capital",
+        "regulation"
+      ],
+      "sources": [
+        {
+          "name": "xAI News",
+          "url": "https://x.ai/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "xAI 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28xAI+OR+Grok%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "xAI Developer Documentation",
+          "url": "https://docs.x.ai/",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        },
+        {
+          "name": "xAI Careers",
+          "url": "https://x.ai/careers",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "region": "china",
+      "sector": "基础模型/开源模型/开发者平台",
+      "watch_level": "core",
+      "aliases": [
+        "DeepSeek",
+        "深度求索",
+        "DeepSeek-V4",
+        "DeepSeek-R1",
+        "DeepSeek-V3"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "reasoning",
+        "open_source",
+        "developer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "DeepSeek 更新日志",
+          "url": "https://api-docs.deepseek.com/zh-cn/updates",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "DeepSeek-V3 Releases",
+          "url": "https://github.com/deepseek-ai/DeepSeek-V3/releases.atom",
+          "type": "official_rss",
+          "tier": "B",
+          "category": "product_surface",
+          "credibility": 88,
+          "enabled": true,
+          "max_items": 3,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "DeepSeek 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28DeepSeek+OR+%E6%B7%B1%E5%BA%A6%E6%B1%82%E7%B4%A2%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：DeepSeek",
+          "url": "wechat-account://newrank?provider=newrank&account=DeepSeek&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "DeepSeek GitHub",
+          "url": "https://github.com/deepseek-ai",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "moonshot",
+      "name": "Moonshot AI",
+      "region": "china",
+      "sector": "基础模型/AI助手/智能体",
+      "watch_level": "core",
+      "aliases": [
+        "Moonshot AI",
+        "月之暗面",
+        "Kimi",
+        "Kimi K2",
+        "杨植麟"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "agent",
+        "consumer",
+        "developer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "Kimi 官方博客",
+          "url": "https://www.kimi.com/blog/",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "Moonshot AI 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28%22Moonshot+AI%22+OR+%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2+OR+Kimi%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：月之暗面Moonshot",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2Moonshot&wechat_name=%E6%9C%88%E4%B9%8B%E6%9A%97%E9%9D%A2+Kimi&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "Moonshot AI GitHub",
+          "url": "https://github.com/MoonshotAI",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        },
+        {
+          "name": "月之暗面招聘",
+          "url": "https://careers.kimi.com/",
+          "type": "reference",
+          "tier": "B",
+          "category": "hiring",
+          "credibility": 82,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "zhipu",
+      "name": "Zhipu AI",
+      "region": "china",
+      "sector": "基础模型/智能体/企业AI",
+      "watch_level": "core",
+      "aliases": [
+        "Zhipu AI",
+        "智谱",
+        "智谱AI",
+        "Z.ai",
+        "GLM",
+        "ChatGLM",
+        "AutoGLM",
+        "CodeGeeX"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "agent",
+        "enterprise",
+        "developer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "智谱新闻动态",
+          "url": "https://www.zhipuai.cn/news",
+          "type": "reference",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": false,
+          "max_items": 10,
+          "date_strategy": "article",
+          "scope": "reference"
+        },
+        {
+          "name": "智谱 HKEX 公告",
+          "url": "hkex://02513?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "Zhipu AI 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28%22Zhipu+AI%22+OR+%E6%99%BA%E8%B0%B1+OR+%22Z.ai%22%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：智谱",
+          "url": "wechat-account://newrank?provider=newrank&account=%E6%99%BA%E8%B0%B1&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "智谱开放平台文档",
+          "url": "https://docs.bigmodel.cn/",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "region": "china",
+      "sector": "多模态基础模型/AI原生产品",
+      "watch_level": "core",
+      "aliases": [
+        "MiniMax",
+        "稀宇科技",
+        "海螺AI",
+        "Hailuo AI",
+        "MiniMax Agent",
+        "Talkie"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "multimodal",
+        "agent",
+        "consumer",
+        "capital"
+      ],
+      "sources": [
+        {
+          "name": "MiniMax 新闻动态",
+          "url": "https://www.minimaxi.com/news",
+          "type": "official_html",
+          "tier": "A",
+          "category": "official",
+          "credibility": 94,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "MiniMax Research",
+          "url": "https://www.minimax.io/blog",
+          "type": "official_html",
+          "tier": "A",
+          "category": "engineering_blog",
+          "credibility": 90,
+          "enabled": true,
+          "max_items": 6,
+          "date_strategy": "article",
+          "scope": "core"
+        },
+        {
+          "name": "MiniMax HKEX 公告",
+          "url": "hkex://00100?days=45",
+          "type": "hkex_announcements",
+          "tier": "A",
+          "category": "filing",
+          "credibility": 98,
+          "enabled": true,
+          "max_items": 8,
+          "date_strategy": "feed",
+          "scope": "core"
+        },
+        {
+          "name": "MiniMax 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28MiniMax+OR+%E7%A8%80%E5%AE%87%E7%A7%91%E6%8A%80+OR+%E6%B5%B7%E8%9E%BAAI%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "微信公众号：MiniMax稀宇科技",
+          "url": "wechat-account://newrank?provider=newrank&account=MiniMax%E7%A8%80%E5%AE%87%E7%A7%91%E6%8A%80&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        }
+      ]
+    },
+    {
+      "id": "stepfun",
+      "name": "StepFun",
+      "region": "china",
+      "sector": "多模态基础模型/智能体/端侧AI",
+      "watch_level": "core",
+      "aliases": [
+        "StepFun",
+        "阶跃星辰",
+        "阶跃AI",
+        "Step系列",
+        "Step-DeepResearch"
+      ],
+      "themes": [
+        "ai",
+        "model",
+        "multimodal",
+        "agent",
+        "edge_ai",
+        "developer"
+      ],
+      "sources": [
+        {
+          "name": "微信公众号：阶跃星辰",
+          "url": "wechat-account://newrank?provider=newrank&account=%E9%98%B6%E8%B7%83%E6%98%9F%E8%BE%B0&wechat_name=%E9%98%B6%E8%B7%83StepFun&role=company_official&verified=1&days=7",
+          "type": "wechat_account_feed",
+          "tier": "A",
+          "category": "wechat_account",
+          "credibility": 92,
+          "enabled": true,
+          "max_items": 5,
+          "date_strategy": "feed",
+          "scope": "core_wechat"
+        },
+        {
+          "name": "StepFun 核心媒体 RSS",
+          "url": "https://news.google.com/rss/search?q=%28StepFun+OR+%E9%98%B6%E8%B7%83%E6%98%9F%E8%BE%B0%29+%28AI+OR+model+OR+agent+OR+strategy+OR+funding+OR+organization+OR+regulation+OR+launch%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+          "type": "media_rss",
+          "tier": "C",
+          "category": "top_media",
+          "credibility": 76,
+          "enabled": true,
+          "max_items": 4,
+          "date_strategy": "feed",
+          "scope": "monitor"
+        },
+        {
+          "name": "阶跃星辰开放平台文档",
+          "url": "https://platform.stepfun.com/docs/zh/guides/models/reasoning",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        },
+        {
+          "name": "阶跃星辰 GitHub",
+          "url": "https://github.com/stepfun-ai",
+          "type": "reference",
+          "tier": "B",
+          "category": "developer_docs",
+          "credibility": 86,
+          "enabled": false,
+          "max_items": 2,
+          "date_strategy": "article",
+          "scope": "reference"
+        }
+      ]
+    }
+  ],
+  "company_segments": [],
+  "source_convergence": {
+    "version": "2026-07-09-source-convergence-v1",
+    "rules": [
+      "Core: official company sources, official filings, exchange announcements, and verified official WeChat accounts.",
+      "Monitor: curated media/regulatory RSS used for secondary confirmation and context, with lower per-source fetch limits.",
+      "Retired: keyword WeChat search, duplicated non-official WeChat accounts, hiring news-search feeds, and broad product news-search feeds are not auto-polled.",
+      "Reference: landing pages without stable machine-readable feeds are listed but not polled automatically."
+    ]
+  },
+  "public_sources": [
+    {
+      "name": "FTC Press Releases",
+      "url": "https://www.ftc.gov/feeds/press-release.xml",
+      "type": "official_rss",
+      "tier": "A",
+      "category": "regulatory",
+      "credibility": 98,
+      "enabled": true,
+      "max_items": 10,
+      "date_strategy": "feed",
+      "scope": "core"
+    },
+    {
+      "name": "AI HOT 精选",
+      "url": "https://aihot.virxact.com/feed.xml",
+      "type": "public_media_rss",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 78,
+      "enabled": true,
+      "max_items": 12,
+      "date_strategy": "feed",
+      "scope": "auto"
+    },
+    {
+      "name": "量子位",
+      "url": "https://www.qbitai.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "机器之心",
+      "url": "https://www.jiqizhixin.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "新智元",
+      "url": "https://link.baai.ac.cn/@AI_era",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "InfoQ China",
+      "url": "https://www.infoq.cn/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "36氪",
+      "url": "https://www.36kr.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "晚点 LatePost",
+      "url": "https://www.latepost.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 80,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "雷峰网",
+      "url": "https://www.leiphone.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "虎嗅",
+      "url": "https://www.huxiu.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 72,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "钛媒体",
+      "url": "https://www.tmtpost.com/",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 72,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "界面新闻科技",
+      "url": "https://www.jiemian.com/lists/29.html",
+      "type": "public_media_html",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 72,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "article"
+    },
+    {
+      "name": "新智元公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E6%96%B0%E6%99%BA%E5%85%83&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "量子位公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E9%87%8F%E5%AD%90%E4%BD%8D&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "机器之心公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E6%9C%BA%E5%99%A8%E4%B9%8B%E5%BF%83&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "36氪公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=36%E6%B0%AA&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "晚点LatePost公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E6%99%9A%E7%82%B9LatePost&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "雷峰网公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E9%9B%B7%E5%B3%B0%E7%BD%91&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "虎嗅APP公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E8%99%8E%E5%97%85APP&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "钛媒体公众号",
+      "url": "wechat-account://newrank?provider=newrank&account=%E9%92%9B%E5%AA%92%E4%BD%93&role=public_media&verified=1&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "财新公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E8%B4%A2%E6%96%B0&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 80,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "第一财经公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%AC%AC%E4%B8%80%E8%B4%A2%E7%BB%8F&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 78,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "界面新闻公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%95%8C%E9%9D%A2%E6%96%B0%E9%97%BB&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 78,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "经济观察报公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%BB%8F%E6%B5%8E%E8%A7%82%E5%AF%9F%E6%8A%A5&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 77,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "财经十一人公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E8%B4%A2%E7%BB%8F%E5%8D%81%E4%B8%80%E4%BA%BA&wechat_name=%E8%B4%A2%E7%BB%8F%E6%96%B0%E5%95%86%E4%B8%9A&role=top_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 77,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "极客公园公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%9E%81%E5%AE%A2%E5%85%AC%E5%9B%AD&wechat_name=%E6%9E%81%E5%AE%A2%E5%85%AC%E5%9B%AD&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "InfoQ公众号",
+      "url": "wechat-account://registry?provider=auto&account=InfoQ&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 76,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "Founder Park公众号",
+      "url": "wechat-account://registry?provider=auto&account=Founder%20Park&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "硅星人公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%A1%85%E6%98%9F%E4%BA%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "甲子光年公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%94%B2%E5%AD%90%E5%85%89%E5%B9%B4&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "投资界公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%8A%95%E8%B5%84%E7%95%8C&role=industry_data&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "IT桔子公众号",
+      "url": "wechat-account://registry?provider=auto&account=IT%E6%A1%94%E5%AD%90&role=industry_data&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "暗涌Waves公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%9A%97%E6%B6%8CWaves&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "东四十条资本公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E4%B8%9C%E5%9B%9B%E5%8D%81%E6%9D%A1%E8%B5%84%E6%9C%AC&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "PaperWeekly公众号",
+      "url": "wechat-account://registry?provider=auto&account=PaperWeekly&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "夕小瑶科技说公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%A4%95%E5%B0%8F%E7%91%B6%E7%A7%91%E6%8A%80%E8%AF%B4&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "智东西公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%99%BA%E4%B8%9C%E8%A5%BF&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "AI科技评论公众号",
+      "url": "wechat-account://registry?provider=auto&account=AI%E7%A7%91%E6%8A%80%E8%AF%84%E8%AE%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "白鲸出海公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%99%BD%E9%B2%B8%E5%87%BA%E6%B5%B7&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "霞光社公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E9%9C%9E%E5%85%89%E7%A4%BE&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "窄播公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E7%AA%84%E6%92%AD&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "增长黑盒公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%A2%9E%E9%95%BF%E9%BB%91%E7%9B%92&wechat_name=%E5%A2%9E%E9%95%BF%E9%BB%91%E7%9B%92Growthbox&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 73,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "晚点Auto公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%99%9A%E7%82%B9Auto&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "汽车商业评论公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E6%B1%BD%E8%BD%A6%E5%95%86%E4%B8%9A%E8%AF%84%E8%AE%BA&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 74,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    },
+    {
+      "name": "半导体行业观察公众号",
+      "url": "wechat-account://registry?provider=auto&account=%E5%8D%8A%E5%AF%BC%E4%BD%93%E8%A1%8C%E4%B8%9A%E8%A7%82%E5%AF%9F&role=specialist_media&verified=0&days=7",
+      "type": "public_wechat_account_feed",
+      "tier": "C",
+      "category": "public_media",
+      "credibility": 75,
+      "enabled": true,
+      "max_items": 8,
+      "date_strategy": "feed"
+    }
+  ]
+}
