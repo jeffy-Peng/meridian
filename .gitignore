@@ -24,3 +24,6 @@ outputs/
 # Browser and editor state
 .vscode/
 .idea/
+
+# 输出目录里由脚本下载/复制的思源黑体，每个 16MB，不进版本库
+output/*/fonts/
