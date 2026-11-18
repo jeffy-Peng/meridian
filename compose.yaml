@@ -50,7 +50,7 @@ services:
       FEEDBACK_FROM_EMAIL: ${FEEDBACK_FROM_EMAIL:-}
       FEEDBACK_TO_EMAIL: ${FEEDBACK_TO_EMAIL:-}
     volumes:
-      - ${MERIDIAN_DATA_ROOT:-./.runtime}/db:/data
+      - ${MERIDIAN_DATA_ROOT:-./.runtime}/db:/data:ro
     depends_on:
       init:
         condition: service_completed_successfully

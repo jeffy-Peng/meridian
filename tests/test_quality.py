@@ -764,11 +764,23 @@ class SecurityTests(unittest.TestCase):
             headers={"Location": "http://127.0.0.1/admin"},
             close=lambda: None,
         )
-        with patch.object(app, "public_http_url", side_effect=[True, False]), patch.object(
-            app.requests, "get", return_value=response
-        ):
+        with patch.object(app, "public_addresses", side_effect=[("93.184.216.34",), ()]), patch.object(
+            app.requests.adapters.HTTPAdapter, "send", return_value=response
+        ) as send:
             with self.assertRaisesRegex(ValueError, "unsafe_outbound_url"):
                 app.fetch_public_resource("https://example.com/feed.xml")
+            send.assert_called_once()
+            request = send.call_args.args[0]
+            self.assertEqual(request.url, "https://93.184.216.34/feed.xml")
+            self.assertEqual(request.headers["Host"], "example.com")
+
+    def test_feedback_rejected_reservation_preserves_global_capacity(self):
+        global_check = ("global", 2, 600, "600")
+        with patch.object(web_app, "_request_attempts", {}):
+            checks = (global_check, ("first", 1, 600, "600"))
+            self.assertIsNone(web_app.reserve_rate_limits(checks))
+            self.assertEqual(web_app.reserve_rate_limits(checks), "600")
+            self.assertIsNone(web_app.reserve_rate_limits((global_check, ("second", 1, 600, "600"))))
 
     def test_google_news_article_url_resolves_to_validated_publisher(self):
         page = '<c-wiz><div jscontroller="x" data-n-a-sg="signature" data-n-a-ts="1789452841"></div></c-wiz>'

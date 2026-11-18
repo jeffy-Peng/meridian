@@ -1924,33 +1924,68 @@ def synthetic_dns_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address
     return any(address in network for network in SYNTHETIC_DNS_NETWORKS)
 
 
-def public_http_url(
+def public_addresses(
     url: str,
     resolver: Any = socket.getaddrinfo,
     public_dns_resolver: Any = public_dns_addresses,
-) -> bool:
+) -> tuple[str, ...]:
     try:
         parsed = urllib.parse.urlsplit(str(url or "").strip())
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            return False
+            return ()
         if parsed.username or parsed.password:
-            return False
+            return ()
         try:
             literal_address = ipaddress.ip_address(parsed.hostname)
         except ValueError:
             literal_address = None
         if literal_address is not None:
-            return literal_address.is_global
+            return (str(literal_address),) if literal_address.is_global and not literal_address.is_multicast else ()
         addresses = resolver(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
         if not addresses:
-            return False
+            return ()
         resolved = [ipaddress.ip_address(address[4][0]) for address in addresses]
         if all(synthetic_dns_address(address) for address in resolved):
             verified = [ipaddress.ip_address(address) for address in public_dns_resolver(parsed.hostname)]
-            return bool(verified) and all(address.is_global for address in verified)
-        return all(address.is_global for address in resolved)
+            resolved = verified
+        if any(not address.is_global or address.is_multicast for address in resolved):
+            return ()
+        return tuple(dict.fromkeys(str(address) for address in resolved))
     except (OSError, ValueError, TypeError):
-        return False
+        return ()
+
+
+def public_http_url(url: str, resolver: Any = socket.getaddrinfo,
+                    public_dns_resolver: Any = public_dns_addresses) -> bool:
+    return bool(public_addresses(url, resolver, public_dns_resolver))
+
+
+def pinned_public_get(url: str, headers: dict[str, str], timeout: int) -> requests.Response:
+    prepared = requests.Request("GET", url, headers=headers).prepare()
+    parsed = urllib.parse.urlsplit(prepared.url)
+    addresses = public_addresses(prepared.url)
+    if not addresses:
+        raise ValueError("unsafe_outbound_url")
+    prepared.headers["Host"] = parsed.netloc
+    # A per-hop adapter isolates TLS identity and never inherits ambient proxies.
+    adapter = requests.adapters.HTTPAdapter()
+    try:
+        if parsed.scheme == "https":
+            adapter.poolmanager.connection_pool_kw.update(
+                server_hostname=parsed.hostname, assert_hostname=parsed.hostname,
+            )
+        for index, address in enumerate(addresses):
+            authority = f"[{address}]" if ":" in address else address
+            if parsed.port is not None:
+                authority += f":{parsed.port}"
+            prepared.url = parsed._replace(netloc=authority).geturl()
+            try:
+                return adapter.send(prepared, timeout=timeout, stream=True, verify=True, proxies={})
+            except requests.ConnectionError:
+                if index + 1 == len(addresses):
+                    raise
+    finally:
+        adapter.close()
 
 
 def fetch_public_resource(
@@ -1962,17 +1997,9 @@ def fetch_public_resource(
 ) -> tuple[int, dict[str, str], str, str]:
     current = str(url or "").strip()
     for _ in range(MAX_REDIRECTS + 1):
-        if not public_http_url(current):
-            raise ValueError("unsafe_outbound_url")
         request_headers = {"User-Agent": "Meridian/1.0 (+security-limited research fetcher)"}
         request_headers.update(headers or {})
-        response = requests.get(
-            current,
-            headers=request_headers,
-            timeout=timeout,
-            allow_redirects=False,
-            stream=True,
-        )
+        response = pinned_public_get(current, request_headers, timeout)
         try:
             response_headers = {str(key).lower(): str(value) for key, value in response.headers.items()}
             if response.status_code == 304 and allow_not_modified:
