@@ -118,20 +118,25 @@ def request_client_key(request: Request) -> str:
 
 
 def rate_limit_allowed(key: str, limit: int, window_seconds: int) -> bool:
-    now = time.monotonic()
+    return reserve_rate_limits(((key, limit, window_seconds, str(window_seconds)),)) is None
+
+
+def reserve_rate_limits(checks: tuple[tuple[str, int, int, str], ...]) -> str | None:
     with _feedback_lock:
-        recent = [stamp for stamp in _request_attempts.get(key, []) if now - stamp < window_seconds]
-        if len(recent) >= limit:
-            _request_attempts[key] = recent
-            return False
-        recent.append(now)
-        _request_attempts[key] = recent
+        now = time.monotonic()
+        reservations = {}
+        for key, limit, window, retry_after in checks:
+            recent = [stamp for stamp in _request_attempts.get(key, []) if now - stamp < window]
+            if len(recent) >= limit:
+                return retry_after
+            reservations[key] = [*recent, now]
+        _request_attempts.update(reservations)
         if len(_request_attempts) > 4096:
             cutoff = now - 3600
             stale = [bucket for bucket, stamps in _request_attempts.items() if not stamps or max(stamps) < cutoff]
             for bucket in stale:
                 _request_attempts.pop(bucket, None)
-    return True
+    return None
 
 
 def same_origin_request(request: Request) -> bool:
@@ -435,22 +440,27 @@ async def feedback(request: Request):
         raise HTTPException(status_code=503, detail="feedback_not_configured")
     client_key = request_client_key(request)
     duplicate_key = hashlib.sha256(f"{email.lower()}\0{message}".encode("utf-8", "ignore")).hexdigest()
+    duplicate_window = 3600
     rate_checks = (
         ("feedback:global", 30, 600, "600"),
         (f"feedback:ip:{client_key}", 3, 900, "900"),
-        (f"feedback:duplicate:{duplicate_key}", 1, 3600, "3600"),
+        (f"feedback:duplicate:{duplicate_key}", 1, duplicate_window, str(duplicate_window)),
     )
-    for bucket, limit, window, retry_after in rate_checks:
-        if not rate_limit_allowed(bucket, limit, window):
-            raise HTTPException(
-                status_code=429,
-                detail="feedback_rate_limited",
-                headers={"Retry-After": retry_after},
-            )
+    retry_after = reserve_rate_limits(rate_checks)
+    if retry_after:
+        raise HTTPException(status_code=429, detail="feedback_rate_limited",
+                            headers={"Retry-After": retry_after})
     try:
         await asyncio.to_thread(send_feedback_email, email, message)
-    except smtplib.SMTPAuthenticationError:
-        raise HTTPException(status_code=502, detail="feedback_smtp_auth_failed") from None
+    except (smtplib.SMTPAuthenticationError, smtplib.SMTPRecipientsRefused,
+            smtplib.SMTPSenderRefused, smtplib.SMTPDataError, ConnectionRefusedError) as exc:
+        # Definite rejection: preserve send-attempt quotas, permit a retry after one minute.
+        with _feedback_lock:
+            _request_attempts[f"feedback:duplicate:{duplicate_key}"] = [
+                time.monotonic() - duplicate_window + 60
+            ]
+        detail = "feedback_smtp_auth_failed" if isinstance(exc, smtplib.SMTPAuthenticationError) else "feedback_delivery_failed"
+        raise HTTPException(status_code=502, detail=detail) from None
     except (OSError, smtplib.SMTPException, ValueError):
         raise HTTPException(status_code=502, detail="feedback_delivery_failed") from None
     return JSONResponse({"ok": True})
