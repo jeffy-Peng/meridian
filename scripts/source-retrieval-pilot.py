@@ -15,7 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import app
+from meridian import classification as meridian_classification
+from meridian import domain as meridian_domain
+from meridian import feeds as meridian_feeds
+from meridian import network as meridian_network
+from meridian import pipeline as meridian_pipeline
+from meridian import text as meridian_text
 
 
 LANES = {
@@ -71,7 +76,7 @@ def lane_for(source: dict[str, Any]) -> str:
 
 
 def load_plan(company_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    config = app.load_config()
+    config = meridian_domain.load_config()
     company = next((item for item in config["companies"] if item["id"] == company_id), None)
     if company is None:
         raise ValueError("company_not_found")
@@ -90,7 +95,7 @@ def load_plan(company_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
 
     for raw in config.get("public_sources", []):
         if raw.get("enabled", True) and raw.get("type") in {"public_media_rss", "public_media_html"}:
-            plan.append({**raw, "company_id": app.PUBLIC_SOURCE_COMPANY_ID})
+            plan.append({**raw, "company_id": meridian_domain.PUBLIC_SOURCE_COMPANY_ID})
 
     if company_id == "bytedance":
         existing = {source["url"] for source in plan}
@@ -100,7 +105,7 @@ def load_plan(company_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         lane = lane_for(source)
         source["lane"] = lane
         source["priority"] = LANES[lane][0]
-    plan.sort(key=lambda source: (source["priority"], source["company_id"] == app.PUBLIC_SOURCE_COMPANY_ID, source["name"]))
+    plan.sort(key=lambda source: (source["priority"], source["company_id"] == meridian_domain.PUBLIC_SOURCE_COMPANY_ID, source["name"]))
     return company, plan
 
 
@@ -121,15 +126,15 @@ def fetch_source(source: dict[str, Any], company: dict[str, Any], per_source: in
     }
     try:
         if urllib.parse.urlsplit(source["url"]).scheme not in {"http", "https"}:
-            items, marker = app.adapter_source_items(source, per_source)
-            if marker == "missing_ingestion":
-                result.update(status="unavailable", error="missing_ingestion")
+            items, _page_hash, collection_status = meridian_pipeline.adapter_source_items(source, per_source)
+            if collection_status != "ok":
+                result.update(status="unavailable", error=collection_status)
                 return result
         else:
-            _, _, body, final_url = app.fetch_public_resource(
-                source["url"], timeout=15, max_bytes=app.MAX_FEED_BYTES,
+            _, _, body, final_url = meridian_network.fetch_public_resource(
+                source["url"], timeout=15, max_bytes=meridian_domain.MAX_FEED_BYTES,
             )
-            items = app.parse_source_items(body, final_url)
+            items = meridian_feeds.parse_source_items(body, final_url)
 
         items = items[: max(per_source * 4, per_source)]
         result["items_found"] = len(items)
@@ -138,7 +143,7 @@ def fetch_source(source: dict[str, Any], company: dict[str, Any], per_source: in
         for item in items:
             text = f"{item.get('title', '')} {item.get('summary', '')}"
             owned_source = source["company_id"] == company["id"]
-            if owned_source or app.company_alias_hit(text, company["name"], aliases_json):
+            if owned_source or meridian_classification.company_alias_hit(text, company["name"], aliases_json):
                 relevant.append(item)
             if len(relevant) >= per_source:
                 break
@@ -176,7 +181,7 @@ def deduplicate(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     for result in results:
         for item in result["candidates"]:
-            key = app.canonicalize_url(item["url"])
+            key = meridian_text.canonicalize_url(item["url"])
             if not key or key in seen:
                 continue
             seen.add(key)
@@ -199,7 +204,7 @@ def enrich_candidates(candidates: list[dict[str, Any]], limit: int) -> list[dict
             break
 
     def enrich(candidate: dict[str, Any]) -> dict[str, Any]:
-        article = app.fetch_article_document(candidate["url"])
+        article = meridian_network.fetch_article_document(candidate["url"])
         resolved = str(article.get("resolved_url") or candidate["url"])
         original_host = urllib.parse.urlsplit(candidate["url"]).hostname or ""
         resolved_host = urllib.parse.urlsplit(resolved).hostname or ""

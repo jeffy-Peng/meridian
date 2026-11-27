@@ -9,7 +9,9 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-import app
+from meridian import classification as meridian_classification
+from meridian import presentation as meridian_presentation
+from meridian import text as meridian_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,8 +29,8 @@ def _open_read_only(path: Path) -> sqlite3.Connection:
     database = f"{path.resolve().as_uri()}?mode=ro"
     conn = sqlite3.connect(database, uri=True)
     conn.row_factory = sqlite3.Row
-    conn.create_function("event_quality_ok", 9, app.event_quality_ok_sql)
-    conn.create_function("authoritative_action_ok", 6, app.authoritative_action_ok_sql)
+    conn.create_function("event_quality_ok", 9, meridian_classification.event_quality_ok_sql)
+    conn.create_function("authoritative_action_ok", 6, meridian_classification.authoritative_action_ok_sql)
     return conn
 
 
@@ -41,8 +43,8 @@ def _parse_datetime(value: str) -> dt.datetime:
 
 
 def _event_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    all_sql, all_params, _ = app.event_mode_filter("all", 0)
-    selected_sql, selected_params, _ = app.event_mode_filter("selected", 50)
+    all_sql, all_params, _ = meridian_classification.event_mode_filter("all", 0)
+    selected_sql, selected_params, _ = meridian_classification.event_mode_filter("selected", 50)
     rows = conn.execute(
         f"""
         WITH source_rollup AS (
@@ -93,9 +95,9 @@ def _suggest_event_type(row: dict[str, Any]) -> str:
 
 
 def _suggest_labels(row: dict[str, Any]) -> dict[str, str]:
-    has_assessment = app.has_supported_ai_assessment(row)
-    evidence_status, _, evidence_adequate = app.claim_evidence_status(row, has_assessment)
-    readiness_status, _ = app.event_readiness(row, has_assessment)
+    has_assessment = meridian_presentation.has_supported_ai_assessment(row)
+    evidence_status, _, evidence_adequate = meridian_presentation.claim_evidence_status(row, has_assessment)
+    readiness_status, _ = meridian_presentation.event_readiness(row, has_assessment)
     reason_text = f"{row.get('importance_reason') or ''} {row.get('evidence_reason') or ''}"
     disputed = any(term in reason_text for term in ("冲突", "矛盾", "互相否认", "有争议"))
     importance = "高" if int(row.get("score") or 0) >= 68 else "中" if int(row.get("score") or 0) >= 55 else "低"
@@ -176,10 +178,10 @@ def _event_case(
     row: dict[str, Any],
 ) -> dict[str, Any]:
     suggestions = _suggest_labels(row)
-    has_assessment = app.has_supported_ai_assessment(row)
-    evidence_status, evidence_label, evidence_adequate = app.claim_evidence_status(row, has_assessment)
-    readiness_status, readiness_label = app.event_readiness(row, has_assessment)
-    decision_fields = app.event_decision_fields(row, readiness_status, evidence_adequate)
+    has_assessment = meridian_presentation.has_supported_ai_assessment(row)
+    evidence_status, evidence_label, evidence_adequate = meridian_presentation.claim_evidence_status(row, has_assessment)
+    readiness_status, readiness_label = meridian_presentation.event_readiness(row, has_assessment)
+    decision_fields = meridian_presentation.event_decision_fields(row, readiness_status, evidence_adequate)
     sources = _source_details(conn, int(row["id"]))
     current_display = _current_display(row)
     expected_display = _expected_display(suggestions["expected_decision"])
@@ -238,8 +240,8 @@ def _pair_candidates(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     continue
                 left_title = str(left.get("title") or "")
                 right_title = str(right.get("title") or "")
-                token_score = app.token_similarity(left_title, right_title)
-                cjk_score = app.cjk_title_similarity(left_title, right_title)
+                token_score = meridian_text.token_similarity(left_title, right_title)
+                cjk_score = meridian_text.cjk_title_similarity(left_title, right_title)
                 similarity = max(token_score, cjk_score)
                 left_key = str(left.get("event_key") or "")
                 right_key = str(right.get("event_key") or "")

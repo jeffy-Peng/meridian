@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian import db as meridian_db  # noqa: E402
-import app  # noqa: E402
+from meridian import queries as meridian_queries  # noqa: E402
 
 
 TARGET = ROOT / "public" / "bootstrap.json"
@@ -17,7 +17,7 @@ TARGET = ROOT / "public" / "bootstrap.json"
 
 def build_bootstrap() -> dict[str, object]:
     meridian_db.DB_PATH = ROOT / "radar.db"
-    return app.api_runtime_bootstrap()
+    return meridian_queries.api_runtime_bootstrap()
 
 
 def main() -> None:

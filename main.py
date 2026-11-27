@@ -34,8 +34,13 @@ os.environ["BIGTECH_RADAR_DB_PATH"] = str(RUNTIME_DB)
 if USE_BUNDLED_DB:
     os.environ["MERIDIAN_DB_READ_ONLY"] = "1"
 
-import app as radar  # noqa: E402
+import app as radar  # noqa: E402,F401  # keep compatibility attribute
 from meridian import db as meridian_db  # noqa: E402
+from meridian import domain as meridian_domain  # noqa: E402
+from meridian import pipeline as meridian_pipeline  # noqa: E402
+from meridian import queries as meridian_queries  # noqa: E402
+from meridian import server as meridian_server  # noqa: E402
+from meridian import text as meridian_text  # noqa: E402
 
 
 api = FastAPI(title="Meridian API", docs_url=None, redoc_url=None, openapi_url=None)
@@ -212,6 +217,16 @@ def send_feedback_email(email: str, message: str) -> None:
         smtp.send_message(mail)
 
 
+def _validate_read_only_db(label: str) -> None:
+    if not meridian_db.DB_PATH.is_file():
+        raise RuntimeDatabaseUnavailable(f"{label} is missing")
+    try:
+        with meridian_db.connect() as conn:
+            conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+    except sqlite3.Error as exc:
+        raise RuntimeDatabaseUnavailable(f"{label} is invalid") from exc
+
+
 def ensure_runtime_db() -> None:
     global _runtime_initialized
     if _runtime_initialized:
@@ -220,23 +235,11 @@ def ensure_runtime_db() -> None:
         if _runtime_initialized:
             return
         if USE_BUNDLED_DB:
-            if not meridian_db.DB_PATH.is_file():
-                raise RuntimeDatabaseUnavailable("bundled database snapshot is missing")
-            try:
-                with meridian_db.connect() as conn:
-                    conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
-            except sqlite3.Error as exc:
-                raise RuntimeDatabaseUnavailable("bundled database snapshot is invalid") from exc
+            _validate_read_only_db("bundled database snapshot")
             _runtime_initialized = True
             return
         if os.getenv("MERIDIAN_DB_READ_ONLY") == "1":
-            if not meridian_db.DB_PATH.is_file():
-                raise RuntimeDatabaseUnavailable("runtime database is missing")
-            try:
-                with meridian_db.connect() as conn:
-                    conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
-            except sqlite3.Error as exc:
-                raise RuntimeDatabaseUnavailable("runtime database is invalid") from exc
+            _validate_read_only_db("runtime database")
             _runtime_initialized = True
             return
         bundled_db = ROOT / "radar.db"
@@ -254,13 +257,17 @@ def ensure_runtime_db() -> None:
                 os.replace(temporary, meridian_db.DB_PATH)
             finally:
                 temporary.unlink(missing_ok=True)
-        radar.init_db()
-        radar.sync_config()
-        with radar.connect() as conn:
+        meridian_db.init_db()
+        meridian_db.sync_config()
+        with meridian_db.connect() as conn:
             count = conn.execute("SELECT COUNT(*) AS n FROM events").fetchone()["n"]
         if count == 0 and os.getenv("MERIDIAN_SEED_DEMO") == "1":
-            radar.seed_demo_events()
+            meridian_pipeline.seed_demo_events()
         _runtime_initialized = True
+
+
+def _query_dict(request: Request) -> dict[str, list[str]]:
+    return {key: [value] for key, value in dict(request.query_params.multi_items()).items()}
 
 
 @api.middleware("http")
@@ -274,16 +281,15 @@ async def prepare_runtime(request: Request, call_next):
                 status_code=503,
                 headers={"Cache-Control": "no-store"},
             )
-            for name, value in radar.SECURITY_HEADERS.items():
+            for name, value in meridian_domain.SECURITY_HEADERS.items():
                 response.headers[name] = value
             return response
     response = await call_next(request)
-    for name, value in radar.SECURITY_HEADERS.items():
+    for name, value in meridian_domain.SECURITY_HEADERS.items():
         response.headers[name] = value
-    if request.url.path == "/" or request.url.path.endswith(".html"):
-        response.headers["Cache-Control"] = "no-store"
-    elif request.url.path.endswith((".js", ".css")):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    static_cache = meridian_server.static_cache_control(request.url.path)
+    if static_cache:
+        response.headers["Cache-Control"] = static_cache
     elif request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = (
             "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
@@ -309,7 +315,7 @@ def health_live():
 @api.get("/health/ready", include_in_schema=False)
 def health_ready():
     ensure_runtime_db()
-    with radar.connect() as conn:
+    with meridian_db.connect() as conn:
         conn.execute("SELECT 1").fetchone()
     return JSONResponse({"status": "ok"})
 
@@ -322,104 +328,72 @@ def root():
 @api.get("/api/overview")
 def overview(request: Request):
     reject_unknown_query(request, set())
-    return JSONResponse(radar.api_overview())
+    return JSONResponse(meridian_queries.api_overview())
 
 
 @api.get("/api/events")
+@api.get("/api/public/items")
 def events(request: Request):
     reject_unknown_query(request, EVENT_QUERY_KEYS)
-    query = dict(request.query_params.multi_items())
-    parsed = {key: [value] for key, value in query.items()}
-    return JSONResponse(radar.api_events(parsed))
+    return JSONResponse(meridian_queries.api_events(_query_dict(request)))
 
 
 @api.get("/api/daily")
+@api.get("/api/public/daily")
 def daily(request: Request):
     reject_unknown_query(request, {"date"})
-    return JSONResponse(radar.api_daily(request.query_params.get("date", "")))
+    return JSONResponse(meridian_queries.api_daily(request.query_params.get("date", "")))
 
 
 @api.get("/api/daily/{date_value}")
+@api.get("/api/public/daily/{date_value}")
 def daily_by_date(date_value: str, request: Request):
     reject_unknown_query(request, set())
-    return JSONResponse(radar.api_daily(validate_date_path(date_value)))
+    return JSONResponse(meridian_queries.api_daily(validate_date_path(date_value)))
 
 
 @api.get("/api/dailies")
+@api.get("/api/public/dailies")
 def dailies(request: Request):
     reject_unknown_query(request, {"limit"})
     query = {"limit": [request.query_params.get("limit", "14")]}
-    return JSONResponse(radar.api_dailies(radar.query_int(query, "limit", 14, 1, 90)))
-
-
-@api.get("/api/public/items")
-def public_items(request: Request):
-    reject_unknown_query(request, EVENT_QUERY_KEYS)
-    query = dict(request.query_params.multi_items())
-    parsed = {key: [value] for key, value in query.items()}
-    return JSONResponse(radar.api_events(parsed))
-
-
-@api.get("/api/public/daily")
-def public_daily(request: Request):
-    reject_unknown_query(request, {"date"})
-    return JSONResponse(radar.api_daily(request.query_params.get("date", "")))
-
-
-@api.get("/api/public/daily/{date_value}")
-def public_daily_by_date(date_value: str, request: Request):
-    reject_unknown_query(request, set())
-    return JSONResponse(radar.api_daily(validate_date_path(date_value)))
-
-
-@api.get("/api/public/dailies")
-def public_dailies(request: Request):
-    reject_unknown_query(request, {"limit"})
-    query = {"limit": [request.query_params.get("limit", "14")]}
-    return JSONResponse(radar.api_dailies(radar.query_int(query, "limit", 14, 1, 90)))
-
-
-@api.get("/api/public/sources")
-def public_sources(request: Request):
-    reject_unknown_query(request, set())
-    return JSONResponse(radar.api_sources())
+    return JSONResponse(meridian_queries.api_dailies(meridian_text.query_int(query, "limit", 14, 1, 90)))
 
 
 @api.get("/api/companies")
 def companies(request: Request):
     reject_unknown_query(request, set())
-    return JSONResponse(radar.api_companies())
+    return JSONResponse(meridian_queries.api_companies())
 
 
 @api.get("/api/sources")
+@api.get("/api/public/sources")
 def sources(request: Request):
     reject_unknown_query(request, set())
-    return JSONResponse(radar.api_sources())
+    return JSONResponse(meridian_queries.api_sources())
 
 
 @api.get("/api/status")
 def status(request: Request):
     reject_unknown_query(request, set())
-    return JSONResponse(radar.api_status())
+    return JSONResponse(meridian_queries.api_status())
 
 
 @api.post("/api/refresh")
 def refresh(request: Request):
-    if not http_refresh_enabled() or not radar.configured_refresh_token():
+    if not http_refresh_enabled() or not meridian_server.configured_refresh_token():
         raise HTTPException(status_code=404, detail="not_found")
     client_key = request_client_key(request)
     if not rate_limit_allowed(f"refresh:{client_key}", 10, 600):
         raise HTTPException(status_code=429, detail="rate_limited", headers={"Retry-After": "600"})
-    authorization = request.headers.get("Authorization", "")
-    bearer = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
-    provided = request.headers.get("X-Meridian-Refresh-Token", "") or bearer
-    if not radar.refresh_token_valid(provided):
+    provided = meridian_server.extract_refresh_token(request.headers)
+    if not meridian_server.refresh_token_valid(provided):
         raise HTTPException(
             status_code=401,
             detail="unauthorized",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return JSONResponse(radar.refresh_sources())
+    return JSONResponse(meridian_pipeline.refresh_sources())
 
 
 @api.post("/api/feedback")

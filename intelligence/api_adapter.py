@@ -4,8 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-
-PUBLIC_STATES = {"important_confirmed", "important_unverified", "normal"}
+from .policy import PUBLIC_STATES
 
 
 class DecisionSnapshotUnavailable(RuntimeError):
