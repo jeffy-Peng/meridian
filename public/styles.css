@@ -176,14 +176,6 @@ body.sidebar-collapsed .sidebar-toggle {
   font-weight: 800;
 }
 
-.side-label {
-  display: block;
-  margin: 0 6px 5px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 750;
-}
-
 nav {
   display: grid;
   gap: 8px;
@@ -762,53 +754,12 @@ input:focus {
   margin-bottom: 10px;
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 21px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #eee7dd;
-  color: #4a4038;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.pill.company {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.pill.tag {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.pill.merge {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-.summary {
-  color: var(--muted);
-  line-height: 1.55;
-}
-
 .summary {
   margin: 12px 0 0 98px;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.72;
   overflow-wrap: anywhere;
-}
-
-.pill.evidence-grade {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.pill.origin {
-  background: var(--chip-bg);
-  color: var(--chip-text);
 }
 
 .pagination {
@@ -2375,11 +2326,6 @@ input::placeholder {
 .method-status span {
   justify-content: flex-start;
   border-radius: 9px;
-}
-
-.method-panel .source-list-head {
-  align-items: flex-start;
-  flex-direction: column;
 }
 
 .method-panel .source-row,

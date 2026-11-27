@@ -80,6 +80,7 @@ const CONTENT_LANGUAGE_KEY = "meridian-content-language";
 const SIDE_TAB_KEY = "meridian-side-tab";
 const FAVORITES_KEY = "meridian-favorites-v1";
 const READ_EVENTS_KEY = "meridian-read-events-v1";
+const EVENT_TAG_PATTERN = /^(type|group):[A-Za-z0-9_-]{1,40}$/;
 let hotTopicsRequestId = 0;
 let eventsRequestId = 0;
 
@@ -172,7 +173,7 @@ function companyIdsFromUrl() {
 
 function eventTagFromUrl() {
   const value = new URLSearchParams(window.location.search).get("tag") || "";
-  return /^(type|group):[A-Za-z0-9_-]{1,40}$/.test(value) ? value : "";
+  return EVENT_TAG_PATTERN.test(value) ? value : "";
 }
 
 function normalizedCompanyIds(ids) {
@@ -211,10 +212,7 @@ function setActiveCompanies(ids, { historyMode = "push", reload = true } = {}) {
   }
   syncFilterState();
   if (historyMode) syncFilterUrl(historyMode);
-  if (reload) {
-    loadHotTopics();
-    loadEvents();
-  }
+  if (reload) reloadStreams();
 }
 
 function renderActiveCompanyFilters() {
@@ -282,7 +280,7 @@ function renderActiveTagFilter() {
 }
 
 function setActiveTag(tagId, { historyMode = "push", reload = true, scroll = true } = {}) {
-  state.eventTag = /^(type|group):[A-Za-z0-9_-]{1,40}$/.test(tagId || "") ? tagId : "";
+  state.eventTag = EVENT_TAG_PATTERN.test(tagId || "") ? tagId : "";
   state.mode = "all";
   state.eventGroup = "";
   state.page = 1;
@@ -290,10 +288,7 @@ function setActiveTag(tagId, { historyMode = "push", reload = true, scroll = tru
   renderModeTabs();
   renderActiveTagFilter();
   if (historyMode) syncFilterUrl(historyMode);
-  if (reload) {
-    loadHotTopics();
-    loadEvents();
-  }
+  if (reload) reloadStreams();
   if (scroll && state.eventTag) {
     requestAnimationFrame(() => eventList.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
@@ -782,7 +777,7 @@ function renderRefreshStatus(refresh) {
   const refreshedAt = freshness.refreshed_at || last?.finished_at || "";
   const fallbackAgeHours = refreshedAt ? Math.max(0, (Date.now() - new Date(refreshedAt).getTime()) / 3600000) : null;
   const ageHours = Number.isFinite(Number(freshness.age_hours)) ? Number(freshness.age_hours) : fallbackAgeHours;
-  const staleAfterHours = Number(freshness.stale_after_hours || 6);
+  const staleAfterHours = Number(freshness.stale_after_hours || 2);
   const isStale = typeof freshness.is_stale === "boolean"
     ? freshness.is_stale
     : ageHours === null || ageHours > staleAfterHours;
@@ -799,7 +794,7 @@ function renderRefreshStatus(refresh) {
     ${repeatedFailures ? `<span class="status-warning">${repeatedFailures} 个信源连续失败</span>` : ""}
   `;
   refreshDetail.innerHTML = `
-    <p>生产站采用只读数据库快照。Windows 定时任务每小时执行一次抓取、DeepSeek 内容压缩和 Vercel 发布；任务采用单实例模式，上一轮未结束时不会并发启动下一轮。超过 ${staleAfterHours} 小时未完成刷新时，页面会显示数据过期警告。</p>
+    <p>生产站 API 只读访问持久数据库，由腾讯云调度器每小时自动执行抓取与 DeepSeek 内容压缩；上一轮未结束时不会并发启动下一轮。超过 ${staleAfterHours} 小时未完成刷新时，页面会显示数据过期警告。</p>
     <p>系统会抓取 RSS 条目并尝试读取原文正文，再由 DeepSeek V4 Flash 为每条事件生成信息压缩概括。未完成 AI 整理的事件停留在补写队列，不会截取原文开头冒充摘要或进入公开时间线。</p>
     <p>${escapeHtml(refresh.depends_on)}</p>
     ${last?.errors?.length ? `<p class="status-warning-text">本次失败：${last.errors.slice(0, 5).map((item) => escapeHtml(item.source || "未知信源")).join("、")}</p>` : ""}
@@ -818,6 +813,12 @@ function queryParams(extra = {}) {
   return params;
 }
 
+function normalizedImportance(item) {
+  if (item.importance_score === null || item.importance_score === undefined) return null;
+  const value = Number(item.importance_score);
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+}
+
 function renderHotTopics(items) {
   rememberItems(items);
   hotBoard?.classList.toggle("is-empty", !items.length);
@@ -831,10 +832,7 @@ function renderHotTopics(items) {
     const title = escapeHtml(contentTitle(item));
     const company = escapeHtml(item.display_company_name || item.company_name || "科技行业");
     const type = escapeHtml(item.event_label || eventTypeLabel(item.event_type));
-    const importance = item.importance_score !== null && item.importance_score !== undefined
-      && Number.isFinite(Number(item.importance_score))
-      ? Math.max(0, Math.min(100, Number(item.importance_score)))
-      : null;
+    const importance = normalizedImportance(item);
     const score = importance === null
       ? ""
       : `<div class="hot-score${importance > 85 ? " is-critical" : ""}" aria-label="重要性 ${importance} 分">
@@ -859,8 +857,7 @@ function eventDayKey(item) {
 }
 
 function eventImportance(item) {
-  const value = Number(item.importance_score);
-  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : -1;
+  return normalizedImportance(item) ?? -1;
 }
 
 function eventPublishedTime(item) {
@@ -949,10 +946,7 @@ function renderEventCard(item) {
   const readKey = favoriteKey(item);
   const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 个信源</span>` : "";
   const title = escapeHtml(contentTitle(item));
-  const importance = item.importance_score !== null && item.importance_score !== undefined
-    && Number.isFinite(Number(item.importance_score))
-    ? Math.max(0, Math.min(100, Number(item.importance_score)))
-    : null;
+  const importance = normalizedImportance(item);
   const isSelectedEvent = Number(item.is_selected ?? 0) === 1;
   const isExpanded = state.mode === "selected" || isSelectedEvent;
   const isHighlighted = state.mode === "all" && isSelectedEvent;
@@ -1110,6 +1104,11 @@ async function loadEvents() {
   }
 }
 
+function reloadStreams() {
+  loadHotTopics();
+  loadEvents();
+}
+
 function debounce(fn, wait = 250) {
   let timer;
   return (...args) => {
@@ -1123,8 +1122,7 @@ modeButtons.forEach((button) => {
     state.mode = button.dataset.mode || "selected";
     resetPage();
     renderModeTabs();
-    loadHotTopics();
-    loadEvents();
+    reloadStreams();
   };
 });
 
@@ -1135,24 +1133,21 @@ eventTypeFilter.onchange = () => {
   renderActiveTagFilter();
   syncFilterUrl("replace");
   syncFilterState();
-  loadHotTopics();
-  loadEvents();
+  reloadStreams();
 };
 
 sourceTierFilter.onchange = () => {
   state.sourceTier = sourceTierFilter.value;
   resetPage();
   syncFilterState();
-  loadHotTopics();
-  loadEvents();
+  reloadStreams();
 };
 
 keywordFilter.oninput = debounce(() => {
   state.keyword = keywordFilter.value.trim();
   resetPage();
   syncFilterState();
-  loadHotTopics();
-  loadEvents();
+  reloadStreams();
 });
 
 if (clearFiltersBtn) {
@@ -1171,8 +1166,7 @@ if (clearFiltersBtn) {
     renderCompanies(state.overview.companies);
     renderActiveCompanyFilters();
     renderActiveTagFilter();
-    loadHotTopics();
-    loadEvents();
+    reloadStreams();
   };
 }
 
@@ -1184,8 +1178,7 @@ window.addEventListener("popstate", () => {
   state.eventTag = eventTagFromUrl();
   setActiveCompanies(companyIdsFromUrl(), { historyMode: "", reload: false });
   renderActiveTagFilter();
-  loadHotTopics();
-  loadEvents();
+  reloadStreams();
 });
 
 languageButtons.forEach((button) => {
@@ -1194,8 +1187,7 @@ languageButtons.forEach((button) => {
     localStorage.setItem(CONTENT_LANGUAGE_KEY, language);
     applyContentLanguage(language);
     renderFavorites();
-    loadHotTopics();
-    loadEvents();
+    reloadStreams();
   };
 });
 
