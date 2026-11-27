@@ -25,13 +25,143 @@ from typing import Any
 import requests
 from defusedxml import ElementTree
 
+from meridian.classification import (
+    alias_match_position,
+    authoritative_action_ok_sql,
+    classify_event,
+    company_alias_hit,
+    company_aliases,
+    company_identity_aliases,
+    confidence_for_evidence,
+    entity_alias_hit,
+    event_quality_ok_sql,
+    evidence_score_for,
+    explicit_subject_company_match,
+    explicit_subject_company_match_from_rows,
+    prune_misattributed_media_events,
+    public_source_company_match,
+    push_level_for,
+    repair_media_event_attribution,
+    score_event,
+    topic_company_match_from_rows,
+)
+from meridian.domain import (
+    ADAPTER_SOURCE_TYPES,
+    AI_ASSESSMENT_VERSION,
+    AMBIGUOUS_ENTITY_ALIASES,
+    ATTRIBUTION_POLICY_VERSION,
+    AUTHORITATIVE_ACTION_TERMS,
+    AUTHORITATIVE_SOURCE_TYPES,
+    CLAIM_TYPES,
+    COMPANY_DISPLAY_NAMES,
+    COMPANY_PRIORITY_RANK,
+    CONFIG_PATH,
+    DATA_DIR,
+    DATA_STALE_AFTER_HOURS,
+    DECISION_CATEGORY_TO_EVENT_TYPE,
+    DECISION_DB_PATH_ENV,
+    DECISION_READ_SOURCE_ENV,
+    DEMO_EVENTS,
+    DISPLAY_EVENT_LABELS,
+    DUPLICATE_CJK_GENERIC_BIGRAMS,
+    DUPLICATE_EVENT_LOOKBACK_DAYS,
+    DUPLICATE_EVENT_WINDOW_HOURS,
+    DUPLICATE_TITLE_CJK_SIMILARITY,
+    EVENT_STREAM_MODES,
+    EVENT_TYPE_GROUPS,
+    EVENT_TYPE_LABELS,
+    EVENT_TYPE_META,
+    EVIDENCE_COMPONENT_LIMITS,
+    FTC_BACKFILL_MAX_PAGES,
+    FTC_PRESS_RELEASE_LIST_URL,
+    FTC_PRESS_RELEASE_RSS_URL,
+    GENERIC_LINK_TITLES,
+    GENERIC_TITLE_TOPICS,
+    GOOGLE_NEWS_BROWSER_HEADERS,
+    HARD_LOW_VALUE_TERMS,
+    HIGH_VALUE_EVENT_TERMS,
+    IMPACT_COMPONENT_LIMITS,
+    KEYWORDS,
+    LOW_VALUE_EVENT_TERMS,
+    LOW_VALUE_SOURCE_HINTS,
+    MAX_ARTICLE_BYTES,
+    MAX_FEED_BYTES,
+    MAX_REDIRECTS,
+    MAX_REFRESH_ERROR_RATIO,
+    NEGATED_AI_PATTERNS,
+    OFFICIAL_WECHAT_ROLES,
+    PRESENTATION_LLM_MODEL,
+    PUBLIC_DNS_CACHE_TTL_SECONDS,
+    PUBLIC_DNS_JSON_ENDPOINTS,
+    PUBLIC_SOURCE_COMPANY_ID,
+    REGION_LABELS,
+    ROOT,
+    SAME_EVENT_ACTION_FAMILIES,
+    SCORING_VERSION,
+    SEC_MAX_ATTEMPTS,
+    SEC_MIN_REQUEST_INTERVAL_SECONDS,
+    SECURITY_HEADERS,
+    SELECTED_EVENT_TYPES,
+    SOURCE_TIER_LABELS,
+    STATIC_DIR,
+    SUPPORTED_AI_ASSESSMENT_VERSIONS,
+    SYNTHETIC_DNS_NETWORKS,
+    WEAK_HIGH_VALUE_TERMS,
+    WECHAT_ARTICLE_DIR,
+    WECHAT_SIGNAL_TYPES,
+    configured_llm_model,
+    load_config,
+)
+from meridian.network import (
+    PUBLIC_DNS_CACHE,
+    PUBLIC_DNS_CACHE_LOCK,
+    extract_article_text,
+    extract_meta_datetime,
+    fetch_article_document,
+    fetch_article_published_at,
+    fetch_article_text,
+    fetch_public_resource,
+    fetch_public_text,
+    public_dns_addresses,
+    public_http_url,
+    resolve_google_news_url,
+    resolve_published_at,
+    synthetic_dns_address,
+)
+from meridian.text import (
+    BEIJING_TZ,
+    beijing_today,
+    build_event_key,
+    canonicalize_url,
+    cjk_bigrams,
+    cjk_title_similarity,
+    compact_text,
+    contains_any,
+    contains_term,
+    data_freshness,
+    escape_like_term,
+    event_day_from_iso,
+    has_cjk,
+    iso_now,
+    item_content_hash,
+    local_event_day,
+    normalize_for_match,
+    parse_compact_source_url,
+    parse_date,
+    parse_date_metadata,
+    query_int,
+    slug_text,
+    stable_hash,
+    strip_tags,
+    term_pattern,
+    text_tokens,
+    title_fingerprint,
+    token_similarity,
+    value_has_clock_time,
+)
 
-ROOT = Path(__file__).resolve().parent
+
 DB_PATH = Path(os.getenv("BIGTECH_RADAR_DB_PATH", str(ROOT / "radar.db")))
-CONFIG_PATH = ROOT / "config" / "sources.json"
-STATIC_DIR = ROOT / "public"
-DATA_DIR = ROOT / "data"
-WECHAT_ARTICLE_DIR = DATA_DIR / "wechat_articles"
 REFRESH_LOCK = threading.Lock()
 SERVER_STATUS = {
     "auto_refresh_enabled": False,
@@ -42,694 +172,10 @@ SERVER_STATUS = {
 HKEX_ACTIVE_STOCK_CACHE: list[dict[str, Any]] | None = None
 SEC_REQUEST_LOCK = threading.Lock()
 SEC_LAST_REQUEST_AT = 0.0
-SEC_MIN_REQUEST_INTERVAL_SECONDS = 0.2
-SEC_MAX_ATTEMPTS = 3
-FTC_PRESS_RELEASE_RSS_URL = "https://www.ftc.gov/feeds/press-release.xml"
-FTC_PRESS_RELEASE_LIST_URL = "https://www.ftc.gov/news-events/news/press-releases"
-FTC_BACKFILL_MAX_PAGES = 5
 WECHAT_ACCOUNT_FETCH_CACHE: dict[str, tuple[list[dict[str, str]], str]] = {}
 WECHAT_WERSS_CAPABILITY_CACHE: dict[str, Any] = {"checked_at": 0.0, "data": None}
-PUBLIC_SOURCE_COMPANY_ID = "__public__"
 LLM_LAST_ERROR = ""
 LLM_CIRCUIT_OPEN = False
-PRESENTATION_LLM_MODEL = "deepseek-v4-flash"
-AI_ASSESSMENT_VERSION = 3
-SUPPORTED_AI_ASSESSMENT_VERSIONS = (1, 2, AI_ASSESSMENT_VERSION)
-
-CLAIM_TYPES = {"fact", "causal", "mechanism", "market", "forecast"}
-IMPACT_COMPONENT_LIMITS = {
-    "change_magnitude": 30,
-    "impact_scope": 25,
-    "commitment": 20,
-    "persistence": 15,
-    "novelty": 10,
-}
-EVIDENCE_COMPONENT_LIMITS = {
-    "directness": 35,
-    "verifiability": 25,
-    "source_reliability": 20,
-    "independence": 20,
-}
-
-SCORING_VERSION = 4
-ATTRIBUTION_POLICY_VERSION = 2
-DATA_STALE_AFTER_HOURS = 2
-MAX_ARTICLE_BYTES = 2_000_000
-MAX_FEED_BYTES = 4_000_000
-MAX_REDIRECTS = 5
-MAX_REFRESH_ERROR_RATIO = 0.25
-SYNTHETIC_DNS_NETWORKS = (ipaddress.ip_network("198.18.0.0/15"),)
-PUBLIC_DNS_JSON_ENDPOINTS = (
-    "https://cloudflare-dns.com/dns-query",
-    "https://dns.google/resolve",
-)
-PUBLIC_DNS_CACHE_TTL_SECONDS = 300
-PUBLIC_DNS_CACHE: dict[str, tuple[float, tuple[str, ...]]] = {}
-PUBLIC_DNS_CACHE_LOCK = threading.Lock()
-DUPLICATE_EVENT_WINDOW_HOURS = 36
-DUPLICATE_EVENT_LOOKBACK_DAYS = 3
-DUPLICATE_TITLE_CJK_SIMILARITY = 0.72
-SAME_EVENT_ACTION_FAMILIES = {
-    "integration": (
-        "整合",
-        "合并",
-        "并入",
-        "并到",
-        "收编",
-        "融合",
-        "合体",
-        "重组",
-        "调整",
-        "拆分",
-        "更名",
-        "变成",
-        "归入",
-        "收归",
-        "integrate",
-        "integrated",
-        "integration",
-        "merge",
-        "merged",
-        "merger",
-        "combine",
-        "combined",
-        "consolidation",
-        "restructure",
-        "restructured",
-        "reorganization",
-        "folded into",
-        "rename",
-        "renamed",
-    ),
-    "partnership": (
-        "合作",
-        "联手",
-        "签约",
-        "签署",
-        "达成",
-        "携手",
-        "partner",
-        "partners",
-        "partnership",
-        "collaborate",
-        "collaboration",
-        "teams up",
-        "signs agreement",
-    ),
-}
-DUPLICATE_CJK_GENERIC_BIGRAMS = {
-    "公司",
-    "集团",
-    "业务",
-    "产品",
-    "团队",
-    "组织",
-    "战略",
-    "调整",
-    "发布",
-    "上线",
-    "合作",
-    "相关",
-    "人工",
-    "智能",
-    "推动",
-    "全面",
-    "首次",
-    "项目",
-    "行业",
-    "市场",
-    "服务",
-    "平台",
-    "达成",
-    "进行",
-    "宣布",
-}
-SECURITY_HEADERS = {
-    "Content-Security-Policy": (
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-        "font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; "
-        "frame-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'none'; "
-        "frame-ancestors 'none'; form-action 'none'"
-    ),
-    "Cross-Origin-Opener-Policy": "same-origin",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Referrer-Policy": "no-referrer",
-    "Strict-Transport-Security": "max-age=63072000",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "X-Permitted-Cross-Domain-Policies": "none",
-    "X-XSS-Protection": "0",
-}
-
-AMBIGUOUS_ENTITY_ALIASES = {
-    "red",
-    "mobility",
-    "database",
-    "find",
-    "crm",
-    "gpu",
-    "会员",
-    "流媒体",
-    "广告订阅",
-    "自动驾驶",
-    "网约车",
-    "即时零售",
-    "外卖",
-    "骑手",
-    "种草",
-    "服务器",
-    "安全大模型",
-    "同程竞争",
-}
-
-
-EVENT_TYPE_LABELS = {
-    "strategy": "战略/资源配置",
-    "organization": "组织架构",
-    "leadership": "关键人员",
-    "capital": "资本/财务",
-    "regulation": "监管/政策",
-    "ai": "AI/技术投入",
-    "platform": "平台/生态",
-    "commerce": "电商/交易业务",
-    "local_services": "本地生活/履约",
-    "globalization": "出海/国际化",
-    "market_competition": "竞争格局",
-    "risk_reputation": "风险/舆情",
-    "general": "综合动态",
-}
-
-
-EVENT_TYPE_META = {
-    "strategy": {"group": "公司层", "description": "战略转向、资源倾斜、长期路线、业务重组。"},
-    "organization": {"group": "公司层", "description": "事业群/部门调整、汇报线变化、裁撤合并。"},
-    "leadership": {"group": "公司层", "description": "高管任免、业务负责人变化、核心团队流动。"},
-    "capital": {"group": "公司层", "description": "财报、并购、投资、回购、融资、利润率变化。"},
-    "ai": {"group": "业务层", "description": "大模型、智能体、算力、云 AI、AI 产品线投入。"},
-    "platform": {"group": "业务层", "description": "平台政策、开发者生态、API、订阅和商业化规则。"},
-    "commerce": {"group": "业务层", "description": "电商、广告、交易、商家生态和零售业务变化。"},
-    "local_services": {"group": "业务层", "description": "本地生活、即时零售、配送履约和线下服务网络。"},
-    "globalization": {"group": "业务层", "description": "出海、跨境、海外市场、本地化和地缘扩张。"},
-    "regulation": {"group": "外部层", "description": "监管政策、反垄断、数据合规、诉讼和处罚。"},
-    "market_competition": {"group": "外部层", "description": "竞品动作、价格战、渠道变化、份额变化。"},
-    "risk_reputation": {"group": "外部层", "description": "公共风险、舆情、劳动关系、安全和信任问题。"},
-    "general": {"group": "其他", "description": "相关但暂未归入上述类型的动态。"},
-}
-
-
-EVENT_TYPE_GROUPS = [
-    {
-        "id": "company",
-        "label": "公司战略",
-        "event_types": ["strategy", "organization", "leadership", "capital"],
-    },
-    {
-        "id": "product_tech",
-        "label": "产品技术",
-        "event_types": ["ai", "platform"],
-    },
-    {
-        "id": "market",
-        "label": "市场商业",
-        "event_types": ["commerce", "local_services", "globalization", "market_competition"],
-    },
-    {
-        "id": "external",
-        "label": "外部风险",
-        "event_types": ["regulation", "risk_reputation", "general"],
-    },
-]
-
-
-SOURCE_TIER_LABELS = {
-    "A": "一手事实",
-    "B": "行为证据",
-    "C": "可靠二手",
-    "D": "弱信号",
-}
-
-
-REGION_LABELS = {
-    "global": "全球公司",
-    "china": "中国公司",
-}
-
-
-COMPANY_DISPLAY_NAMES = {
-    "alibaba": "阿里巴巴",
-    "amazon": "亚马逊",
-    "anthropic": "Anthropic",
-    "apple": "苹果",
-    "baidu": "百度",
-    "bytedance": "字节跳动",
-    "deepseek": "深度求索",
-    "didi": "滴滴",
-    "google": "谷歌",
-    "huawei": "华为",
-    "jd": "京东",
-    "kuaishou": "快手",
-    "meituan": "美团",
-    "meta": "Meta",
-    "microsoft": "微软",
-    "minimax": "MiniMax",
-    "moonshot": "月之暗面",
-    "netease": "网易有道",
-    "nvidia": "英伟达",
-    "oppo": "OPPO",
-    "openai": "OpenAI",
-    "pdd": "拼多多",
-    "samsung": "三星",
-    "stepfun": "阶跃星辰",
-    "tencent": "腾讯",
-    "tesla": "特斯拉",
-    "trip": "携程",
-    "vivo": "vivo",
-    "xiaohongshu": "小红书",
-    "xiaomi": "小米",
-    "xai": "xAI",
-    "zhipu": "智谱",
-}
-
-COMPANY_PRIORITY_RANK = {
-    "openai": 1,
-    "anthropic": 2,
-    "xai": 3,
-    "nvidia": 4,
-    "google": 5,
-    "microsoft": 6,
-    "meta": 7,
-    "amazon": 8,
-    "apple": 9,
-    "tesla": 10,
-    "samsung": 11,
-    "deepseek": 1,
-    "moonshot": 2,
-    "zhipu": 3,
-    "minimax": 4,
-    "alibaba": 5,
-    "bytedance": 6,
-    "tencent": 7,
-    "baidu": 8,
-    "huawei": 9,
-    "stepfun": 10,
-    "pdd": 11,
-    "netease": 12,
-    "meituan": 13,
-    "kuaishou": 14,
-    "jd": 15,
-    "xiaomi": 16,
-    "xiaohongshu": 17,
-    "didi": 18,
-    "trip": 19,
-    "oppo": 20,
-    "vivo": 21,
-}
-
-
-DISPLAY_EVENT_LABELS = {
-    "strategy": "战略",
-    "organization": "组织",
-    "leadership": "人事",
-    "capital": "资本财务",
-    "regulation": "监管",
-    "ai": "AI",
-    "platform": "平台生态",
-    "commerce": "电商交易",
-    "local_services": "本地生活",
-    "globalization": "出海",
-    "market_competition": "竞争",
-    "risk_reputation": "风险舆情",
-    "general": "综合",
-}
-
-
-EVENT_STREAM_MODES = {
-    "all": "全部事件",
-    "selected": "重点事件",
-}
-
-DECISION_READ_SOURCE_ENV = "MERIDIAN_EVENT_READ_SOURCE"
-DECISION_DB_PATH_ENV = "MERIDIAN_DECISION_DB_PATH"
-
-WECHAT_SIGNAL_TYPES = ("wechat_account_feed",)
-
-SELECTED_EVENT_TYPES = (
-    "strategy",
-    "organization",
-    "leadership",
-    "capital",
-    "regulation",
-    "ai",
-)
-
-
-KEYWORDS = {
-    "strategy": [
-        "strategy", "strategic", "roadmap", "priority", "transformation",
-        "战略", "转型", "路线图", "优先级", "重心", "重点投入", "调整方向", "业务重组",
-        "资源配置", "押注", "供应链", "购楼", "囤楼", "办公楼", "自有资金",
-    ],
-    "organization": [
-        "organization", "reorg", "restructure", "team", "unit", "division", "layoff",
-        "组织", "架构", "部门", "事业群", "裁员", "整合", "拆分", "汇报线", "并入",
-    ],
-    "leadership": [
-        "leadership", "executive", "chief", "CEO", "CFO", "CTO", "appoint", "depart",
-        "高管", "负责人", "任命", "离职", "接任", "创始人", "管理层", "轮岗",
-    ],
-    "capital": [
-        "earnings", "revenue", "margin", "acquisition", "investment", "buyback", "IPO",
-        "8-K", "10-Q", "10-K", "current report", "quarterly report", "annual report",
-        "财报", "营收", "利润", "利润率", "收购", "投资", "回购", "上市", "融资", "估值",
-    ],
-    "regulation": [
-        "regulation", "antitrust", "lawsuit", "compliance", "ban", "fine", "probe",
-        "监管", "反垄断", "诉讼", "合规", "罚款", "禁令", "调查", "审查", "数据安全",
-    ],
-    "ai": [
-        "AI", "artificial intelligence", "model", "agent", "LLM", "cloud", "Copilot",
-        "Gemini", "Claude", "OpenAI", "DeepSeek", "人工智能", "大模型", "智能体", "模型", "算力",
-        "通义", "豆包", "混元", "云", "推理", "训练",
-    ],
-    "platform": [
-        "platform", "developer", "API", "ecosystem", "pricing", "policy", "app store",
-        "平台", "开发者", "生态", "接口", "定价", "政策", "开放", "商业化", "订阅",
-    ],
-    "commerce": [
-        "commerce", "marketplace", "retail", "ads", "shopping", "merchant",
-        "电商", "交易", "零售", "广告", "商家", "淘宝", "天猫", "Temu", "拼多多",
-    ],
-    "local_services": [
-        "delivery", "local", "merchant", "restaurant", "rider", "retail",
-        "本地生活", "即时零售", "外卖", "骑手", "到店", "到家", "履约", "配送", "美团",
-    ],
-    "globalization": [
-        "global", "international", "overseas", "export", "cross-border", "TikTok",
-        "全球", "出海", "海外", "跨境", "国际化", "Temu", "TikTok",
-    ],
-    "market_competition": [
-        "competition", "competitor", "market share", "price war", "rival", "exclusive",
-        "竞争", "竞品", "市场份额", "价格战", "独家", "渠道", "补贴", "份额",
-    ],
-    "risk_reputation": [
-        "risk", "safety", "trust", "outage", "breach", "labor", "boycott", "misinformation",
-        "风险", "安全", "信任", "宕机", "泄露", "劳动", "舆情", "抵制", "虚假信息",
-    ],
-}
-
-
-NEGATED_AI_PATTERNS = (
-    re.compile(r"(?:而非|并非|不是|不追|不做|不押注|无意|拒绝)[^，。；;]{0,8}(?:AI|人工智能|大模型|模型|算力)", re.I),
-    re.compile(r"(?:AI|人工智能|大模型|模型|算力)[^，。；;]{0,8}(?:并非|不是|不再|非重点|非方向)", re.I),
-    re.compile(r"\b(?:rather\s+than|not|without)\s+(?:AI|artificial intelligence|models?|compute)\b", re.I),
-)
-
-
-HIGH_VALUE_EVENT_TERMS = [
-    "launch", "release", "announce", "unveil", "open source", "open-source",
-    "general availability", "preview", "pricing", "partnership", "acquisition",
-    "investment", "earnings", "revenue", "margin", "guidance", "appoint",
-    "resign", "reorg", "restructure", "layoff", "antitrust", "lawsuit",
-    "regulation", "fine", "data center", "data-center", "data-centers", "capex", "model", "api",
-    "发布", "推出", "上线", "开源", "首发", "升级", "定价", "商业化",
-    "合作", "签署", "收购", "投资", "融资", "上市", "财报", "营收",
-    "利润", "任命", "离职", "调整", "重组", "裁员", "监管", "诉讼",
-    "罚款", "调查", "数据中心", "资本开支", "大模型", "模型", "接口",
-]
-
-
-LOW_VALUE_EVENT_TERMS = [
-    "stock price", "shares", "price target", "analyst rating", "etf",
-    "premarket", "after hours", "coupon", "discount", "deal", "shopping guide",
-    "how to", "tutorial", "step-by-step", "webinar", "certification",
-    "training", "course", "customer story", "case study", "best practices",
-    "build", "building", "using", "use case", "magic quadrant", "gartner",
-    "frost radar", "insights", "starchart", "startup forum",
-    "award", "ranking", "sponsorship", "campus", "holiday", "gift guide",
-    "movie", "series", "emmy", "trailer",
-    "股价", "股票", "港股异动", "美股异动", "目标价", "评级", "券商",
-    "杠杆", "行情", "涨跌", "ETF", "优惠", "补贴联盟", "折扣", "促销",
-    "教程", "指南", "培训", "认证", "课程", "网络研讨会", "客户案例",
-    "最佳实践", "获奖", "奖项", "榜单", "排名", "公益", "慈善",
-    "社会责任", "乡村儿童", "优秀共产党员", "党务工作者", "赞助",
-    "校园", "节日", "影视", "剧集", "预告片",
-]
-
-
-WEAK_HIGH_VALUE_TERMS = [
-    "发布", "推出", "上线", "升级", "合作", "签署", "model", "模型",
-]
-
-AUTHORITATIVE_ACTION_TERMS = [
-    "launch", "release", "announce", "unveil", "open source", "open-source",
-    "general availability", "preview",
-    "发布", "推出", "上线", "开源", "首发", "升级",
-]
-
-
-HARD_LOW_VALUE_TERMS = [
-    "港股异动", "美股异动", "目标价", "评级", "杠杆ETF", "ETF风险",
-    "优惠券", "折扣", "促销", "购物清单", "gift guide", "trailer",
-    "优秀共产党员", "党务工作者", "乡村儿童操场",
-]
-
-
-LOW_VALUE_SOURCE_HINTS = [
-    "中华网", "news.tom.com", "股市", "证券", "快讯", "滚动",
-]
-
-
-@lru_cache(maxsize=512)
-def term_pattern(needle: str) -> re.Pattern[str] | None:
-    if re.search(r"[\u4e00-\u9fff]", needle):
-        return None
-    pattern = re.escape(needle).replace(r"\ ", r"\s+")
-    return re.compile(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", flags=re.IGNORECASE)
-
-
-def contains_term(text: str, term: str) -> bool:
-    """Match ASCII terms on token boundaries and CJK phrases as substrings."""
-    value = str(text or "")
-    needle = str(term or "").strip()
-    if not value or not needle:
-        return False
-    pattern = term_pattern(needle)
-    if pattern is None:
-        return needle.lower() in value.lower()
-    return bool(pattern.search(value))
-
-
-def contains_any(text: str, terms: list[str]) -> bool:
-    return any(contains_term(text, term) for term in terms)
-
-
-@lru_cache(maxsize=8192)
-def event_quality_ok_sql(
-    title: str | None,
-    summary: str | None,
-    source_name: str | None,
-    source_type: str | None,
-    source_tier: str | None,
-    source_category: str | None,
-    event_type: str | None,
-    score: int | float | None,
-    url: str | None,
-) -> int:
-    title_text = str(title or "")
-    summary_text = str(summary or "")
-    source_text = str(source_name or "")
-    url_text = str(url or "")
-    text = " ".join([title_text, summary_text, source_text, url_text])
-    evidence_text = text
-    if "相关动态" in title_text or "配置 LLM 摘要后" in summary_text:
-        evidence_text = " ".join([source_text, url_text])
-    source_type = str(source_type or "")
-    source_tier = str(source_tier or "")
-    source_category = str(source_category or "")
-    event_type = str(event_type or "")
-    score_value = int(score or 0)
-
-    if source_type == "demo":
-        return 1
-
-    strong_high_terms = [term for term in HIGH_VALUE_EVENT_TERMS if term not in WEAK_HIGH_VALUE_TERMS]
-    has_high_value = contains_any(evidence_text, strong_high_terms)
-    has_low_value = contains_any(text, LOW_VALUE_EVENT_TERMS)
-
-    if contains_any(text, HARD_LOW_VALUE_TERMS) and not has_high_value:
-        return 0
-
-    is_authoritative = source_tier == "A" and source_type in {
-        "official_rss",
-        "official_html",
-        "sec_filings",
-        "hkex_announcements",
-    }
-    if is_authoritative and (
-        score_value >= 72
-        or (score_value >= 68 and contains_any(evidence_text, AUTHORITATIVE_ACTION_TERMS))
-    ):
-        return 1
-
-    if contains_any(str(source_name or ""), LOW_VALUE_SOURCE_HINTS) and score_value < 76 and not has_high_value:
-        return 0
-
-    if has_low_value and not has_high_value:
-        return 0
-
-    if event_type == "general":
-        return 1 if score_value >= 82 and has_high_value else 0
-
-    if (
-        not has_high_value
-        and event_type in {"ai", "platform", "organization"}
-        and source_category in {"official", "developer_docs", "product_surface"}
-    ):
-        return 0
-
-    if score_value < 72 and not has_high_value:
-        return 0
-
-    if source_tier == "C" and score_value < 72 and not has_high_value:
-        return 0
-
-    if source_type in {"public_media_html", "public_wechat_account_feed", "media_rss"} and score_value < 70 and not has_high_value:
-        return 0
-
-    if source_category in {"developer_docs", "product_surface"} and contains_any(
-        text,
-        ["how to", "tutorial", "best practices", "case study", "customer story", "training", "certification", "教程", "指南", "最佳实践", "客户案例", "培训", "认证"],
-    ) and not contains_any(
-        text,
-        ["launch", "release", "announce", "preview", "general availability", "pricing", "发布", "推出", "上线", "开源", "定价", "商业化"],
-    ):
-        return 0
-
-    if event_type == "ai" and score_value < 70 and not has_high_value:
-        return 0
-
-    return 1
-
-
-def authoritative_action_ok_sql(
-    title: str | None,
-    summary: str | None,
-    source_type: str | None,
-    source_tier: str | None,
-    score: int | float | None,
-    url: str | None,
-) -> int:
-    if str(source_tier or "") != "A":
-        return 0
-    if str(source_type or "") not in {
-        "official_rss",
-        "official_html",
-        "sec_filings",
-        "hkex_announcements",
-    }:
-        return 0
-    if int(score or 0) < 68:
-        return 0
-    evidence_text = " ".join((str(title or ""), str(summary or ""), str(url or "")))
-    return int(contains_any(evidence_text, AUTHORITATIVE_ACTION_TERMS))
-
-
-DEMO_EVENTS = [
-    {
-        "company_id": "apple",
-        "company_name": "Apple",
-        "title": "Apple 将 AI 团队与 Siri 平台线重新整合，强化端侧智能路线",
-        "summary": "演示事件：如果苹果调整 AI 与 Siri 的组织汇报线，并把端侧模型、开发者接口和服务订阅绑定到同一负责人，说明 Apple Intelligence 从功能补丁进入平台化阶段。",
-        "url": "demo://apple-ai-siri-reorg",
-        "source_name": "Demo Strategic Signal",
-        "source_type": "demo",
-        "source_tier": "B",
-        "source_category": "product_surface",
-        "credibility": 70,
-        "published_at": None,
-    },
-    {
-        "company_id": "meta",
-        "company_name": "Meta",
-        "title": "Meta 加大 AI 基础设施资本开支，同时收缩低优先级元宇宙项目",
-        "summary": "演示事件：资本开支从 Reality Labs 转向 AI 数据中心，代表资源分配的战略重心变化，需要跟踪财报、招聘和高管口径是否一致。",
-        "url": "demo://meta-ai-capex-shift",
-        "source_name": "Demo Strategic Signal",
-        "source_type": "demo",
-        "source_tier": "B",
-        "source_category": "hiring",
-        "credibility": 70,
-        "published_at": None,
-    },
-    {
-        "company_id": "bytedance",
-        "company_name": "ByteDance",
-        "title": "字节跳动将豆包、火山引擎与飞书智能体能力打包成企业 AI 方案",
-        "summary": "演示事件：如果消费级 AI 产品、云 API 和协同工具被整合销售，说明字节的 AI 战略从流量入口转向企业工作流和云服务变现。",
-        "url": "demo://bytedance-enterprise-ai-bundle",
-        "source_name": "Demo Strategic Signal",
-        "source_type": "demo",
-        "source_tier": "C",
-        "source_category": "analyst",
-        "credibility": 65,
-        "published_at": None,
-    },
-    {
-        "company_id": "alibaba",
-        "company_name": "Alibaba",
-        "title": "阿里巴巴围绕通义和阿里云重组 AI 产品线，电商业务接入统一模型能力",
-        "summary": "演示事件：云、模型和电商入口协同，代表阿里把 AI 能力从基础设施推向业务内生增长，需要观察组织、价格和客户案例。",
-        "url": "demo://alibaba-cloud-commerce-ai",
-        "source_name": "Demo Strategic Signal",
-        "source_type": "demo",
-        "source_tier": "C",
-        "source_category": "analyst",
-        "credibility": 65,
-        "published_at": None,
-    },
-    {
-        "company_id": "meituan",
-        "company_name": "Meituan",
-        "title": "美团即时零售业务调整组织架构，强化到店、到家和配送协同",
-        "summary": "演示事件：本地生活公司的战略信号常体现为组织和履约系统调整，而不是单个产品发布。需要结合招聘、财报口径和监管环境判断。",
-        "url": "demo://meituan-local-services-reorg",
-        "source_name": "Demo Strategic Signal",
-        "source_type": "demo",
-        "source_tier": "C",
-        "source_category": "top_media",
-        "credibility": 65,
-        "published_at": None,
-    },
-]
-
-
-def iso_now(hours_ago: int = 0) -> str:
-    value = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours_ago)
-    return value.replace(microsecond=0).isoformat().replace("+00:00", "Z")
-
-
-def data_freshness(finished_at: str | None, now: dt.datetime | None = None) -> dict[str, Any]:
-    current = now or dt.datetime.now(dt.timezone.utc)
-    if current.tzinfo is None:
-        current = current.replace(tzinfo=dt.timezone.utc)
-    try:
-        refreshed = dt.datetime.fromisoformat((finished_at or "").replace("Z", "+00:00"))
-        if refreshed.tzinfo is None:
-            refreshed = refreshed.replace(tzinfo=dt.timezone.utc)
-        age_hours = max(0.0, (current.astimezone(dt.timezone.utc) - refreshed.astimezone(dt.timezone.utc)).total_seconds() / 3600)
-    except (TypeError, ValueError):
-        age_hours = None
-    return {
-        "refreshed_at": finished_at or None,
-        "age_hours": round(age_hours, 1) if age_hours is not None else None,
-        "stale_after_hours": DATA_STALE_AFTER_HOURS,
-        "is_stale": age_hours is None or age_hours > DATA_STALE_AFTER_HOURS,
-    }
-
-
-def load_config() -> dict[str, Any]:
-    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
 
 class ClosingConnection(sqlite3.Connection):
@@ -1371,140 +817,6 @@ def remove_unconfigured_companies(conn: sqlite3.Connection, configured_company_i
     conn.execute(f"DELETE FROM companies WHERE id IN ({stale_placeholders})", stale_ids)
 
 
-def parse_date(value: str | None) -> str:
-    if not value:
-        return iso_now()
-    value = value.strip()
-    if not value:
-        return iso_now()
-    try:
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}Z?", value):
-            clean_date = value.rstrip("Z")
-            parsed = dt.datetime.fromisoformat(f"{clean_date}T00:00:00+00:00")
-            return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        iso_value = value.replace("Z", "+00:00")
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso_value):
-            iso_value = f"{iso_value}T00:00:00+00:00"
-        parsed = dt.datetime.fromisoformat(iso_value)
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=dt.timezone.utc)
-        return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    except Exception:
-        pass
-    for fmt in ("%B %d, %Y", "%b %d, %Y"):
-        try:
-            parsed = dt.datetime.strptime(value, fmt).replace(tzinfo=dt.timezone.utc)
-            return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        except Exception:
-            pass
-    try:
-        parsed = email.utils.parsedate_to_datetime(value)
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=dt.timezone.utc)
-        return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    except Exception:
-        return iso_now()
-
-
-def parse_date_metadata(value: str | None) -> tuple[str, str]:
-    raw = str(value or "").strip()
-    if not raw:
-        return iso_now(), "unknown"
-    has_time = bool(re.search(r"(?:T|\s)\d{1,2}:\d{2}|\d{1,2}:\d{2}:\d{2}", raw))
-    return parse_date(raw), "datetime" if has_time else "date"
-
-
-def strip_tags(value: str) -> str:
-    value = re.sub(r"<[^>]+>", " ", value or "")
-    value = html.unescape(value)
-    return re.sub(r"\s+", " ", value).strip()
-
-
-def has_cjk(value: str) -> bool:
-    return bool(re.search(r"[\u4e00-\u9fff]", value or ""))
-
-
-def compact_text(value: str, limit: int = 260) -> str:
-    value = re.sub(r"\s+", " ", value or "").strip()
-    if len(value) <= limit:
-        return value
-    return value[:limit].rstrip() + "..."
-
-
-def stable_hash(value: str) -> str:
-    return hashlib.sha256((value or "").encode("utf-8", errors="ignore")).hexdigest()
-
-
-def canonicalize_url(url: str) -> str:
-    parsed = urllib.parse.urlsplit((url or "").strip())
-    if not parsed.scheme or not parsed.netloc:
-        return (url or "").strip()
-    drop_prefixes = ("utm_",)
-    drop_names = {
-        "spm", "from", "share", "share_token", "shareid", "fbclid", "gclid",
-        "yclid", "igshid", "ref", "ref_src", "source", "rss", "output",
-    }
-    query = []
-    for key, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
-        lowered = key.lower()
-        if lowered in drop_names or any(lowered.startswith(prefix) for prefix in drop_prefixes):
-            continue
-        query.append((key, value))
-    path = parsed.path.rstrip("/") or "/"
-    return urllib.parse.urlunsplit(
-        (
-            parsed.scheme.lower(),
-            parsed.netloc.lower(),
-            path,
-            urllib.parse.urlencode(query, doseq=True),
-            "",
-        )
-    )
-
-
-def normalize_for_match(value: str) -> str:
-    value = html.unescape(value or "").lower()
-    value = re.sub(r"https?://\S+", " ", value)
-    value = re.sub(r"[\W_]+", " ", value, flags=re.UNICODE)
-    return re.sub(r"\s+", " ", value).strip()
-
-
-def text_tokens(value: str) -> set[str]:
-    normalized = normalize_for_match(value)
-    tokens = set(re.findall(r"[a-z0-9]{2,}|[\u4e00-\u9fff]{2,}", normalized))
-    stop = {
-        "the", "and", "for", "with", "from", "into", "this", "that", "will",
-        "company", "announces", "announced", "update", "news", "latest",
-    }
-    return {token for token in tokens if token not in stop}
-
-
-def token_similarity(left: str, right: str) -> float:
-    left_tokens = text_tokens(left)
-    right_tokens = text_tokens(right)
-    if not left_tokens or not right_tokens:
-        return 0.0
-    return len(left_tokens & right_tokens) / len(left_tokens | right_tokens)
-
-
-def cjk_bigrams(value: str) -> set[str]:
-    bigrams: set[str] = set()
-    for characters in re.findall(r"[\u4e00-\u9fff]+", value or ""):
-        bigrams.update(
-            characters[index:index + 2]
-            for index in range(len(characters) - 1)
-        )
-    return bigrams
-
-
-def cjk_title_similarity(left: str, right: str) -> float:
-    left_bigrams = cjk_bigrams(left)
-    right_bigrams = cjk_bigrams(right)
-    if min(len(left_bigrams), len(right_bigrams)) < 5:
-        return 0.0
-    return (2 * len(left_bigrams & right_bigrams)) / (len(left_bigrams) + len(right_bigrams))
-
-
 def same_event_action_families(value: str) -> set[str]:
     return {
         family
@@ -1624,570 +936,6 @@ def same_event_content(
         & distinctive_title_bigrams(candidate_title, topic_aliases, ignored)
     )
     return len(shared_entities) >= 1 and bool(shared_actions) and bool(distinctive_bigrams)
-
-
-def title_fingerprint(title: str) -> str:
-    normalized = normalize_for_match(title)
-    tokens = sorted(text_tokens(normalized))
-    compact = " ".join(tokens[:24]) or normalized[:120]
-    return stable_hash(compact)[:24]
-
-
-def item_content_hash(title: str, summary: str) -> str:
-    normalized = normalize_for_match(f"{title} {summary}")
-    return stable_hash(normalized)[:32]
-
-
-def event_day_from_iso(value: str) -> str:
-    try:
-        parsed = dt.datetime.fromisoformat((value or "").replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=dt.timezone.utc)
-        return parsed.astimezone(dt.timezone(dt.timedelta(hours=8))).date().isoformat()
-    except Exception:
-        return dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date().isoformat()
-
-
-def build_event_key(company_id: str, event_type: str, published_at: str, title: str, summary: str) -> str:
-    tokens = sorted(text_tokens(f"{title} {summary}"))
-    topic = " ".join(tokens[:14]) or normalize_for_match(title)[:80]
-    raw = "|".join([company_id, event_day_from_iso(published_at), event_type, topic])
-    return stable_hash(raw)[:32]
-
-
-def entity_alias_hit(text: str, alias: str) -> bool:
-    value = str(alias or "").strip()
-    normalized = normalize_for_match(value)
-    if len(normalized) < 2 or normalized in AMBIGUOUS_ENTITY_ALIASES:
-        return False
-    return contains_term(text, value)
-
-
-def company_alias_hit(text: str, company_name: str, aliases_json: str = "") -> bool:
-    candidates = [company_name]
-    try:
-        candidates.extend(json.loads(aliases_json or "[]"))
-    except Exception:
-        pass
-    for alias in candidates:
-        if entity_alias_hit(text, str(alias or "")):
-            return True
-    return False
-
-
-def company_aliases(row: sqlite3.Row) -> list[str]:
-    aliases: list[str] = []
-    try:
-        aliases = [str(alias).strip() for alias in json.loads(row["aliases_json"] or "[]")]
-    except Exception:
-        pass
-    return [str(row["name"] or "").strip(), *aliases]
-
-
-def company_identity_aliases(row: sqlite3.Row) -> list[str]:
-    aliases = company_aliases(row)
-    identity_aliases = aliases[:2]
-    if not re.search(r"[\u4e00-\u9fff]", str(row["name"] or "")):
-        chinese_alias = next((alias for alias in aliases[1:] if re.search(r"[\u4e00-\u9fff]", alias)), "")
-        if chinese_alias:
-            identity_aliases.append(chinese_alias)
-    return list(dict.fromkeys(alias for alias in identity_aliases if alias))
-
-
-def alias_match_position(text: str, alias: str) -> int | None:
-    if not entity_alias_hit(text, alias):
-        return None
-    position = normalize_for_match(text).find(normalize_for_match(alias))
-    return position if position >= 0 else None
-
-
-def explicit_subject_company_match_from_rows(rows: list[sqlite3.Row], text: str) -> sqlite3.Row | None:
-    best: tuple[tuple[int, int, str], sqlite3.Row] | None = None
-    for row in rows:
-        company_best: tuple[int, int] | None = None
-        for alias in company_identity_aliases(row):
-            position = alias_match_position(text, alias)
-            if position is None:
-                continue
-            candidate = (-position, len(normalize_for_match(alias)))
-            if company_best is None or candidate > company_best:
-                company_best = candidate
-        if company_best is None:
-            continue
-        candidate_key = (*company_best, str(row["id"]))
-        if best is None or candidate_key > best[0]:
-            best = (candidate_key, row)
-    return best[1] if best else None
-
-
-def explicit_subject_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
-    rows = conn.execute(
-        """
-        SELECT id, name, aliases_json
-        FROM companies
-        WHERE id != ?
-        ORDER BY id
-        """,
-        (PUBLIC_SOURCE_COMPANY_ID,),
-    ).fetchall()
-    return explicit_subject_company_match_from_rows(rows, text)
-
-
-def topic_company_match_from_rows(rows: list[sqlite3.Row], text: str) -> sqlite3.Row | None:
-    best: tuple[tuple[int, int, str], sqlite3.Row] | None = None
-    for row in rows:
-        score = 0
-        first_position = len(normalize_for_match(text)) + 1
-        for alias in company_aliases(row):
-            position = alias_match_position(text, alias)
-            if position is None:
-                continue
-            score += max(2, min(12, len(normalize_for_match(alias))))
-            first_position = min(first_position, position)
-        candidate_key = (-first_position, score, str(row["id"]))
-        if score and (best is None or candidate_key > best[0]):
-            best = (candidate_key, row)
-    return best[1] if best else None
-
-
-def public_source_company_match(conn: sqlite3.Connection, text: str) -> sqlite3.Row | None:
-    rows = conn.execute(
-        """
-        SELECT id, name, aliases_json
-        FROM companies
-        WHERE id != ?
-        ORDER BY id
-        """,
-        (PUBLIC_SOURCE_COMPANY_ID,),
-    ).fetchall()
-    return (
-        explicit_subject_company_match_from_rows(rows, text)
-        or topic_company_match_from_rows(rows, text)
-    )
-
-
-def repair_media_event_attribution(conn: sqlite3.Connection) -> int:
-    companies = conn.execute(
-        """
-        SELECT id, name, aliases_json
-        FROM companies
-        WHERE id != ?
-        ORDER BY id
-        """,
-        (PUBLIC_SOURCE_COMPANY_ID,),
-    ).fetchall()
-    companies_by_id = {row["id"]: row for row in companies}
-    rows = conn.execute(
-        """
-        SELECT id, company_id, title, summary, published_at, event_type
-        FROM events
-        WHERE source_type IN ('media_rss', 'public_media_html', 'public_media_rss')
-        """
-    ).fetchall()
-    source_companies = {
-        row["event_id"]: companies_by_id[row["company_id"]]
-        for row in conn.execute(
-            """
-            SELECT e.id AS event_id, MIN(c.id) AS company_id
-            FROM events e
-            JOIN event_sources es ON es.event_id = e.id
-            JOIN raw_items r ON r.id = es.raw_item_id
-            JOIN sources s ON s.id = r.source_id
-            JOIN companies c ON c.id = s.company_id
-            WHERE c.id != ?
-            GROUP BY e.id
-            """,
-            (PUBLIC_SOURCE_COMPANY_ID,),
-        ).fetchall()
-        if row["company_id"] in companies_by_id
-    }
-    repaired = 0
-    for row in rows:
-        matched = explicit_subject_company_match_from_rows(companies, str(row["title"] or ""))
-        if matched is None:
-            matched = source_companies.get(row["id"])
-        if matched is None:
-            matched = topic_company_match_from_rows(companies, str(row["title"] or ""))
-        if matched is None or matched["id"] == row["company_id"]:
-            continue
-        event_key = build_event_key(
-            str(matched["id"]),
-            str(row["event_type"] or "general"),
-            str(row["published_at"] or ""),
-            str(row["title"] or ""),
-            str(row["summary"] or ""),
-        )
-        conn.execute(
-            "UPDATE events SET company_id = ?, company_name = ?, event_key = ? WHERE id = ?",
-            (matched["id"], matched["name"], event_key, row["id"]),
-        )
-        raw_rows = conn.execute(
-            "SELECT id, title, summary, published_at FROM raw_items WHERE event_id = ?",
-            (row["id"],),
-        ).fetchall()
-        for raw in raw_rows:
-            raw_event_key = build_event_key(
-                str(matched["id"]),
-                str(row["event_type"] or "general"),
-                str(raw["published_at"] or ""),
-                str(raw["title"] or ""),
-                str(raw["summary"] or ""),
-            )
-            conn.execute(
-                "UPDATE raw_items SET company_id = ?, company_name = ?, event_key = ? WHERE id = ?",
-                (matched["id"], matched["name"], raw_event_key, raw["id"]),
-            )
-        repaired += 1
-    return repaired
-
-
-def prune_misattributed_media_events(conn: sqlite3.Connection) -> int:
-    rows = conn.execute(
-        """
-        SELECT e.id, e.title, e.summary, c.name AS company_name, c.aliases_json,
-               GROUP_CONCAT(COALESCE(r.title, '') || ' ' || COALESCE(r.summary, ''), ' ') AS raw_evidence
-        FROM events e
-        JOIN companies c ON c.id = e.company_id
-        LEFT JOIN raw_items r ON r.event_id = e.id
-        WHERE e.source_type IN ('media_rss', 'public_media_html')
-        GROUP BY e.id, e.title, e.summary, c.name, c.aliases_json
-        """
-    ).fetchall()
-    rejected: list[int] = []
-    for row in rows:
-        evidence_text = str(row["raw_evidence"] or "") or f"{row['title'] or ''} {row['summary'] or ''}"
-        if not company_alias_hit(evidence_text, row["company_name"], row["aliases_json"]):
-            rejected.append(int(row["id"]))
-    if not rejected:
-        return 0
-    placeholders = ",".join("?" for _ in rejected)
-    conn.execute(
-        f"UPDATE raw_items SET status = 'rejected_misattribution', event_id = NULL WHERE event_id IN ({placeholders})",
-        rejected,
-    )
-    conn.execute(f"DELETE FROM event_sources WHERE event_id IN ({placeholders})", rejected)
-    conn.execute(f"DELETE FROM events WHERE id IN ({placeholders})", rejected)
-    return len(rejected)
-
-
-def extract_article_text(page_html: str) -> str:
-    body = re.sub(r"(?is)<(script|style|noscript|svg).*?</\1>", " ", page_html or "")
-    paragraphs = re.findall(r"(?is)<p[^>]*>(.*?)</p>", body)
-    if paragraphs:
-        text = " ".join(strip_tags(item) for item in paragraphs)
-    else:
-        text = strip_tags(body)
-    return compact_text(text, 9000)
-
-
-def public_dns_addresses(hostname: str) -> tuple[str, ...]:
-    now = time.monotonic()
-    with PUBLIC_DNS_CACHE_LOCK:
-        cached = PUBLIC_DNS_CACHE.get(hostname)
-        if cached and now - cached[0] < PUBLIC_DNS_CACHE_TTL_SECONDS:
-            return cached[1]
-
-    for endpoint in PUBLIC_DNS_JSON_ENDPOINTS:
-        try:
-            addresses: list[str] = []
-            for record_type in ("A", "AAAA"):
-                response = requests.get(
-                    endpoint,
-                    params={"name": hostname, "type": record_type},
-                    headers={"Accept": "application/dns-json"},
-                    timeout=5,
-                )
-                response.raise_for_status()
-                payload = response.json()
-                if int(payload.get("Status", -1)) != 0:
-                    raise ValueError("public_dns_lookup_failed")
-                for answer in payload.get("Answer", []):
-                    if int(answer.get("type", 0)) not in {1, 28}:
-                        continue
-                    address = str(ipaddress.ip_address(str(answer.get("data", ""))))
-                    if address not in addresses:
-                        addresses.append(address)
-            if not addresses:
-                continue
-            result = tuple(addresses)
-            with PUBLIC_DNS_CACHE_LOCK:
-                if len(PUBLIC_DNS_CACHE) >= 512:
-                    PUBLIC_DNS_CACHE.clear()
-                PUBLIC_DNS_CACHE[hostname] = (now, result)
-            return result
-        except (KeyError, OSError, TypeError, ValueError, requests.RequestException):
-            continue
-    return ()
-
-
-def synthetic_dns_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return any(address in network for network in SYNTHETIC_DNS_NETWORKS)
-
-
-def public_http_url(
-    url: str,
-    resolver: Any = socket.getaddrinfo,
-    public_dns_resolver: Any = public_dns_addresses,
-) -> bool:
-    try:
-        parsed = urllib.parse.urlsplit(str(url or "").strip())
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            return False
-        if parsed.username or parsed.password:
-            return False
-        try:
-            literal_address = ipaddress.ip_address(parsed.hostname)
-        except ValueError:
-            literal_address = None
-        if literal_address is not None:
-            return literal_address.is_global
-        addresses = resolver(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
-        if not addresses:
-            return False
-        resolved = [ipaddress.ip_address(address[4][0]) for address in addresses]
-        if all(synthetic_dns_address(address) for address in resolved):
-            verified = [ipaddress.ip_address(address) for address in public_dns_resolver(parsed.hostname)]
-            return bool(verified) and all(address.is_global for address in verified)
-        return all(address.is_global for address in resolved)
-    except (OSError, ValueError, TypeError):
-        return False
-
-
-def fetch_public_resource(
-    url: str,
-    timeout: int = 12,
-    max_bytes: int = MAX_ARTICLE_BYTES,
-    headers: dict[str, str] | None = None,
-    allow_not_modified: bool = False,
-) -> tuple[int, dict[str, str], str, str]:
-    current = str(url or "").strip()
-    for _ in range(MAX_REDIRECTS + 1):
-        if not public_http_url(current):
-            raise ValueError("unsafe_outbound_url")
-        request_headers = {"User-Agent": "Meridian/1.0 (+security-limited research fetcher)"}
-        request_headers.update(headers or {})
-        response = requests.get(
-            current,
-            headers=request_headers,
-            timeout=timeout,
-            allow_redirects=False,
-            stream=True,
-        )
-        try:
-            response_headers = {str(key).lower(): str(value) for key, value in response.headers.items()}
-            if response.status_code == 304 and allow_not_modified:
-                return 304, response_headers, "", current
-            if response.is_redirect or response.is_permanent_redirect:
-                location = response.headers.get("Location", "")
-                if not location:
-                    raise ValueError("redirect_without_location")
-                current = urllib.parse.urljoin(current, location)
-                continue
-            response.raise_for_status()
-            content_type = response.headers.get("Content-Type", "").lower()
-            if content_type and not any(kind in content_type for kind in ("html", "text", "xml", "json")):
-                raise ValueError("unsupported_article_content_type")
-            try:
-                content_length = int(response.headers.get("Content-Length", "0") or 0)
-            except ValueError:
-                content_length = 0
-            if content_length > max_bytes:
-                raise ValueError("article_too_large")
-            chunks: list[bytes] = []
-            total = 0
-            for chunk in response.iter_content(chunk_size=64 * 1024):
-                if not chunk:
-                    continue
-                total += len(chunk)
-                if total > max_bytes:
-                    raise ValueError("article_too_large")
-                chunks.append(chunk)
-            encoding = response.encoding or "utf-8"
-            text = b"".join(chunks).decode(encoding, errors="replace")
-            return response.status_code, response_headers, text, current
-        finally:
-            response.close()
-    raise ValueError("too_many_redirects")
-
-
-def fetch_public_text(url: str, timeout: int = 12, max_bytes: int = MAX_ARTICLE_BYTES) -> str:
-    _, _, text, _ = fetch_public_resource(url, timeout=timeout, max_bytes=max_bytes)
-    return text
-
-
-def fetch_article_text(url: str) -> str:
-    try:
-        return extract_article_text(fetch_public_text(url))
-    except Exception:
-        return ""
-
-
-GOOGLE_NEWS_BROWSER_HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 Chrome/129.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-}
-
-
-def resolve_google_news_url(
-    url: str,
-    *,
-    page_fetcher: Any = fetch_public_resource,
-    poster: Any = requests.post,
-    url_validator: Any = public_http_url,
-) -> str:
-    """Resolve one opaque Google News article URL without trusting decoded output."""
-    source = str(url or "").strip()
-    parsed = urllib.parse.urlsplit(source)
-    path = [part for part in parsed.path.split("/") if part]
-    if parsed.hostname != "news.google.com" or len(path) < 2 or path[-2] not in {"articles", "read"}:
-        return source
-    token = path[-1]
-    page_html = ""
-    last_error: Exception | None = None
-    for prefix in ("articles", "rss/articles"):
-        try:
-            _, _, page_html, _ = page_fetcher(
-                f"https://news.google.com/{prefix}/{token}",
-                timeout=15,
-                max_bytes=1_500_000,
-                headers=GOOGLE_NEWS_BROWSER_HEADERS,
-            )
-            if page_html:
-                break
-        except Exception as exc:
-            last_error = exc
-    if not page_html:
-        raise ValueError("google_news_parameters_unavailable") from last_error
-    signature = re.search(r'''data-n-a-sg=["']([^"']+)''', page_html)
-    timestamp_value = re.search(r'''data-n-a-ts=["']([^"']+)''', page_html)
-    if not signature or not timestamp_value or not timestamp_value.group(1).isdigit():
-        raise ValueError("google_news_parameters_invalid")
-    inner = json.dumps([
-        "garturlreq",
-        [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1],
-         "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0],
-        token,
-        int(timestamp_value.group(1)),
-        signature.group(1),
-    ], separators=(",", ":"))
-    request_payload = {"f.req": json.dumps([[['Fbv4je', inner]]], separators=(",", ":"))}
-    endpoint = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
-    if not url_validator(endpoint):
-        raise ValueError("unsafe_outbound_url")
-    response = poster(
-        endpoint,
-        headers={**GOOGLE_NEWS_BROWSER_HEADERS, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"},
-        data=request_payload,
-        timeout=15,
-        allow_redirects=False,
-    )
-    try:
-        response.raise_for_status()
-        raw = response.text
-        if len(raw.encode("utf-8")) > 200_000 or "\n\n" not in raw:
-            raise ValueError("google_news_decode_response_invalid")
-        rows = json.loads(raw.split("\n\n", 1)[1])
-        encoded = next((row[2] for row in rows if isinstance(row, list) and len(row) > 2 and row[1] == "Fbv4je"), None)
-        decoded_payload = json.loads(encoded) if isinstance(encoded, str) else None
-        decoded = decoded_payload[1] if isinstance(decoded_payload, list) and len(decoded_payload) > 1 else ""
-        if not isinstance(decoded, str) or not url_validator(decoded):
-            raise ValueError("google_news_decoded_url_invalid")
-        return decoded
-    finally:
-        response.close()
-
-
-def fetch_article_document(url: str) -> dict[str, Any]:
-    """Return a bounded article snapshot; failures are data, never destructive updates."""
-    resolved = str(url or "").strip()
-    try:
-        resolved = resolve_google_news_url(resolved)
-        _, _, page_html, final_url = fetch_public_resource(
-            resolved, timeout=20, headers=GOOGLE_NEWS_BROWSER_HEADERS,
-        )
-        article_text = extract_article_text(page_html)
-        if len(article_text) < 300:
-            return {"status": "failed", "resolved_url": final_url, "text": "", "error_code": "article_text_too_short"}
-        return {"status": "success", "resolved_url": final_url, "text": article_text, "error_code": None}
-    except ValueError as exc:
-        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": str(exc)[:100]}
-    except requests.HTTPError as exc:
-        status = getattr(exc.response, "status_code", None)
-        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": f"http_{status}" if status else "article_http_error"}
-    except requests.RequestException:
-        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": "article_transport_error"}
-    except Exception:
-        return {"status": "failed", "resolved_url": resolved, "text": "", "error_code": "article_fetch_failed"}
-
-
-def value_has_clock_time(value: str) -> bool:
-    return bool(re.search(r"(?i)(?:T|\s)\d{1,2}:\d{2}", value or ""))
-
-
-def extract_meta_datetime(page_html: str) -> str | None:
-    candidates: list[tuple[int, str]] = []
-
-    def collect(pattern: str, base_score: int) -> None:
-        for match in re.finditer(pattern, page_html or ""):
-            value = html.unescape(match.group(1)).strip()
-            if value:
-                score = base_score + (100 if value_has_clock_time(value) else 0)
-                candidates.append((score, value))
-
-    collect(r'''(?is)"datePublished"\s*:\s*"([^"]+)"''', 90)
-    collect(
-        r"""(?is)<meta[^>]+(?:property|name)=["']article:published_time["'][^>]+content=["']([^"']+)["']""",
-        80,
-    )
-    collect(
-        r"""(?is)<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']article:published_time["']""",
-        80,
-    )
-    collect(
-        r"""(?is)<meta[^>]+(?:property|name)=["'](?:datePublished|date|pubdate|publishdate)["'][^>]+content=["']([^"']+)["']""",
-        70,
-    )
-    collect(
-        r"""(?is)<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:datePublished|date|pubdate|publishdate)["']""",
-        70,
-    )
-    collect(r"""(?is)<time[^>]+datetime=["']([^"']+)["']""", 60)
-    collect(r'''(?is)"dateCreated"\s*:\s*"([^"]+)"''', 50)
-    if not candidates:
-        plain_text = strip_tags(page_html or "")
-        match = re.search(
-            r"""(?is)Text of this article\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4})\s+(?:UPDATE|PRESS RELEASE|FEATURE|PHOTOS)""",
-            plain_text,
-        )
-        if match:
-            return html.unescape(match.group(1)).strip()
-        return None
-    return max(candidates, key=lambda item: item[0])[1]
-
-
-def fetch_article_published_at(url: str) -> str | None:
-    try:
-        raw_date = extract_meta_datetime(fetch_public_text(url))
-        if raw_date:
-            return parse_date(raw_date)
-    except Exception as exc:
-        sys.stderr.write(f"[radar] article date fetch skipped for {url}: {exc}\n")
-    return None
-
-
-def resolve_published_at(item: dict[str, Any]) -> str:
-    if item.get("published_at_strategy") == "article":
-        article_date = fetch_article_published_at(str(item.get("url", "")))
-        if article_date:
-            return article_date
-    return parse_date(str(item.get("published_at") or ""))
-
-
-def configured_llm_model() -> str:
-    return os.getenv("BIGTECH_LLM_MODEL") or PRESENTATION_LLM_MODEL
 
 
 def assessment_material(item: dict[str, Any], event_type: str, article_text: str) -> dict[str, Any]:
@@ -2836,16 +1584,6 @@ def looks_like_article_url(url: str) -> bool:
     return any(part in lowered for part in positive) or bool(re.search(r"/20\d{2}[/-]?\d{0,4}", lowered))
 
 
-GENERIC_LINK_TITLES = {
-    "about", "about us", "annual reports", "announcements", "blog", "careers",
-    "company", "contact", "events", "exec bios", "financial info", "financials",
-    "home", "investor relations", "media contacts", "news", "newsroom",
-    "press", "privacy", "quarterly earnings", "quarterly results", "read more",
-    "resources", "sec filings", "skip to content", "skip to main content",
-    "stories", "updates", "view all adobe news", "what's new",
-}
-
-
 def looks_like_article_title(title: str) -> bool:
     normalized = re.sub(r"\s+", " ", strip_tags(title or "")).strip()
     lowered = normalized.lower()
@@ -2978,18 +1716,6 @@ def ftc_items_with_gap_recovery(
     if not previous:
         return combined, "initial_backfill"
     return combined, "recovered_gap" if found_previous else "coverage_gap"
-
-
-def parse_compact_source_url(url: str) -> dict[str, str]:
-    parsed = urllib.parse.urlparse(url or "")
-    values = {"scheme": parsed.scheme, "id": parsed.netloc or parsed.path.lstrip("/")}
-    values.update({key: value[-1] for key, value in urllib.parse.parse_qs(parsed.query).items() if value})
-    return values
-
-
-def slug_text(value: str) -> str:
-    cleaned = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "-", value or "").strip("-")
-    return cleaned[:80] or stable_hash(value)[:12]
 
 
 def is_wechat_article_url(url: str) -> bool:
@@ -3732,91 +2458,6 @@ def adapter_source_items(source: sqlite3.Row, max_items: int) -> tuple[list[dict
         return [], "", "unsupported_adapter"
     payload = json.dumps(items, ensure_ascii=False, sort_keys=True)
     return items, stable_hash(payload), collection_status
-
-
-def classify_event(text: str) -> tuple[str, dict[str, int]]:
-    scores: dict[str, int] = {}
-    for event_type, words in KEYWORDS.items():
-        classification_text = text
-        if event_type == "ai":
-            for pattern in NEGATED_AI_PATTERNS:
-                classification_text = pattern.sub(" ", classification_text)
-        hits = 0
-        for word in words:
-            if contains_term(classification_text, word):
-                hits += 1
-        if hits:
-            scores[event_type] = hits
-    if not scores:
-        return "general", scores
-
-    priority = [
-        "strategy", "organization", "leadership", "capital", "regulation",
-        "ai", "platform", "local_services", "commerce", "globalization",
-        "market_competition", "risk_reputation",
-    ]
-    return max(priority, key=lambda key: (scores.get(key, 0), -priority.index(key))), scores
-
-
-def evidence_score_for(source_tier: str, credibility: int, source_count: int = 1) -> int:
-    base = {"A": 80, "B": 64, "C": 46, "D": 25}.get(source_tier, 35)
-    credibility_adjustment = max(-10, min(10, (int(credibility or 50) - 70) // 2))
-    corroboration = min(15, max(0, int(source_count or 1) - 1) * 5)
-    return max(0, min(100, base + credibility_adjustment + corroboration))
-
-
-def confidence_for_evidence(evidence_score: int) -> str:
-    if evidence_score >= 85:
-        return "高"
-    if evidence_score >= 60:
-        return "中"
-    return "低"
-
-
-def push_level_for(importance_score: int, evidence_score: int) -> str:
-    if importance_score >= 80 and evidence_score >= 60:
-        return "实时预警"
-    if importance_score >= 55:
-        return "进入日报"
-    return "观察池"
-
-
-def score_event(item: dict[str, Any]) -> tuple[int, str, str, str, str]:
-    text = f"{item['title']} {item.get('summary', '')}"
-    event_type, keyword_hits = classify_event(text)
-    credibility = int(item.get("credibility", 50))
-    source_tier = item.get("source_tier", "C")
-
-    score = 25
-    score += min(30, sum(keyword_hits.values()) * 5)
-    if event_type in {"strategy", "organization", "leadership", "capital", "regulation"}:
-        score += 25
-    elif event_type in {"ai", "platform", "local_services", "commerce", "globalization", "market_competition", "risk_reputation"}:
-        score += 15
-    if contains_any(text, HIGH_VALUE_EVENT_TERMS):
-        score += 15
-    if contains_any(text, LOW_VALUE_EVENT_TERMS):
-        score -= 25
-
-    score = max(0, min(100, score))
-    evidence_score = evidence_score_for(source_tier, credibility)
-    confidence = confidence_for_evidence(evidence_score)
-    push_level = push_level_for(score, evidence_score)
-
-    label = EVENT_TYPE_LABELS.get(event_type, "综合动态")
-    tier_label = SOURCE_TIER_LABELS.get(source_tier, source_tier)
-    if score >= 80:
-        base = "可能影响公司未来 6-24 个月资源分配、组织走向或竞争位置。"
-    elif score >= 55:
-        base = "值得进入每日简报，后续需要观察是否出现更多信源确认。"
-    else:
-        base = "相关性存在，但战略影响暂不明确，先进入观察池。"
-    why = (
-        f"{label}信号；{base}重要性 {score}/100，证据强度 {evidence_score}/100；"
-        f"来源层级：{source_tier} 类「{tier_label}」，信源基准 {credibility}/100。"
-    )
-
-    return score, event_type, confidence, push_level, why
 
 
 def prepare_event_item(item: dict[str, Any]) -> tuple[dict[str, Any], int, str, str, str, str]:
@@ -4712,24 +3353,6 @@ def rows_to_dicts(rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def query_int(
-    query: dict[str, list[str]],
-    key: str,
-    default: int,
-    minimum: int,
-    maximum: int,
-) -> int:
-    try:
-        value = int(query.get(key, [str(default)])[0] or default)
-    except (TypeError, ValueError, OverflowError):
-        value = default
-    return min(maximum, max(minimum, value))
-
-
-def escape_like_term(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 def has_supported_ai_assessment(item: dict[str, Any]) -> bool:
     return (
         str(item.get("assessment_model") or "") == PRESENTATION_LLM_MODEL
@@ -5200,12 +3823,6 @@ def specific_event_copy(item: dict[str, Any]) -> tuple[str, str] | None:
         if all(part in url_text for part in needle.split()):
             return title, summary
     return None
-
-
-GENERIC_TITLE_TOPICS = {
-    "AI", "安全", "战略", "产品", "组织", "资本财务", "综合动态", "平台生态",
-    "广告商业化", "隐私安全", "监管政策", "竞争格局",
-}
 
 
 def is_generic_display_title(title: str) -> bool:
@@ -5746,35 +4363,12 @@ def event_group_type_ids(config: dict[str, Any], group_id: str) -> list[str]:
     return []
 
 
-DECISION_CATEGORY_TO_EVENT_TYPE = {
-    "capital_finance": "capital",
-    "financial_performance": "capital",
-    "product_technology": "ai",
-    "organization_people": "organization",
-    "strategy_business": "strategy",
-    "partnership_transaction": "strategy",
-    "regulation_legal": "regulation",
-    "market_operations": "market_competition",
-    "security_incident": "risk_reputation",
-}
-
-
 def decision_read_requested() -> bool:
     return os.getenv(DECISION_READ_SOURCE_ENV, "legacy").strip().lower() == "decisions"
 
 
 def decision_database_path() -> Path:
     return Path(os.getenv(DECISION_DB_PATH_ENV, str(DATA_DIR / "meridian-decisions.db")))
-
-
-def local_event_day(value: str) -> str:
-    try:
-        parsed = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=dt.timezone.utc)
-        return parsed.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d")
-    except (TypeError, ValueError):
-        return "unknown"
 
 
 def api_decision_events(query: dict[str, list[str]]) -> dict[str, Any]:

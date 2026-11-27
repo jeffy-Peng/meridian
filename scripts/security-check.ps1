@@ -9,7 +9,7 @@ try {
   & $Python -m unittest discover -s tests -p "test_*.py"
   if ($LASTEXITCODE -ne 0) { throw "Security regression tests failed." }
 
-  & $Python -m py_compile app.py main.py
+  & $Python -m compileall -q app.py main.py meridian intelligence
   if ($LASTEXITCODE -ne 0) { throw "Python compilation failed." }
 
   node --check public/app.js
@@ -20,7 +20,7 @@ try {
 
   # B608 is reviewed separately because this project builds placeholder counts and
   # WHERE clauses from fixed internal fragments while binding every external value.
-  & $Python -m bandit -q -r main.py app.py -x tests -ll -s B608
+  & $Python -m bandit -q -r main.py app.py meridian intelligence -x tests -ll -s B608
   if ($LASTEXITCODE -ne 0) { throw "Bandit found a medium or high severity issue." }
 
   Write-Host "[security] Automated security checks passed. Review any new dynamic SQL composition during code review."

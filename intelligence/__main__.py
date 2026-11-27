@@ -104,14 +104,14 @@ def main():
         if args.command == "import":
             result = import_raw(store, args.legacy_db, limit=args.limit, event_id=args.legacy_event_id)
             if args.fetch_articles:
-                from app import fetch_article_document
+                from meridian.network import fetch_article_document
                 result["article_enrichment"] = articles.enrich_articles(
                     store, fetch_article_document, limit=args.limit,
                 )
         elif args.command == "work":
             result = Pipeline(store, ModelClient(store, args.max_calls)).work(args.limit)
         elif args.command == "enrich-articles":
-            from app import fetch_article_document
+            from meridian.network import fetch_article_document
             result = articles.enrich_articles(store, fetch_article_document, limit=args.limit)
         elif args.command == "status":
             result = read_model.status(store)

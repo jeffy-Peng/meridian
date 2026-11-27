@@ -15,6 +15,7 @@ from unittest.mock import patch
 import app
 import main as web_app
 from fastapi import HTTPException
+from meridian import network as meridian_network
 from starlette.requests import Request
 
 
@@ -764,7 +765,7 @@ class SecurityTests(unittest.TestCase):
             headers={"Location": "http://127.0.0.1/admin"},
             close=lambda: None,
         )
-        with patch.object(app, "public_http_url", side_effect=[True, False]), patch.object(
+        with patch.object(meridian_network, "public_http_url", side_effect=[True, False]), patch.object(
             app.requests, "get", return_value=response
         ):
             with self.assertRaisesRegex(ValueError, "unsafe_outbound_url"):

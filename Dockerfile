@@ -15,6 +15,7 @@ COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=meridian:meridian app.py main.py pyproject.toml ./
+COPY --chown=meridian:meridian meridian ./meridian
 COPY --chown=meridian:meridian config ./config
 COPY --chown=meridian:meridian public ./public
 COPY --chown=meridian:meridian scripts/cloud ./scripts/cloud
