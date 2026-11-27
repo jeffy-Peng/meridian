@@ -34,6 +34,7 @@ from meridian.classification import (
     score_event,
     topic_company_match_from_rows,
 )
+from meridian import db as meridian_db
 from meridian.db import (
     ClosingConnection,
     DB_PATH,
@@ -180,8 +181,8 @@ def main() -> None:
     parser.add_argument("--refresh-interval-minutes", type=int, default=0)
     args = parser.parse_args()
 
-    if args.reset and DB_PATH.exists():
-        DB_PATH.unlink()
+    if args.reset and meridian_db.DB_PATH.exists():
+        meridian_db.DB_PATH.unlink()
 
     init_db()
     sync_config()

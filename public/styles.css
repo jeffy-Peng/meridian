@@ -1112,7 +1112,7 @@ body {
     radial-gradient(circle at 78% -10%, color-mix(in srgb, var(--accent-soft) 54%, transparent), transparent 32rem),
     var(--bg);
   letter-spacing: -.01em;
-  transition: background .25s ease, color .25s ease, grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
+  transition: background-color .25s ease, color .25s ease, grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
 }
 
 body.sidebar-collapsed {
@@ -2592,15 +2592,15 @@ input::placeholder {
 }
 
 .decision-badge.is-unverified {
-  border-color: #d6a64f;
-  background: #fff7e7;
-  color: #805900;
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 
 .decision-badge.is-confirmed {
-  border-color: #7ea88f;
-  background: #edf8f1;
-  color: #285f3c;
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+  background: var(--green-soft);
+  color: var(--green);
 }
 
 .event-selected .summary {
