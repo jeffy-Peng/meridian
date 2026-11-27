@@ -11,6 +11,7 @@ from meridian.domain import (
     AMBIGUOUS_ENTITY_ALIASES,
     AUTHORITATIVE_ACTION_TERMS,
     AUTHORITATIVE_SOURCE_TYPES,
+    EVENT_STREAM_MODES,
     EVENT_TYPE_LABELS,
     HARD_LOW_VALUE_TERMS,
     HIGH_VALUE_EVENT_TERMS,
@@ -18,9 +19,13 @@ from meridian.domain import (
     LOW_VALUE_EVENT_TERMS,
     LOW_VALUE_SOURCE_HINTS,
     NEGATED_AI_PATTERNS,
+    PRESENTATION_LLM_MODEL,
     PUBLIC_SOURCE_COMPANY_ID,
+    SELECTED_EVENT_TYPES,
     SOURCE_TIER_LABELS,
+    SUPPORTED_AI_ASSESSMENT_VERSIONS,
     WEAK_HIGH_VALUE_TERMS,
+    WECHAT_SIGNAL_TYPES,
 )
 from meridian.text import build_event_key, contains_any, contains_term, normalize_for_match
 
@@ -415,3 +420,73 @@ def prune_misattributed_media_events(conn: sqlite3.Connection) -> int:
     conn.execute(f"DELETE FROM event_sources WHERE event_id IN ({placeholders})", rejected)
     conn.execute(f"DELETE FROM events WHERE id IN ({placeholders})", rejected)
     return len(rejected)
+
+
+def event_mode_filter(
+    mode: str,
+    min_score: int,
+    alias: str = "e",
+    allow_templates: bool = False,
+) -> tuple[str, list[Any], str]:
+    normalized = mode if mode in EVENT_STREAM_MODES else "selected"
+    source_type = f"COALESCE({alias}.source_type, '')"
+    source_tier = f"COALESCE({alias}.source_tier, '')"
+    source_category = f"COALESCE({alias}.source_category, '')"
+    quality_gate = (
+        f"event_quality_ok({alias}.title, {alias}.summary, {alias}.source_name, "
+        f"{source_type}, {source_tier}, {source_category}, {alias}.event_type, {alias}.score, {alias}.url) = 1"
+    )
+    template_gate = "1 = 1" if allow_templates else (
+        f"{alias}.summary NOT LIKE '%配置 LLM 摘要后%' "
+        f"AND {alias}.summary NOT LIKE '%系统已抓取原文并纳入时间线%' "
+        f"AND {alias}.title NOT LIKE '%相关动态%'"
+    )
+    llm_gate = "1 = 1" if allow_templates else (
+        f"(COALESCE({alias}.llm_required, 0) = 0 OR "
+        f"({alias}.content_origin = 'llm' AND {alias}.llm_model = '{PRESENTATION_LLM_MODEL}'))"
+    )
+    supported_versions = ",".join(str(version) for version in SUPPORTED_AI_ASSESSMENT_VERSIONS)
+    assessment_gate = (
+        f"{alias}.assessment_model = '{PRESENTATION_LLM_MODEL}' "
+        f"AND COALESCE({alias}.assessment_version, 0) IN ({supported_versions}) "
+        f"AND COALESCE({alias}.evidence_score, -1) >= 0"
+    )
+    evidence_gate = (
+        f"((COALESCE({alias}.assessment_version, 0) = 1 AND {alias}.evidence_score >= 60) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') = 'fact' AND {alias}.evidence_score >= 60) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') IN ('causal', 'mechanism', 'market') "
+        f"AND {alias}.evidence_score >= 70 AND COALESCE({alias}.evidence_independence, -1) >= 5) OR "
+        f"(COALESCE({alias}.claim_type, 'fact') = 'forecast' "
+        f"AND {alias}.evidence_score >= 75 AND COALESCE({alias}.evidence_independence, -1) >= 10))"
+    )
+    protected_action = (
+        f"authoritative_action_ok({alias}.title, {alias}.summary, {source_type}, "
+        f"{source_tier}, {alias}.score, {alias}.url) = 1"
+    )
+    converged_non_signal = (
+        f"({source_type} IN ('official_rss', 'official_html', 'sec_filings', 'hkex_announcements') "
+        f"OR {source_type} IN ('public_media_rss', 'public_media_html', 'public_wechat_account_feed') "
+        f"OR ({source_type} = 'media_rss' AND {source_tier} = 'C' "
+        f"AND {source_category} IN ('top_media', 'regulatory', 'filing')))"
+    )
+    wechat_placeholders = ",".join("?" for _ in WECHAT_SIGNAL_TYPES)
+    converged_sources = f"({converged_non_signal} OR {source_type} IN ({wechat_placeholders}))"
+    if normalized == "all":
+        return (
+            f"{converged_sources} AND {alias}.score >= ?",
+            [*WECHAT_SIGNAL_TYPES, min_score],
+            normalized,
+        )
+
+    selected_min_score = max(68, min_score)
+    placeholders = ",".join("?" for _ in SELECTED_EVENT_TYPES)
+    return (
+        f"{converged_sources} AND (("
+        f"{alias}.score >= ? "
+        f"AND ({alias}.source_tier = ? OR {alias}.score >= ? OR {alias}.event_type IN ({placeholders})) "
+        f"AND {quality_gate} AND {template_gate} AND {llm_gate} "
+        f"AND {assessment_gate} AND {evidence_gate}"
+        f") OR ({protected_action}))",
+        [*WECHAT_SIGNAL_TYPES, selected_min_score, "A", 76, *SELECTED_EVENT_TYPES],
+        normalized,
+    )

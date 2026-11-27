@@ -16,9 +16,12 @@ import app
 import main as web_app
 from fastapi import HTTPException
 from meridian import db as meridian_db
+from meridian import dedup as meridian_dedup
 from meridian import domain as meridian_domain
 from meridian import filings as meridian_filings
+from meridian import llm as meridian_llm
 from meridian import network as meridian_network
+from meridian import pipeline as meridian_pipeline
 from meridian import wechat as meridian_wechat
 from starlette.requests import Request
 
@@ -287,7 +290,7 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(ftc[0]["type"], "official_rss")
         self.assertEqual(ftc[0]["tier"], "A")
         self.assertEqual(ftc[0]["category"], "regulatory")
-        backend = (ROOT / "app.py").read_text(encoding="utf-8")
+        backend = (ROOT / "meridian" / "pipeline.py").read_text(encoding="utf-8")
         self.assertIn("f\"{item['title']} {item.get('summary', '')}\"", backend)
 
     def test_wechat_signals_are_folded_into_all_and_selected(self):
@@ -580,7 +583,7 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn(".event-selected::before", styles)
 
     def test_event_stream_defaults_to_time_and_can_sort_a_day_by_importance(self):
-        backend = (ROOT / "app.py").read_text(encoding="utf-8")
+        backend = (ROOT / "meridian" / "queries.py").read_text(encoding="utf-8")
         frontend = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         self.assertIn("event_day DESC, published_at DESC, id DESC", backend)
         self.assertNotIn("event_day DESC, display_importance DESC", backend)
@@ -926,8 +929,8 @@ class RobustnessTests(unittest.TestCase):
                         return 1, candidate
 
                     result = {"skipped": 0, "new_raw": 0, "inserted": 0, "merged": 0}
-                    with patch.object(app, "insert_raw_item", side_effect=fake_insert_raw_item), patch.object(
-                        app, "persist_event", return_value="inserted"
+                    with patch.object(meridian_pipeline, "insert_raw_item", side_effect=fake_insert_raw_item), patch.object(
+                        meridian_pipeline, "persist_event", return_value="inserted"
                     ):
                         app.process_source_items(
                             connection,
@@ -1191,7 +1194,7 @@ class RobustnessTests(unittest.TestCase):
                         }
 
                     statuses = []
-                    with patch.object(app, "localize_event_content", side_effect=source_content):
+                    with patch.object(meridian_llm, "localize_event_content", side_effect=source_content):
                         for item, event_type in zip(items, event_types):
                             raw_item_id, prepared = app.insert_raw_item(connection, source_id, item)
                             prepared["_event_type"] = event_type
@@ -1328,8 +1331,8 @@ class RobustnessTests(unittest.TestCase):
                         }
 
                     with (
-                        patch.object(app, "find_duplicate_event", return_value=None),
-                        patch.object(app, "localize_event_content", side_effect=source_content),
+                        patch.object(meridian_dedup, "find_duplicate_event", return_value=None),
+                        patch.object(meridian_llm, "localize_event_content", side_effect=source_content),
                     ):
                         for item in items:
                             raw_item_id, prepared = app.insert_raw_item(connection, source_id, item)
@@ -1364,7 +1367,7 @@ class RobustnessTests(unittest.TestCase):
                         """,
                         (app.configured_llm_model(), app.AI_ASSESSMENT_VERSION, event_id),
                     )
-                    with patch.object(app, "llm_localize_event", return_value=None):
+                    with patch.object(meridian_llm, "llm_localize_event", return_value=None):
                         app.update_event_evidence(connection, event_id, reassess_ai=True)
                     evidence_reason = connection.execute(
                         "SELECT evidence_reason FROM events WHERE id = ?",
@@ -1518,22 +1521,22 @@ class RobustnessTests(unittest.TestCase):
             "type": "wechat_account_feed",
             "url": "wechat-account://registry?account=ExampleTech&role=company_official&verified=1",
         }
-        with patch.object(app, "wechat_ingestion_status", return_value="wechat_not_logged_in"):
+        with patch.object(meridian_wechat, "wechat_ingestion_status", return_value="wechat_not_logged_in"):
             items, page_hash, status = app.adapter_source_items(source, 10)
         self.assertEqual(items, [])
         self.assertEqual(page_hash, "")
         self.assertEqual(status, "wechat_not_logged_in")
 
-        with patch.object(app, "wechat_ingestion_status", return_value="ready"), patch.object(
-            app, "wechat_account_items", return_value=[]
+        with patch.object(meridian_wechat, "wechat_ingestion_status", return_value="ready"), patch.object(
+            meridian_wechat, "wechat_account_items", return_value=[]
         ):
             items, page_hash, status = app.adapter_source_items(source, 10)
         self.assertEqual(items, [])
         self.assertTrue(page_hash)
         self.assertEqual(status, "no_recent_articles")
 
-        with patch.object(app, "wechat_ingestion_status", return_value="ready"), patch.object(
-            app, "wechat_account_items", side_effect=app.WechatAccountNotFoundError("ExampleTech")
+        with patch.object(meridian_wechat, "wechat_ingestion_status", return_value="ready"), patch.object(
+            meridian_wechat, "wechat_account_items", side_effect=app.WechatAccountNotFoundError("ExampleTech")
         ):
             items, page_hash, status = app.adapter_source_items(source, 10)
         self.assertEqual(items, [])
@@ -1636,10 +1639,10 @@ class RobustnessTests(unittest.TestCase):
                     self.assertEqual(connection.execute("SELECT COUNT(*) FROM source_checks").fetchone()[0], 0)
 
     def test_llm_circuit_breaker_skips_repeated_requests(self):
-        with patch.object(app, "LLM_CIRCUIT_OPEN", True):
+        with patch.object(meridian_llm, "LLM_CIRCUIT_OPEN", True):
             result = app.llm_localize_event({}, "general", "")
             self.assertIsNone(result)
-            self.assertEqual(app.LLM_LAST_ERROR, "llm_circuit_open")
+            self.assertEqual(meridian_llm.LLM_LAST_ERROR, "llm_circuit_open")
 
     def test_deepseek_flash_generates_structured_compressed_summary(self):
         response = SimpleNamespace(
@@ -1788,7 +1791,7 @@ class RobustnessTests(unittest.TestCase):
         }))
 
     def test_generated_summary_is_shortened_only_at_sentence_boundaries(self):
-        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        source = (ROOT / "meridian" / "llm.py").read_text(encoding="utf-8")
         self.assertEqual(app.AI_ASSESSMENT_VERSION, 3)
         self.assertIn("120-220 个中文字符、2-3 个完整句子", source)
         self.assertIn("never above 240", source)
@@ -1848,7 +1851,7 @@ class RobustnessTests(unittest.TestCase):
                         "importance_reason": "仅调整现有功能，影响范围和资源承诺有限。",
                         "evidence_reason": "来自公司官方公告，动作和发布时间均可核验。",
                     }
-                    with patch.object(app, "localize_event_content", return_value=localized) as localize:
+                    with patch.object(meridian_llm, "localize_event_content", return_value=localized) as localize:
                         self.assertEqual(app.persist_event(connection, item), "inserted")
                     localize.assert_called_once()
                     row = connection.execute(
