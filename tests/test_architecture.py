@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import ast
-import json
-import re
 import unittest
 from pathlib import Path
 
@@ -142,7 +140,6 @@ class ArchitectureGuardTests(unittest.TestCase):
     def test_internal_scripts_and_evaluation_do_not_depend_on_app_facade(self):
         files = [
             ROOT / "evaluation" / "harness.py",
-            ROOT / "scripts" / "build-bootstrap.py",
             ROOT / "scripts" / "source-retrieval-pilot.py",
         ]
         for path in files:
@@ -177,25 +174,25 @@ class ArchitectureGuardTests(unittest.TestCase):
         self.assertIn("meridian", security_check)
         self.assertIn("intelligence", security_check)
 
-    def test_security_headers_match_across_python_caddy_and_vercel(self):
+    def test_security_headers_match_between_python_and_caddy(self):
         caddyfile = (ROOT / "deploy" / "cloud" / "Caddyfile").read_text(encoding="utf-8")
-        vercel = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-        vercel_headers = {
-            item["key"]: item["value"]
-            for block in vercel.get("headers", [])
-            if block.get("source") == "/(.*)"
-            for item in block.get("headers", [])
-        }
         for name, value in domain.SECURITY_HEADERS.items():
             with self.subTest(header=name):
                 self.assertIn(f'{name} "{value}"', caddyfile)
-                self.assertEqual(vercel_headers.get(name), value)
 
     def test_intelligence_ssot_and_prompt_files_are_consistent(self):
         self.assertIs(api_adapter.PUBLIC_STATES, policy.PUBLIC_STATES)
+        active_prompt_files: set[Path] = set()
         for task in llm_client.PROMPT_VERSIONS:
             path, _version = llm_client.prompt_path(task)
             self.assertTrue(path.is_file(), f"Missing active prompt file for task {task}: {path}")
+            active_prompt_files.add(path.resolve())
+        actual_prompt_files = {path.resolve() for path in (ROOT / "intelligence" / "prompts").glob("*.txt")}
+        self.assertEqual(
+            actual_prompt_files,
+            active_prompt_files,
+            "Remove unreferenced legacy prompt files from intelligence/prompts/.",
+        )
 
     def test_sources_config_integrity_and_company_metadata_parity(self):
         config = domain.load_config()

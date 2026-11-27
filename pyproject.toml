@@ -1,6 +1,6 @@
 [project]
-name = "bigtech-radar"
-version = "0.1.0"
+name = "meridian"
+version = "1.15.0"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi==0.139.0",
@@ -8,6 +8,3 @@ dependencies = [
   "defusedxml==0.7.1",
   "uvicorn==0.35.0",
 ]
-
-[tool.vercel]
-entrypoint = "main:app"

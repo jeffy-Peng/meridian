@@ -25,14 +25,11 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parent
 _configured_runtime_db = os.getenv("BIGTECH_RADAR_DB_PATH", "").strip()
-USE_BUNDLED_DB = os.getenv("VERCEL") == "1" and not _configured_runtime_db
 RUNTIME_DB = Path(
     _configured_runtime_db
-    or (ROOT / "radar.db" if USE_BUNDLED_DB else Path(tempfile.gettempdir()) / "bigtech_radar.db")
+    or Path(tempfile.gettempdir()) / "bigtech_radar.db"
 )
 os.environ["BIGTECH_RADAR_DB_PATH"] = str(RUNTIME_DB)
-if USE_BUNDLED_DB:
-    os.environ["MERIDIAN_DB_READ_ONLY"] = "1"
 
 import app as radar  # noqa: E402,F401  # keep compatibility attribute
 from meridian import db as meridian_db  # noqa: E402
@@ -52,7 +49,7 @@ def configured_allowed_hosts() -> list[str]:
         for item in os.getenv("MERIDIAN_ALLOWED_HOSTS", "").split(",")
         if item.strip()
     ]
-    defaults = ["meridian.jeffy.cc", "*.vercel.app", "localhost", "127.0.0.1", "testserver"]
+    defaults = ["meridian.jeffy.cc", "localhost", "127.0.0.1", "testserver"]
     return list(dict.fromkeys([*configured, *defaults]))
 
 
@@ -109,11 +106,8 @@ def feedback_smtp_password() -> str:
 
 def request_client_key(request: Request) -> str:
     address = request.client.host if request.client else "unknown"
-    if os.getenv("VERCEL") == "1":
-        forwarded = (
-            request.headers.get("x-vercel-forwarded-for", "")
-            or request.headers.get("x-forwarded-for", "")
-        ).split(",", 1)[0].strip()
+    if os.getenv("MERIDIAN_CLOUD_MODE") == "1":
+        forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
         if forwarded:
             address = forwarded
     try:
@@ -148,7 +142,7 @@ def same_origin_request(request: Request) -> bool:
     parsed = urlparse(origin)
     if parsed.username or parsed.password or parsed.scheme not in {"http", "https"}:
         return False
-    if os.getenv("VERCEL") == "1" and parsed.scheme != "https":
+    if os.getenv("MERIDIAN_CLOUD_MODE") == "1" and parsed.scheme != "https":
         return False
     return parsed.netloc.lower() == host
 
@@ -233,10 +227,6 @@ def ensure_runtime_db() -> None:
         return
     with _runtime_lock:
         if _runtime_initialized:
-            return
-        if USE_BUNDLED_DB:
-            _validate_read_only_db("bundled database snapshot")
-            _runtime_initialized = True
             return
         if os.getenv("MERIDIAN_DB_READ_ONLY") == "1":
             _validate_read_only_db("runtime database")

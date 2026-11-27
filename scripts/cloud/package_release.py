@@ -9,7 +9,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('app.py', 'main.py', 'requirements.txt', 'pyproject.toml', 'Dockerfile',
-         '.dockerignore', 'compose.yaml', 'README.md', 'SECURITY.md', 'AGENTS.md', 'vercel.json', '.vercelignore')
+         '.dockerignore', 'compose.yaml', 'README.md', 'SECURITY.md', 'AGENTS.md')
 DIRECTORIES = ('meridian', 'config', 'public', 'intelligence', 'evaluation', 'tests', 'scripts', 'deploy', 'docs')
 
 

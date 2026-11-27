@@ -45,7 +45,7 @@ The daily backup timer runs at roughly 03:15 Beijing time. Initial encrypted off
 
 A failed publication restores the previous application containers; it retains the pre-update database backup. Arbitrary future schema migrations may require a deliberate data restore, so review migrations before publishing. Code rollback alone is not proof of database compatibility.
 
-Manual rollback: read `/var/lib/meridian/state/previous-release`, stop the writer, point `/opt/meridian/current` to that verified directory, and restart **only api, web and scheduler** with that image tag. Preserve shared Caddy and WeRSS. Verify API readiness and data integrity. Do not use the old generic `ops.sh deploy` / `activate-release.sh` path for normal publication, because it manages the entire Compose stack.
+Manual rollback: read `/var/lib/meridian/state/previous-release`, stop the writer, point `/opt/meridian/current` to that verified directory, and restart **only api, web and scheduler** with that image tag. Preserve shared Caddy and WeRSS. Verify API readiness and data integrity. Do not use the old generic `ops.sh deploy` path for normal publication, because it manages the entire Compose stack.
 
 ## Known external limitations
 

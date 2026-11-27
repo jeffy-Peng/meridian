@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.14.4">
+  <meta name="app-version" content="1.15.0">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20261012-1">
+  <link rel="stylesheet" href="/styles.css?v=20261127-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -118,13 +118,22 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.14.4</strong>
+            <strong>v1.15.0</strong>
           </div>
-            <time datetime="2026-10-12">2026.10.12</time>
+            <time datetime="2026-11-27">2026.11.27</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.14.4">
+          <li class="release-entry current" data-version="1.15.0">
+            <div class="release-meta"><strong>v1.15.0</strong><time datetime="2026-11-27">2026.11.27</time></div>
+            <h3>架构规整与界面细节修复</h3>
+            <ul>
+              <li>按职责拆分并统一后端核心模块，移除已停用的旧部署配置与冗余历史脚本。</li>
+              <li>修复深色模式下的画布背景、品牌文字与状态标签对比度，统一筛选框下拉箭头表现。</li>
+              <li>更新方法面板的云端每小时刷新说明，清理重复信源并补齐自动化架构防回归检查。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.14.4">
             <div class="release-meta"><strong>v1.14.4</strong><time datetime="2026-10-12">2026.10.12</time></div>
             <h3>首页加载与卡片样式优化</h3>
             <ul>
@@ -413,6 +422,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20261012-1"></script>
+  <script src="/app.js?v=20261127-1"></script>
 </body>
 </html>

@@ -91,6 +91,7 @@ function preferredTheme() {
 }
 
 function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
   document.body.dataset.theme = theme;
   if (themeToggle) {
     themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
@@ -448,7 +449,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20261012-1`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20261127-1`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 

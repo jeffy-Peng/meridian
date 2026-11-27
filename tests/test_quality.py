@@ -270,11 +270,11 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.14.4">', html)
-        self.assertIn('class="release-entry current" data-version="1.14.4"', html)
+        self.assertIn('<meta name="app-version" content="1.15.0">', html)
+        self.assertIn('class="release-entry current" data-version="1.15.0"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20261012-1", html)
+        self.assertIn("20261127-1", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -562,7 +562,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20261012-1', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20261127-1', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -614,7 +614,7 @@ class SecurityTests(unittest.TestCase):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.14.4")
+        self.assertEqual(versions[0], "1.15.0")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -660,33 +660,19 @@ class SecurityTests(unittest.TestCase):
     def test_html_shell_is_not_cached_between_releases(self):
         server_source = (ROOT / "main.py").read_text(encoding="utf-8")
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
-        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-        root_headers = next(item["headers"] for item in config["headers"] if item["source"] == "/")
+        caddyfile = (ROOT / "deploy" / "cloud" / "Caddyfile").read_text(encoding="utf-8")
         self.assertNotIn("StaticFiles", server_source)
-        self.assertIn({"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}, root_headers)
-        self.assertIn("20261012-1", html)
+        self.assertIn('header @html Cache-Control "public, max-age=0, must-revalidate"', caddyfile)
+        self.assertIn("20261127-1", html)
 
     def test_first_load_fetches_live_data_in_parallel(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
-        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-        bootstrap = json.loads((ROOT / "public" / "bootstrap.json").read_text(encoding="utf-8"))
         deploy_source = (ROOT / "scripts" / "deploy-cloud.ps1").read_text(encoding="utf-8")
-        self.assertEqual(config["regions"], ["hkg1"])
-        self.assertIn(
-            {"source": "/", "destination": "/index.html", "permanent": False},
-            config["redirects"],
-        )
         self.assertNotIn('fetchJson("/bootstrap.json', source)
         self.assertIn("Promise.all([loadOverview(), loadHotTopics(), loadEvents()])", source)
         self.assertIn("security-check.ps1", deploy_source)
         self.assertIn("publish-release.sh", deploy_source)
-        self.assertIn("overview", bootstrap)
-        self.assertLessEqual(len(bootstrap["hot_topics"]["items"]), 5)
-        self.assertLessEqual(len(bootstrap["events"]["items"]), 20)
-        self.assertEqual(bootstrap["overview"]["default_mode"], "all")
-        self.assertEqual(bootstrap["events"]["mode"]["id"], "all")
-        self.assertTrue(all("is_selected" in item for item in bootstrap["events"]["items"]))
         self.assertIn("正在加载今日关键动态", html)
         self.assertIn("正在加载最新事件", html)
         fallback = web_app.root()
@@ -712,7 +698,7 @@ class SecurityTests(unittest.TestCase):
             headers={"origin": "https://meridian.jeffy.cc", "host": "meridian.jeffy.cc"},
             client=SimpleNamespace(host="203.0.113.10"),
         )
-        with patch.dict("os.environ", {"VERCEL": "1"}, clear=False):
+        with patch.dict("os.environ", {"MERIDIAN_CLOUD_MODE": "1"}, clear=False):
             self.assertTrue(web_app.same_origin_request(request))
             request.headers["origin"] = "http://meridian.jeffy.cc"
             self.assertFalse(web_app.same_origin_request(request))
@@ -830,9 +816,14 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn("secret-internal-detail", status["message"])
 
     def test_deployment_excludes_local_credentials_and_runtime_files(self):
-        ignored = (ROOT / ".vercelignore").read_text(encoding="utf-8")
-        for pattern in (".env", "data/", "logs/", "outputs/", "tests/", "scripts/"):
-            self.assertIn(pattern, ignored)
+        dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+        for pattern in (".env*", "*.db", "tests/", "evaluation/"):
+            self.assertIn(pattern, dockerignore)
+        packager = (ROOT / "scripts" / "cloud" / "package_release.py").read_text(encoding="utf-8")
+        self.assertIn("'.db'", packager)
+        self.assertIn("'.env'", packager)
+        for excluded_dir in ("'data'", "'logs'", "'outputs'"):
+            self.assertNotIn(excluded_dir, packager)
 
 
 class RobustnessTests(unittest.TestCase):

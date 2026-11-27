@@ -22,7 +22,6 @@ Meridian 是一个面向中外科技公司的战略情报时间线。它把官�
 - `main.py`：云端 FastAPI 入口；API 只读访问持久数据库，并处理反馈限流与邮件投递。
 - `intelligence/`：独立的本地影子事件决策流水线（仅依赖 `meridian.network`）。
 - `public/`：Caddy 与静态网页容器提供的无框架前端；云端首页读取实时 API，信源目录按需加载。
-- `scripts/build-bootstrap.py`：本地快照工具；生产发布不使用本地数据快照。
 - `config/sources.json`：公司、实体别名、主题、来源和来源分级。
 - `scripts/deploy-cloud.ps1`：本地代码快照、测试验证、云端构建、备份和发布。
 - `scripts/cloud/scheduler.py`：云端每小时采集和 LLM 整理。
@@ -58,7 +57,7 @@ X-Meridian-Refresh-Token: <token>
 
 ## 微信接入
 
-复制 `data/wechat-rss.env.example.ps1` 为本地环境文件并填写凭据。该文件已被 Git 和 Vercel 排除。
+复制 `data/wechat-rss.env.example.ps1` 为本地环境文件并填写凭据。该文件已被 Git 和云端发布包排除。
 
 公众号身份统一登记在数据库的 `wechat_accounts` 名录中，采集通道仍通过关联的 `sources` 运行。名录会在 `sync_config()` 时从现有企业公众号和公共媒体公众号配置自动生成并去重，因此账号身份、可信度和关注主题不会与某一个采集工具绑定。`GET /api/wechat/accounts` 可查看完整名录、最近采集状态和历史原始材料数量。
 
@@ -105,7 +104,7 @@ SEC 官方接口要求自动访问者声明身份。把 `SEC_CONTACT_EMAIL` 写�
 
 生产采集、最多 30 条 DeepSeek 内容压缩和持久数据库写入由腾讯云调度器每小时执行，不依赖本机在线。API 使用只读连接；调度器为日常写入者，超过 2 小时未刷新时页面显示过期警告。
 
-Windows 的 Meridian Hourly Refresh 已禁用，旧定时任务修复和 Vercel 发布脚本会直接停止。修改产品代码后使用 `scripts/deploy-cloud.ps1`；它不会在本机先抓取生产数据。云端最近运行状态位于 `/var/lib/meridian/state/scheduler-health.json`，每日备份由 `meridian-backup.timer` 执行。
+Windows 的 Meridian Hourly Refresh 已禁用，旧定时任务修复和 Vercel 发布脚本已清理移除。修改产品代码后使用 `scripts/deploy-cloud.ps1`；它不会在本机先抓取生产数据。云端最近运行状态位于 `/var/lib/meridian/state/scheduler-health.json`，每日备份由 `meridian-backup.timer` 执行。
 
 ## 主要 API
 

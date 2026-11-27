@@ -50,13 +50,13 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
 
-    def test_invalid_bundled_snapshot_returns_service_unavailable(self):
+    def test_invalid_read_only_snapshot_returns_service_unavailable(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
             db_path.touch()
             with patch.object(meridian_db, "DB_PATH", db_path), patch.object(
-                main, "USE_BUNDLED_DB", True
-            ), patch.object(main, "_runtime_initialized", False), patch.dict(
+                main, "_runtime_initialized", False
+            ), patch.dict(
                 os.environ, {"MERIDIAN_DB_READ_ONLY": "1"}, clear=False
             ):
                 response = TestClient(main.api, raise_server_exceptions=False).get("/api/overview")

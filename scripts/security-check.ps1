@@ -15,7 +15,7 @@ try {
   node --check public/app.js
   if ($LASTEXITCODE -ne 0) { throw "Frontend syntax check failed." }
 
-  & $Python -m pip_audit -r requirements.txt --progress-spinner off
+  & $Python -m pip_audit -r requirements.txt --no-deps --disable-pip --progress-spinner off
   if ($LASTEXITCODE -ne 0) { throw "Dependency audit found a vulnerability or could not complete." }
 
   # B608 is reviewed separately because this project builds placeholder counts and
