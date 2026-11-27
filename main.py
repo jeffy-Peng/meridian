@@ -35,6 +35,7 @@ if USE_BUNDLED_DB:
     os.environ["MERIDIAN_DB_READ_ONLY"] = "1"
 
 import app as radar  # noqa: E402
+from meridian import db as meridian_db  # noqa: E402
 
 
 api = FastAPI(title="Meridian API", docs_url=None, redoc_url=None, openapi_url=None)
@@ -219,30 +220,30 @@ def ensure_runtime_db() -> None:
         if _runtime_initialized:
             return
         if USE_BUNDLED_DB:
-            if not radar.DB_PATH.is_file():
+            if not meridian_db.DB_PATH.is_file():
                 raise RuntimeDatabaseUnavailable("bundled database snapshot is missing")
             try:
-                with radar.connect() as conn:
+                with meridian_db.connect() as conn:
                     conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
             except sqlite3.Error as exc:
                 raise RuntimeDatabaseUnavailable("bundled database snapshot is invalid") from exc
             _runtime_initialized = True
             return
         if os.getenv("MERIDIAN_DB_READ_ONLY") == "1":
-            if not radar.DB_PATH.is_file():
+            if not meridian_db.DB_PATH.is_file():
                 raise RuntimeDatabaseUnavailable("runtime database is missing")
             try:
-                with radar.connect() as conn:
+                with meridian_db.connect() as conn:
                     conn.execute("SELECT 1 FROM events LIMIT 1").fetchone()
             except sqlite3.Error as exc:
                 raise RuntimeDatabaseUnavailable("runtime database is invalid") from exc
             _runtime_initialized = True
             return
         bundled_db = ROOT / "radar.db"
-        if bundled_db.exists() and radar.DB_PATH.resolve() != bundled_db.resolve():
-            radar.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        if bundled_db.exists() and meridian_db.DB_PATH.resolve() != bundled_db.resolve():
+            meridian_db.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
-                dir=radar.DB_PATH.parent,
+                dir=meridian_db.DB_PATH.parent,
                 prefix="meridian-db-",
                 suffix=".tmp",
                 delete=False,
@@ -250,7 +251,7 @@ def ensure_runtime_db() -> None:
                 temporary = Path(handle.name)
             try:
                 shutil.copyfile(bundled_db, temporary)
-                os.replace(temporary, radar.DB_PATH)
+                os.replace(temporary, meridian_db.DB_PATH)
             finally:
                 temporary.unlink(missing_ok=True)
         radar.init_db()

@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from meridian import db as meridian_db  # noqa: E402
 import app  # noqa: E402
 
 
@@ -15,23 +16,8 @@ TARGET = ROOT / "public" / "bootstrap.json"
 
 
 def build_bootstrap() -> dict[str, object]:
-    app.DB_PATH = ROOT / "radar.db"
-    return {
-        "overview": app.api_overview(),
-        "hot_topics": app.api_events({
-            "mode": ["selected"],
-            "sort": ["hot"],
-            "day": ["today"],
-            "page": ["1"],
-            "page_size": ["5"],
-        }),
-        "events": app.api_events({
-            "mode": ["all"],
-            "sort": ["time"],
-            "page": ["1"],
-            "page_size": ["20"],
-        }),
-    }
+    meridian_db.DB_PATH = ROOT / "radar.db"
+    return app.api_runtime_bootstrap()
 
 
 def main() -> None:

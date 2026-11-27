@@ -13,6 +13,7 @@ from unittest.mock import patch
 import app
 import main
 from fastapi.testclient import TestClient
+from meridian import db as meridian_db
 from scripts.cloud import scheduler, storage
 
 
@@ -53,7 +54,7 @@ class CloudApiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
             db_path.touch()
-            with patch.object(main.radar, "DB_PATH", db_path), patch.object(
+            with patch.object(meridian_db, "DB_PATH", db_path), patch.object(
                 main, "USE_BUNDLED_DB", True
             ), patch.object(main, "_runtime_initialized", False), patch.dict(
                 os.environ, {"MERIDIAN_DB_READ_ONLY": "1"}, clear=False
@@ -65,7 +66,7 @@ class CloudApiTests(unittest.TestCase):
     def test_readiness_opens_the_persistent_database(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with patch.dict(os.environ, {"MERIDIAN_DB_READ_ONLY": "1"}, clear=False), patch.object(
                     main, "_runtime_initialized", False
@@ -91,7 +92,7 @@ class CloudStorageTests(unittest.TestCase):
     def test_backup_verify_and_restore_round_trip(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            with self.configured_storage(root), patch.object(app, "DB_PATH", storage.RADAR_DB):
+            with self.configured_storage(root), patch.object(meridian_db, "DB_PATH", storage.RADAR_DB):
                 storage.RADAR_DB.parent.mkdir(parents=True)
                 storage.WERSS_ROOT.mkdir(parents=True)
                 app.init_db()

@@ -4,11 +4,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+from meridian import classification as meridian_classification
+from meridian import db as meridian_db
 
 
 class HomepageQueryTests(unittest.TestCase):
     def test_all_stream_evaluates_selection_only_for_the_returned_page(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(app, 'DB_PATH', Path(directory) / 'radar.db'):
+        with tempfile.TemporaryDirectory() as directory, patch.object(meridian_db, 'DB_PATH', Path(directory) / 'radar.db'):
             app.init_db()
             with app.connect() as conn:
                 conn.execute("INSERT INTO companies(id,name,aliases_json,themes_json) VALUES ('example','Example','[]','[]')")
@@ -21,7 +23,7 @@ class HomepageQueryTests(unittest.TestCase):
                     [(f'Example launches model {i}', 'An official model release.', f'https://example.com/{i}',
                       '2026-10-12T00:00:00+00:00', '2026-10-12T00:00:00+00:00', f'event-{i}') for i in range(60)],
                 )
-            with patch.object(app, 'event_quality_ok_sql', wraps=app.event_quality_ok_sql) as quality:
+            with patch.object(meridian_classification, 'event_quality_ok_sql', wraps=meridian_classification.event_quality_ok_sql) as quality:
                 result = app.api_events({'mode': ['all'], 'page_size': ['5'], 'page': ['2']})
             self.assertEqual(result['pagination']['total'], 60)
             self.assertEqual([item['event_key'] for item in result['items']], [f'event-{i}' for i in range(54, 49, -1)])

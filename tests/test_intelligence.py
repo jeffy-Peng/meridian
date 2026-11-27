@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+from meridian import db as meridian_db
 from intelligence import articles, context, evidence, read_model, review, validation
 from intelligence.api_adapter import DecisionSnapshotUnavailable, load_decision_items
 from intelligence.classification import classify
@@ -151,7 +152,7 @@ class PipelineTests(StoreCase):
         snapshot = load_decision_items(self.store.path)
         self.assertEqual(snapshot[0]["decision_state"], "important_unverified")
         radar = Path(self.temp.name) / "radar.db"
-        with patch.object(app, "DB_PATH", radar):
+        with patch.object(meridian_db, "DB_PATH", radar):
             app.init_db()
             with app.connect() as conn:
                 conn.execute("INSERT INTO companies(id,name,aliases_json,themes_json) VALUES('bytedance','字节跳动','[]','[]')")
@@ -180,7 +181,7 @@ class PipelineTests(StoreCase):
 
     def test_missing_decision_snapshot_falls_back_explicitly(self):
         radar = Path(self.temp.name) / "radar.db"
-        with patch.object(app, "DB_PATH", radar):
+        with patch.object(meridian_db, "DB_PATH", radar):
             app.init_db()
             with patch.dict("os.environ", {
                 app.DECISION_READ_SOURCE_ENV: "decisions",

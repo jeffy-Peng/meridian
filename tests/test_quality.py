@@ -15,7 +15,11 @@ from unittest.mock import patch
 import app
 import main as web_app
 from fastapi import HTTPException
+from meridian import db as meridian_db
+from meridian import domain as meridian_domain
+from meridian import filings as meridian_filings
 from meridian import network as meridian_network
+from meridian import wechat as meridian_wechat
 from starlette.requests import Request
 
 
@@ -51,7 +55,7 @@ class ClassificationTests(unittest.TestCase):
     def test_explicit_subject_precedes_a_mentioned_model_brand(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with app.connect() as connection:
                     connection.execute(
@@ -302,7 +306,7 @@ class ClassificationTests(unittest.TestCase):
     def test_visibility_health_reports_the_unfiltered_review_queue(self):
         with tempfile.TemporaryDirectory() as tmp:
             database = Path(tmp) / "visibility.db"
-            with patch.object(app, "DB_PATH", database):
+            with patch.object(meridian_db, "DB_PATH", database):
                 app.init_db()
                 now = app.iso_now()
                 with app.connect() as conn:
@@ -383,7 +387,7 @@ class ClassificationTests(unittest.TestCase):
     def test_selected_stream_applies_claim_specific_evidence_thresholds(self):
         with tempfile.TemporaryDirectory() as tmp:
             database = Path(tmp) / "claims.db"
-            with patch.object(app, "DB_PATH", database):
+            with patch.object(meridian_db, "DB_PATH", database):
                 app.init_db()
                 now = app.iso_now()
                 with app.connect() as conn:
@@ -689,7 +693,7 @@ class SecurityTests(unittest.TestCase):
     def test_read_only_database_mode_blocks_writes(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with patch.dict("os.environ", {"MERIDIAN_DB_READ_ONLY": "1"}, clear=False):
                     with app.connect() as connection:
@@ -804,7 +808,7 @@ class SecurityTests(unittest.TestCase):
             )
 
     def test_search_wildcards_are_treated_as_text(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(app, "DB_PATH", Path(directory) / "radar.db"):
+        with tempfile.TemporaryDirectory() as directory, patch.object(meridian_db, "DB_PATH", Path(directory) / "radar.db"):
             app.init_db()
             result = app.api_events({"q": ["%"], "page": ["1"], "page_size": ["5"]})
             baseline = app.api_events({"page": ["1"], "page_size": ["5"]})
@@ -812,7 +816,7 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(app.escape_like_term("%_\\"), "\\%\\_\\\\")
 
     def test_public_status_never_returns_internal_probe_errors(self):
-        app.WECHAT_WERSS_CAPABILITY_CACHE.update({"checked_at": 0.0, "data": None})
+        meridian_wechat.WECHAT_WERSS_CAPABILITY_CACHE.update({"checked_at": 0.0, "data": None})
         with patch.dict(
             "os.environ",
             {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001", "WECHAT_WERSS_USERNAME": "", "WECHAT_WERSS_PASSWORD": ""},
@@ -886,7 +890,7 @@ class RobustnessTests(unittest.TestCase):
     def test_public_source_matches_company_mentioned_only_in_summary(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with app.connect() as connection:
                     connection.executemany(
@@ -962,7 +966,7 @@ class RobustnessTests(unittest.TestCase):
         with patch.dict("os.environ", {"SEC_CONTACT_EMAIL": "ops@example.com"}, clear=False), patch.object(
             app.requests, "get", return_value=response
         ) as get, patch.object(app.time, "sleep"):
-            app.SEC_LAST_REQUEST_AT = 0.0
+            meridian_filings.SEC_LAST_REQUEST_AT = 0.0
             items = app.sec_company_items("sec://0000320193", 2)
 
         self.assertEqual(len(items), 1)
@@ -980,7 +984,7 @@ class RobustnessTests(unittest.TestCase):
         with patch.object(app.requests, "get", side_effect=[transient, malformed]) as get, patch.object(
             app.time, "sleep"
         ):
-            app.SEC_LAST_REQUEST_AT = 0.0
+            meridian_filings.SEC_LAST_REQUEST_AT = 0.0
             with self.assertRaisesRegex(ValueError, "sec_submissions_invalid_response"):
                 app.sec_company_items("sec://0000320193", 1)
         self.assertEqual(get.call_count, 2)
@@ -1012,12 +1016,12 @@ class RobustnessTests(unittest.TestCase):
             },
             raise_for_status=lambda: None,
         )
-        app.HKEX_ACTIVE_STOCK_CACHE = None
+        meridian_filings.HKEX_ACTIVE_STOCK_CACHE = None
         try:
             with patch.object(app.requests, "get", side_effect=[stock_response, announcement_response]) as get:
                 items = app.hkex_announcement_items("hkex://00700?days=7", 1)
         finally:
-            app.HKEX_ACTIVE_STOCK_CACHE = None
+            meridian_filings.HKEX_ACTIVE_STOCK_CACHE = None
 
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["title"], "Next Day Disclosure Return")
@@ -1041,7 +1045,7 @@ class RobustnessTests(unittest.TestCase):
     def test_event_filter_combines_multiple_companies(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 now = app.iso_now()
                 with app.connect() as connection:
@@ -1117,7 +1121,7 @@ class RobustnessTests(unittest.TestCase):
     def test_cross_type_event_deduplication_keeps_distinct_same_company_news(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 now = app.iso_now()
                 aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
@@ -1224,7 +1228,7 @@ class RobustnessTests(unittest.TestCase):
     def test_single_product_partnership_requires_the_same_counterparty(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with app.connect() as connection:
                     aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
@@ -1268,7 +1272,7 @@ class RobustnessTests(unittest.TestCase):
     def test_recent_duplicate_consolidation_migrates_existing_evidence(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 now = app.iso_now()
                 aliases = ["ByteDance", "字节跳动", "飞书", "豆包", "火山引擎"]
@@ -1409,7 +1413,7 @@ class RobustnessTests(unittest.TestCase):
                 }],
                 "public_sources": [],
             }
-            with patch.object(app, "DB_PATH", db_path), patch.object(app, "load_config", return_value=config):
+            with patch.object(meridian_db, "DB_PATH", db_path), patch.object(meridian_domain, "load_config", return_value=config):
                 app.init_db()
                 with app.connect() as connection:
                     connection.execute(
@@ -1493,7 +1497,7 @@ class RobustnessTests(unittest.TestCase):
                 }],
                 "public_sources": [],
             }
-            with patch.object(app, "DB_PATH", db_path), patch.object(app, "load_config", return_value=config):
+            with patch.object(meridian_db, "DB_PATH", db_path), patch.object(meridian_domain, "load_config", return_value=config):
                 app.init_db()
                 app.sync_config()
                 with app.connect() as connection:
@@ -1576,7 +1580,7 @@ class RobustnessTests(unittest.TestCase):
         )
 
         with patch.dict("os.environ", {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001"}), patch.object(
-            app, "werss_headers", return_value={"Authorization": "Bearer test"}
+            meridian_wechat, "werss_headers", return_value={"Authorization": "Bearer test"}
         ), patch.object(app.requests, "get", side_effect=[local_list, global_search, feed]) as get_mock, patch.object(
             app.requests, "post", return_value=added
         ) as post_mock:
@@ -1600,7 +1604,7 @@ class RobustnessTests(unittest.TestCase):
             json=lambda: {"data": {"list": [{"fakeid": "abc", "nickname": "财新我闻"}]}},
         )
         with patch.dict("os.environ", {"WECHAT_WERSS_BASE_URL": "http://127.0.0.1:8001"}), patch.object(
-            app, "werss_headers", return_value={"Authorization": "Bearer test"}
+            meridian_wechat, "werss_headers", return_value={"Authorization": "Bearer test"}
         ), patch.object(app.requests, "get", side_effect=[empty_local_list, partial_search]), patch.object(
             app.requests, "post"
         ) as post_mock:
@@ -1612,7 +1616,7 @@ class RobustnessTests(unittest.TestCase):
     def test_unconfigured_company_cleanup_removes_sources_and_checks(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with app.connect() as connection:
                     connection.execute(
@@ -1796,7 +1800,7 @@ class RobustnessTests(unittest.TestCase):
     def test_every_new_event_requires_ai_compression_even_at_low_score(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             db_path = Path(temp_dir) / "radar.db"
-            with patch.object(app, "DB_PATH", db_path):
+            with patch.object(meridian_db, "DB_PATH", db_path):
                 app.init_db()
                 with app.connect() as connection:
                     connection.execute(
