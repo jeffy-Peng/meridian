@@ -15,8 +15,12 @@ Meridian 是一个面向中外科技公司的战略情报时间线。它把官�
 
 ## 架构
 
-- `app.py`：SQLite 数据模型、抓取、归因、分类、评分、本地 HTTP 服务和 API。
-- `main.py`：云端 FastAPI 入口；API 只读访问持久数据库。
+核心后端按严格单向分层组织在 `meridian/` 包中，模块边界与自动化防回归约束见 [`docs/architecture.md`](docs/architecture.md)：
+
+- `meridian/`：领域策略（`domain`）、文本与相似度（`text`）、SSRF 抓取（`network`）、归因分类与质量门禁（`classification`）、SQLite 存储与配置同步（`db`）、去重（`dedup`）、RSS/HTML/监管公告/微信适配器（`feeds`/`filings`/`wechat`）、LLM 结构化评审（`llm`）、采集刷新流水线（`pipeline`）、展示修饰（`presentation`）、只读查询 API（`queries`）及本地 HTTP 服务（`server`）。
+- `app.py`：薄 CLI 入口与部署兼容门面（`--serve` / `--refresh` / `--enrich`）。
+- `main.py`：云端 FastAPI 入口；API 只读访问持久数据库，并处理反馈限流与邮件投递。
+- `intelligence/`：独立的本地影子事件决策流水线（仅依赖 `meridian.network`）。
 - `public/`：Caddy 与静态网页容器提供的无框架前端；云端首页读取实时 API，信源目录按需加载。
 - `scripts/build-bootstrap.py`：本地快照工具；生产发布不使用本地数据快照。
 - `config/sources.json`：公司、实体别名、主题、来源和来源分级。

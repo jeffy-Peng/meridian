@@ -17,6 +17,8 @@ class CloudReleaseTests(unittest.TestCase):
             root = Path(directory)
             for name in package.FILES:
                 (root / name).write_text('test\n', encoding='utf-8')
+            (root / 'meridian').mkdir()
+            (root / 'meridian/domain.py').write_text('ROOT = None\n')
             (root / 'scripts').mkdir()
             (root / 'scripts/credential.env.ps1').write_text('secret')
             (root / 'scripts/state.db').write_bytes(b'database')
@@ -27,6 +29,7 @@ class CloudReleaseTests(unittest.TestCase):
             self.assertFalse((staged / 'radar.db').exists())
             self.assertFalse((staged / 'scripts/credential.env.ps1').exists())
             self.assertFalse((staged / 'scripts/state.db').exists())
+            self.assertTrue((staged / 'meridian/domain.py').exists())
             self.assertTrue((staged / 'scripts/code.py').exists())
 
     def test_failed_validation_cannot_be_packaged(self):
