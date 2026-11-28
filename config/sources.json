@@ -325,7 +325,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -337,7 +337,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -349,7 +349,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -482,7 +482,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -494,7 +494,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -506,7 +506,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -663,7 +663,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -675,7 +675,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -687,7 +687,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -853,7 +853,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -865,7 +865,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -877,7 +877,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1030,7 +1030,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1172,7 +1172,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1206,7 +1206,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -1217,7 +1217,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -1383,7 +1383,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1417,7 +1417,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -1569,7 +1569,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -1591,7 +1591,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -1794,7 +1794,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -1875,7 +1875,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1887,7 +1887,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -1960,7 +1960,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2122,7 +2122,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2134,7 +2134,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -2156,7 +2156,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -2279,7 +2279,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2291,7 +2291,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -2302,7 +2302,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -2413,19 +2413,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
-          "max_items": 5,
-          "date_strategy": "feed",
-          "scope": "core_wechat"
-        },
-        {
-          "name": "微信公众号：快手",
-          "url": "wechat-account://newrank?provider=newrank&account=%E5%BF%AB%E6%89%8B&role=company_official&verified=1&days=7",
-          "type": "wechat_account_feed",
-          "tier": "A",
-          "category": "wechat_account",
-          "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2437,7 +2425,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -2572,7 +2560,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2584,7 +2572,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -2595,7 +2583,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -2687,7 +2675,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2768,7 +2756,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -2849,7 +2837,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -3284,7 +3272,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -3295,7 +3283,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         },
@@ -3306,7 +3294,7 @@
           "tier": "A",
           "category": "product_surface",
           "credibility": 88,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed"
         }
@@ -3398,7 +3386,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -3479,7 +3467,7 @@
           "tier": "A",
           "category": "wechat_account",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
@@ -4279,7 +4267,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4290,7 +4278,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4301,7 +4289,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4312,7 +4300,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4323,7 +4311,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4334,7 +4322,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4345,7 +4333,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4356,7 +4344,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4367,7 +4355,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 80,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4378,7 +4366,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 78,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4389,7 +4377,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 78,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4400,7 +4388,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 77,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4411,7 +4399,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 77,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4422,7 +4410,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 76,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4433,7 +4421,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 76,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4444,7 +4432,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4455,7 +4443,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 73,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4466,7 +4454,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4477,7 +4465,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4488,7 +4476,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4499,7 +4487,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4510,7 +4498,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 73,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4521,7 +4509,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4532,7 +4520,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 73,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4543,7 +4531,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4554,7 +4542,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4565,7 +4553,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4576,7 +4564,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4587,7 +4575,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4598,7 +4586,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 73,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4609,7 +4597,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4620,7 +4608,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 74,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     },
@@ -4631,7 +4619,7 @@
       "tier": "C",
       "category": "public_media",
       "credibility": 75,
-      "enabled": true,
+      "enabled": false,
       "max_items": 8,
       "date_strategy": "feed"
     }

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -526,6 +527,39 @@ def seed_demo_events() -> int:
     return inserted
 
 
+def wechat_refresh_interval_seconds() -> int:
+    try:
+        return max(0, int(os.getenv("MERIDIAN_WECHAT_REFRESH_INTERVAL_SECONDS", "14400")))
+    except ValueError:
+        return 14400
+
+
+def wechat_request_delay_seconds() -> float:
+    try:
+        return max(0.0, float(os.getenv("MERIDIAN_WECHAT_REQUEST_DELAY_SECONDS", "1.5")))
+    except ValueError:
+        return 1.5
+
+
+def wechat_source_in_cooldown(check: Any, now: dt.datetime | None = None) -> bool:
+    interval = wechat_refresh_interval_seconds()
+    if interval <= 0 or not check:
+        return False
+    if check["last_status"] not in {"ok", "same_hash", "no_recent_articles"}:
+        return False
+    checked_at = str(check["last_checked_at"] or "").strip()
+    if not checked_at:
+        return False
+    try:
+        parsed = dt.datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return False
+    reference = now or dt.datetime.now(dt.timezone.utc)
+    return (reference - parsed).total_seconds() < interval
+
+
 def refresh_sources() -> dict[str, Any]:
     llm.LLM_CIRCUIT_OPEN = False
     if not REFRESH_LOCK.acquire(blocking=False):
@@ -533,6 +567,7 @@ def refresh_sources() -> dict[str, Any]:
 
     started_at = iso_now()
     wechat.WECHAT_ACCOUNT_FETCH_CACHE.clear()
+    wechat_live_fetches = 0
     base_headers = {"User-Agent": "BigTechRadarMVP/0.6 (+incremental source monitoring; contact: local research prototype)"}
     result: dict[str, Any] = {
         "checked": 0,
@@ -573,10 +608,20 @@ def refresh_sources() -> dict[str, Any]:
                 try:
                     if source["type"] in ADAPTER_SOURCE_TYPES:
                         max_items = max(1, int(source["max_items"] or 20))
+                        is_wechat_account = source["type"] in {"wechat_account_feed", "public_wechat_account_feed"}
+                        if is_wechat_account and wechat_source_in_cooldown(check):
+                            result["unchanged"] += 1
+                            continue
                         if source["type"] == "wechat_search":
                             time.sleep(0.8)
+                        elif is_wechat_account and wechat_live_fetches > 0 and os.getenv("WECHAT_WERSS_BASE_URL", "").strip():
+                            delay = wechat_request_delay_seconds()
+                            if delay > 0 and wechat.wechat_ingestion_status() == "ready":
+                                time.sleep(delay)
                         items, page_hash, adapter_status = adapter_source_items(source, max_items)
-                        if source["type"] in {"wechat_account_feed", "public_wechat_account_feed"} and adapter_status != "ok":
+                        if is_wechat_account and adapter_status in {"ok", "no_recent_articles"}:
+                            wechat_live_fetches += 1
+                        if is_wechat_account and adapter_status != "ok":
                             successful_empty_check = adapter_status in {"no_recent_articles", "covered_by_parent"}
                             result["unchanged" if successful_empty_check else "skipped"] += 1
                             db.upsert_source_check(

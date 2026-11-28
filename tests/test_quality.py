@@ -1463,9 +1463,10 @@ class RobustnessTests(unittest.TestCase):
             "白鲸出海", "霞光社", "窄播", "增长黑盒",
             "晚点Auto", "汽车商业评论", "半导体行业观察",
         }
-        self.assertEqual(configured_count, 92)
+        self.assertEqual(configured_count, 91)
         self.assertEqual(len(accounts), 91)
         self.assertEqual(len({item["account_key"] for item in accounts}), 91)
+        self.assertEqual(sum(1 for item in accounts if item["enabled"] == 1), 15)
         self.assertTrue(all(item["account_name"] for item in accounts))
         self.assertTrue(any(item["role"] == "public_media" for item in accounts))
         public_account_names = {
@@ -1474,6 +1475,16 @@ class RobustnessTests(unittest.TestCase):
             if item["owner_company_id"] == app.PUBLIC_SOURCE_COMPANY_ID
         }
         self.assertTrue(expected_public_accounts.issubset(public_account_names))
+
+    def test_wechat_cooldown_skips_recently_checked_sources_but_retries_logged_out(self):
+        now = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+        recent_ok = {"last_status": "ok", "last_checked_at": "2026-11-28T10:30:00Z"}
+        stale_ok = {"last_status": "ok", "last_checked_at": "2026-11-28T06:00:00Z"}
+        logged_out = {"last_status": "wechat_not_logged_in", "last_checked_at": "2026-11-28T11:30:00Z"}
+        with patch.dict("os.environ", {"MERIDIAN_WECHAT_REFRESH_INTERVAL_SECONDS": "14400"}, clear=False):
+            self.assertTrue(meridian_pipeline.wechat_source_in_cooldown(recent_ok, now=now))
+            self.assertFalse(meridian_pipeline.wechat_source_in_cooldown(stale_ok, now=now))
+            self.assertFalse(meridian_pipeline.wechat_source_in_cooldown(logged_out, now=now))
 
     def test_sync_config_builds_wechat_account_registry(self):
         with tempfile.TemporaryDirectory() as temp_dir:

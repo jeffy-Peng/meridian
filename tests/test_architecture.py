@@ -198,10 +198,6 @@ class ArchitectureGuardTests(unittest.TestCase):
         config = domain.load_config()
         companies = config.get("companies", [])
         seen_ids: set[str] = set()
-        # Known legacy duplicate tested by test_wechat_account_registry_deduplicates_configured_accounts.
-        allowed_duplicate_urls = {
-            ("kuaishou", "wechat-account://newrank?provider=newrank&account=%E5%BF%AB%E6%89%8B&role=company_official&verified=1&days=7"),
-        }
         for company in companies:
             company_id = company["id"]
             self.assertNotIn(company_id, seen_ids, f"Duplicate company id: {company_id}")
@@ -213,8 +209,7 @@ class ArchitectureGuardTests(unittest.TestCase):
             for source in company.get("sources", []):
                 url = str(source.get("url") or "").strip()
                 self.assertTrue(url, f"Empty source url under {company_id}")
-                if (company_id, url) not in allowed_duplicate_urls:
-                    self.assertNotIn(url, seen_urls, f"Duplicate source url under {company_id}: {url}")
+                self.assertNotIn(url, seen_urls, f"Duplicate source url under {company_id}: {url}")
                 seen_urls.add(url)
                 self.assertIn(source.get("tier"), {"A", "B", "C", "D"})
                 self.assertTrue(str(source.get("type") or "").strip())

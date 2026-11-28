@@ -178,6 +178,40 @@ class CloudSchedulerTests(unittest.TestCase):
                 scheduler.write_state({"status": "ok", "finished_at": "now"})
                 self.assertEqual(json.loads(state_file.read_text(encoding="utf-8"))["status"], "ok")
 
+    def test_scheduler_wechat_logout_alert_throttles_and_resets_on_recovery(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            alert_file = Path(temp_dir) / "wechat-alert.json"
+            sent: list[tuple[str, str]] = []
+            env = {
+                "WECHAT_WERSS_BASE_URL": "http://werss:8001",
+                "FEEDBACK_SMTP_HOST": "smtp.gmail.com",
+                "FEEDBACK_SMTP_USER": "user@example.com",
+                "FEEDBACK_SMTP_PASSWORD": "secret",
+                "FEEDBACK_TO_EMAIL": "user@example.com",
+                "MERIDIAN_WECHAT_ALERT_COOLDOWN_SECONDS": "86400",
+            }
+            with patch.object(scheduler, "WECHAT_ALERT_STATE_FILE", alert_file), patch.dict(
+                os.environ, env, clear=False
+            ):
+                first = scheduler.maybe_notify_wechat_logout(
+                    status_provider=lambda: {"code": "wechat_not_logged_in", "wechat_login": False},
+                    email_sender=lambda subject, body: sent.append((subject, body)),
+                )
+                second = scheduler.maybe_notify_wechat_logout(
+                    status_provider=lambda: {"code": "wechat_not_logged_in", "wechat_login": False},
+                    email_sender=lambda subject, body: sent.append((subject, body)),
+                )
+                recovered = scheduler.maybe_notify_wechat_logout(
+                    status_provider=lambda: {"code": "ready", "wechat_login": True},
+                    email_sender=lambda subject, body: sent.append((subject, body)),
+                )
+                third = scheduler.maybe_notify_wechat_logout(
+                    status_provider=lambda: {"code": "wechat_not_logged_in", "wechat_login": False},
+                    email_sender=lambda subject, body: sent.append((subject, body)),
+                )
+            self.assertEqual((first, second, recovered, third), ("sent", "suppressed", "ok", "sent"))
+            self.assertEqual(len(sent), 2)
+
 
 class CloudComposeTests(unittest.TestCase):
     def test_cloud_static_assets_use_versioned_cache_headers(self):
