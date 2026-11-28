@@ -15,6 +15,7 @@ from meridian.domain import (
     DEMO_EVENTS,
     DUPLICATE_EVENT_LOOKBACK_DAYS,
     DUPLICATE_EVENT_WINDOW_HOURS,
+    FTC_PRESS_RELEASE_LIST_URL,
     FTC_PRESS_RELEASE_RSS_URL,
     MAX_FEED_BYTES,
     MAX_REFRESH_ERROR_RATIO,
@@ -659,7 +660,8 @@ def refresh_sources() -> dict[str, Any]:
                     source_status = "ok"
                     cursor_url = ""
                     cursor_published_at = ""
-                    if source["url"] == FTC_PRESS_RELEASE_RSS_URL and parsed_items:
+                    is_ftc_source = source["url"] in {FTC_PRESS_RELEASE_RSS_URL, FTC_PRESS_RELEASE_LIST_URL}
+                    if is_ftc_source and parsed_items:
                         cursor_url = parsed_items[0].get("url", "")
                         cursor_published_at = parsed_items[0].get("published_at", "")
                         parsed_items, source_status = feeds.ftc_items_with_gap_recovery(
@@ -670,7 +672,7 @@ def refresh_sources() -> dict[str, Any]:
                         conn,
                         source,
                         source_id,
-                        parsed_items[:max_items] if source["url"] != FTC_PRESS_RELEASE_RSS_URL else parsed_items,
+                        parsed_items[:max_items] if not is_ftc_source else parsed_items,
                         result,
                     )
                     db.upsert_source_check(

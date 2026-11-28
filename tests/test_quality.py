@@ -287,9 +287,9 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(len(aihot), 1)
         self.assertEqual(aihot[0]["type"], "public_media_rss")
         self.assertEqual(aihot[0]["tier"], "C")
-        ftc = [source for source in config["public_sources"] if source["url"] == "https://www.ftc.gov/feeds/press-release.xml"]
+        ftc = [source for source in config["public_sources"] if source["url"] == "https://www.ftc.gov/news-events/news/press-releases"]
         self.assertEqual(len(ftc), 1)
-        self.assertEqual(ftc[0]["type"], "official_rss")
+        self.assertEqual(ftc[0]["type"], "official_html")
         self.assertEqual(ftc[0]["tier"], "A")
         self.assertEqual(ftc[0]["category"], "regulatory")
         backend = (ROOT / "meridian" / "pipeline.py").read_text(encoding="utf-8")
@@ -857,6 +857,9 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual([item["title"] for item in items], ["Newest release", "Middle release"])
         self.assertEqual(items[1]["summary"], "Meta is named here.")
         self.assertEqual(fetcher.call_count, 1)
+
+        direct_items = app.parse_source_items(page_html, app.FTC_PRESS_RELEASE_LIST_URL)
+        self.assertEqual([item["title"] for item in direct_items], ["Middle release", "Old release"])
 
     def test_ftc_unresolved_gap_is_explicit(self):
         rss_items = [{

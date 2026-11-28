@@ -182,6 +182,10 @@ def parse_html_links(page_html: str, base_url: str) -> list[dict[str, str]]:
 
 
 def parse_source_items(body: str, source_url: str) -> list[dict[str, str]]:
+    if canonicalize_url(source_url) == canonicalize_url(FTC_PRESS_RELEASE_LIST_URL):
+        ftc_items = parse_ftc_press_release_page(body)
+        if ftc_items:
+            return ftc_items
     try:
         feed_items = parse_rss(body)
         if feed_items:

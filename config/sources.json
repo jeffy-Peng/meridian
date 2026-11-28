@@ -283,18 +283,6 @@
           "scope": "reference"
         },
         {
-          "name": "Apple SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
-        },
-        {
           "name": "SEC filings",
           "url": "sec://0000320193",
           "type": "sec_filings",
@@ -450,18 +438,6 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core"
-        },
-        {
-          "name": "Meta SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001326801&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
         },
         {
           "name": "SEC filings",
@@ -645,18 +621,6 @@
           "scope": "core"
         },
         {
-          "name": "Alphabet SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001652044&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
-        },
-        {
           "name": "SEC filings",
           "url": "sec://0001652044",
           "type": "sec_filings",
@@ -727,6 +691,17 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
+        },
+        {
+          "name": "Google DeepMind",
+          "url": "https://deepmind.google/blog/rss.xml",
+          "type": "official_rss",
+          "credibility": 96,
+          "tier": "A",
+          "category": "official",
+          "enabled": true,
+          "max_items": 15,
+          "date_strategy": "feed"
         }
       ]
     },
@@ -790,15 +765,14 @@
         },
         {
           "name": "Azure Updates",
-          "url": "https://azure.microsoft.com/updates/",
-          "type": "reference",
-          "tier": "B",
+          "url": "https://www.microsoft.com/releasecommunications/api/v2/azure/rss",
+          "type": "official_rss",
+          "credibility": 92,
+          "tier": "A",
           "category": "product_surface",
-          "credibility": 86,
-          "enabled": false,
-          "date_strategy": "feed",
-          "max_items": 2,
-          "scope": "reference"
+          "enabled": true,
+          "max_items": 15,
+          "date_strategy": "feed"
         },
         {
           "name": "Azure Blog",
@@ -823,18 +797,6 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core"
-        },
-        {
-          "name": "Microsoft SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
         },
         {
           "name": "SEC filings",
@@ -919,6 +881,17 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
+        },
+        {
+          "name": "GitHub Blog · AI & ML",
+          "url": "https://github.blog/ai-and-ml/feed/",
+          "type": "official_rss",
+          "credibility": 92,
+          "tier": "A",
+          "category": "engineering_blog",
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "feed"
         }
       ]
     },
@@ -1013,18 +986,6 @@
           "max_items": 6,
           "date_strategy": "feed",
           "scope": "core"
-        },
-        {
-          "name": "Amazon SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001018724&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
         },
         {
           "name": "SEC filings",
@@ -1296,18 +1257,6 @@
       ],
       "sources": [
         {
-          "name": "阿里巴巴投资者关系/公告",
-          "url": "https://www.alibabagroup.com/en-US/ir-filings",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
-        {
           "name": "阿里巴巴新闻中心",
           "url": "https://www.alibabagroup.com/news",
           "type": "official_html",
@@ -1506,25 +1455,13 @@
       ],
       "sources": [
         {
-          "name": "腾讯控股投资者关系/公告",
-          "url": "https://www.tencent.com/en-us/investors.html",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
-        {
           "name": "腾讯新闻中心",
           "url": "https://www.tencent.com/zh-cn/media/news.html",
-          "type": "official_html",
+          "type": "reference",
           "tier": "A",
           "category": "official",
           "credibility": 90,
-          "enabled": true,
+          "enabled": false,
           "date_strategy": "article",
           "max_items": 8,
           "scope": "core"
@@ -1693,18 +1630,6 @@
         "organization"
       ],
       "sources": [
-        {
-          "name": "美团投资者关系/公告",
-          "url": "https://about.meituan.com/investor-relations",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
         {
           "name": "美团新闻中心",
           "url": "https://about.meituan.com/news",
@@ -1896,18 +1821,6 @@
       ],
       "sources": [
         {
-          "name": "PDD 投资者关系/SEC",
-          "url": "https://investor.pddholdings.com/",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
-        {
           "name": "拼多多/PDD 核心媒体 RSS",
           "url": "https://news.google.com/rss/search?q=%28PDD+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+Temu+OR+%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
           "type": "media_rss",
@@ -2007,11 +1920,11 @@
         {
           "name": "网易投资者关系新闻",
           "url": "https://ir.netease.com/news-releases",
-          "type": "official_html",
+          "type": "reference",
           "tier": "A",
           "category": "official",
           "credibility": 96,
-          "enabled": true,
+          "enabled": false,
           "max_items": 8,
           "date_strategy": "article",
           "scope": "core"
@@ -2051,6 +1964,28 @@
           "max_items": 5,
           "date_strategy": "feed",
           "scope": "core_wechat"
+        },
+        {
+          "name": "HKEX announcements",
+          "url": "hkex://09999?days=45",
+          "type": "hkex_announcements",
+          "credibility": 98,
+          "tier": "A",
+          "category": "filing",
+          "enabled": true,
+          "max_items": 15,
+          "date_strategy": "feed"
+        },
+        {
+          "name": "SEC filings",
+          "url": "sec://0001110646",
+          "type": "sec_filings",
+          "credibility": 98,
+          "tier": "A",
+          "category": "filing",
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "feed"
         }
       ]
     },
@@ -2084,18 +2019,6 @@
         "ads"
       ],
       "sources": [
-        {
-          "name": "百度投资者关系/公告",
-          "url": "https://ir.baidu.com/",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
         {
           "name": "百度新闻中心",
           "url": "https://home.baidu.com/index.html",
@@ -2266,18 +2189,6 @@
       ],
       "sources": [
         {
-          "name": "京东投资者关系/公告",
-          "url": "https://ir.jd.com/",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
-        {
           "name": "京东招聘",
           "url": "https://campus.jd.com/",
           "type": "reference",
@@ -2423,18 +2334,6 @@
         "globalization"
       ],
       "sources": [
-        {
-          "name": "快手投资者关系/公告",
-          "url": "https://ir.kuaishou.com/",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
         {
           "name": "快手招聘",
           "url": "https://zhaopin.kuaishou.cn/",
@@ -2583,18 +2482,6 @@
       ],
       "sources": [
         {
-          "name": "小米投资者关系/公告",
-          "url": "https://company.mi.com/en-us/ir/indexContent/index.html",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
-        {
           "name": "小米新闻中心",
           "url": "https://www.mi.com/global/discover/newsroom",
           "type": "official_html",
@@ -2733,18 +2620,6 @@
         "capital"
       ],
       "sources": [
-        {
-          "name": "携程投资者关系/公告",
-          "url": "https://investors.trip.com/",
-          "type": "filing_html",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 98,
-          "enabled": false,
-          "date_strategy": "article",
-          "max_items": 3,
-          "scope": "reference"
-        },
         {
           "name": "携程/Trip.com 核心媒体 RSS",
           "url": "https://news.google.com/rss/search?q=%28Trip.com+OR+%E6%90%BA%E7%A8%8B+OR+Ctrip+OR+%E5%8E%BB%E5%93%AA%E5%84%BF+OR+%E5%90%8C%E7%A8%8B%E7%AB%9E%E4%BA%89%29+%28AI+OR+strategy+OR+earnings+OR+regulation+OR+product+OR+cloud+OR+commerce+OR+organization+OR+leadership+OR+investment+OR+acquisition+OR+lawsuit+OR+antitrust+OR+%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8+OR+%E5%8F%8D%E5%9E%84%E6%96%AD+OR+%E7%BB%84%E7%BB%87%E6%9E%B6%E6%9E%84+OR+%E9%AB%98%E7%AE%A1+OR+%E8%B4%A2%E6%8A%A5+OR+%E7%9B%91%E7%AE%A1%29+when%3A45d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
@@ -3063,18 +2938,6 @@
           "scope": "core"
         },
         {
-          "name": "NVIDIA SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
-          "scope": "reference"
-        },
-        {
           "name": "SEC filings",
           "url": "sec://0001045810",
           "type": "sec_filings",
@@ -3167,18 +3030,6 @@
           "enabled": false,
           "date_strategy": "feed",
           "max_items": 2,
-          "scope": "reference"
-        },
-        {
-          "name": "Tesla SEC 8-K Filings",
-          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=8-K&dateb=&owner=exclude&count=5&output=atom",
-          "type": "filing_rss",
-          "tier": "A",
-          "category": "filing",
-          "credibility": 99,
-          "enabled": false,
-          "max_items": 3,
-          "date_strategy": "feed",
           "scope": "reference"
         },
         {
@@ -3805,11 +3656,11 @@
         {
           "name": "xAI News",
           "url": "https://x.ai/news",
-          "type": "official_html",
+          "type": "reference",
           "tier": "A",
           "category": "official",
           "credibility": 92,
-          "enabled": true,
+          "enabled": false,
           "max_items": 10,
           "date_strategy": "article",
           "scope": "core"
@@ -3849,6 +3700,17 @@
           "max_items": 2,
           "date_strategy": "article",
           "scope": "reference"
+        },
+        {
+          "name": "xAI Python SDK Releases",
+          "url": "https://github.com/xai-org/xai-sdk-python/releases.atom",
+          "type": "official_rss",
+          "credibility": 94,
+          "tier": "A",
+          "category": "developer_docs",
+          "enabled": true,
+          "max_items": 10,
+          "date_strategy": "feed"
         }
       ]
     },
@@ -4278,8 +4140,8 @@
   "public_sources": [
     {
       "name": "FTC Press Releases",
-      "url": "https://www.ftc.gov/feeds/press-release.xml",
-      "type": "official_rss",
+      "url": "https://www.ftc.gov/news-events/news/press-releases",
+      "type": "official_html",
       "tier": "A",
       "category": "regulatory",
       "credibility": 98,
