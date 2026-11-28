@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1eb">
-  <meta name="app-version" content="1.15.0">
+  <meta name="app-version" content="1.15.1">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20261127-1">
+  <link rel="stylesheet" href="/styles.css?v=20261128-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -84,7 +84,6 @@
           <p><strong>内容层：</strong>“精选”保留质量门槛；“全量”作为已抓取事件的审计账本，不因评分、模板或 AI 整理状态静默漏显。</p>
           <p><strong>决策层：</strong>页面只展示完成 AI 评审后的重要性分值；证据强度继续用于内部筛选，不占用卡片阅读空间。</p>
           <p><strong>可见性层：</strong>“重点事件”同时包含已完成精选和 A 类官方关键动作；全部事件以色带与信息密度区分层级，标题直达来源。</p>
-          <p><strong>语言层：</strong>“中 / 原”切换中文整理与抓取时保留的来源原文，不会在页面打开时调用翻译模型。</p>
           <p><strong>证据层：</strong>A 类支撑正式判断，B 类捕捉行为证据，C 类补充解释，D 类只做线索。</p>
           <p><strong>收藏层：</strong>收藏保存在当前浏览器中，不上传账号数据，也不会跨设备同步。</p>
         </section>
@@ -118,13 +117,21 @@
         <div class="version-current">
           <div>
             <small>CURRENT VERSION</small>
-            <strong>v1.15.0</strong>
+            <strong>v1.15.1</strong>
           </div>
-            <time datetime="2026-11-27">2026.11.27</time>
+            <time datetime="2026-11-28">2026.11.28</time>
         </div>
 
         <ol class="release-list" aria-label="Meridian 版本记录">
-          <li class="release-entry current" data-version="1.15.0">
+          <li class="release-entry current" data-version="1.15.1">
+            <div class="release-meta"><strong>v1.15.1</strong><time datetime="2026-11-28">2026.11.28</time></div>
+            <h3>精简顶栏操作区</h3>
+            <ul>
+              <li>移除右上角“中 / 原”切换按钮，页面统一展示中文整理内容。</li>
+              <li>同步清理对应样式与方法面板中的语言切换说明。</li>
+            </ul>
+          </li>
+          <li class="release-entry" data-version="1.15.0">
             <div class="release-meta"><strong>v1.15.0</strong><time datetime="2026-11-27">2026.11.27</time></div>
             <h3>架构规整与界面细节修复</h3>
             <ul>
@@ -365,10 +372,6 @@
           <p class="topbar-deck">从公开事实中识别真正值得关注的战略信号。</p>
         </div>
         <div class="actions">
-          <div class="language-switch" role="group" aria-label="切换中文整理与来源原文" title="切换中文整理与来源原文，不会调用翻译模型">
-            <button type="button" data-content-language="zh" class="active" aria-pressed="true">中</button>
-            <button type="button" data-content-language="original" aria-pressed="false">原</button>
-          </div>
           <button id="themeToggle" class="icon-button theme-toggle" type="button" aria-label="切换深色模式" title="切换深色模式">
             <span class="theme-icon" aria-hidden="true">◐</span>
           </button>
@@ -422,6 +425,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20261127-1"></script>
+  <script src="/app.js?v=20261128-1"></script>
 </body>
 </html>

@@ -270,11 +270,13 @@ class ClassificationTests(unittest.TestCase):
             for tab in ("companies", "favorites", "version", "method", "feedback")
         ]
         self.assertEqual(tab_positions, sorted(tab_positions))
-        self.assertIn('<meta name="app-version" content="1.15.0">', html)
-        self.assertIn('class="release-entry current" data-version="1.15.0"', html)
+        self.assertIn('<meta name="app-version" content="1.15.1">', html)
+        self.assertIn('class="release-entry current" data-version="1.15.1"', html)
         self.assertIn("公司筛选支持多选", html)
         self.assertIn("企业清单移除百川智能、零一万物", html)
-        self.assertIn("20261127-1", html)
+        self.assertIn("20261128-1", html)
+        self.assertNotIn("language-switch", html)
+        self.assertNotIn("data-content-language", html)
         self.assertIn('id="activeCompanyFilters"', html)
         self.assertIn("activeCompanies: []", frontend)
         self.assertIn('params.set("company", state.activeCompanies.join(","))', frontend)
@@ -562,7 +564,7 @@ class SecurityTests(unittest.TestCase):
         styles = (ROOT / "public" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(logo_ids, company_ids)
         self.assertEqual(set(sources), company_ids)
-        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20261127-1', frontend)
+        self.assertIn('/company-logos/${encodeURIComponent(id)}.svg?v=20261128-1', frontend)
         self.assertNotIn("COMPANY_LOGO_MARKS", frontend)
         self.assertIn(".company-logo img", styles)
 
@@ -614,7 +616,7 @@ class SecurityTests(unittest.TestCase):
         html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
         matches = list(re.finditer(r'<li class="release-entry(?: current)?" data-version="([^"]+)">', html))
         versions = [match.group(1) for match in matches]
-        self.assertEqual(versions[0], "1.15.0")
+        self.assertEqual(versions[0], "1.15.1")
         parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
         self.assertEqual(parsed, sorted(parsed, reverse=True))
         for index, match in enumerate(matches):
@@ -663,7 +665,7 @@ class SecurityTests(unittest.TestCase):
         caddyfile = (ROOT / "deploy" / "cloud" / "Caddyfile").read_text(encoding="utf-8")
         self.assertNotIn("StaticFiles", server_source)
         self.assertIn('header @html Cache-Control "public, max-age=0, must-revalidate"', caddyfile)
-        self.assertIn("20261127-1", html)
+        self.assertIn("20261128-1", html)
 
     def test_first_load_fetches_live_data_in_parallel(self):
         source = (ROOT / "public" / "app.js").read_text(encoding="utf-8")

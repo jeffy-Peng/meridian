@@ -380,32 +380,6 @@ summary:focus-visible {
   font-size: 15px;
 }
 
-.language-switch {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-soft);
-}
-
-.language-switch button {
-  min-width: 31px;
-  min-height: 30px;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.language-switch button.active {
-  background: var(--surface-raised);
-  box-shadow: 0 2px 8px rgba(32, 38, 34, .08);
-  color: var(--accent);
-}
-
 select,
 input {
   width: 100%;

@@ -2,7 +2,6 @@ const state = {
   overview: null,
   mode: "all",
   activeCompanies: [],
-  contentLanguage: "zh",
   sideTab: "companies",
   favorites: [],
   readEvents: new Set(),
@@ -66,7 +65,6 @@ const refreshStatus = document.querySelector("#refreshStatus");
 const refreshDetail = document.querySelector("#refreshDetail");
 const themeToggle = document.querySelector("#themeToggle");
 const sidebarToggle = document.querySelector("#sidebarToggle");
-const languageButtons = document.querySelectorAll("[data-content-language]");
 const sideTabButtons = document.querySelectorAll("[data-side-tab]");
 const sidePanels = document.querySelectorAll("[data-side-panel]");
 const favoriteList = document.querySelector("#favoriteList");
@@ -76,7 +74,6 @@ const feedbackStatus = document.querySelector("#feedbackStatus");
 const DISPLAY_TIME_ZONE = "Asia/Shanghai";
 const THEME_KEY = "meridian-theme";
 const SIDEBAR_KEY = "meridian-sidebar-collapsed";
-const CONTENT_LANGUAGE_KEY = "meridian-content-language";
 const SIDE_TAB_KEY = "meridian-side-tab";
 const FAVORITES_KEY = "meridian-favorites-v1";
 const READ_EVENTS_KEY = "meridian-read-events-v1";
@@ -115,7 +112,6 @@ function applySidebarState(collapsed) {
 
 function initPreferences() {
   applyTheme(preferredTheme());
-  applyContentLanguage(localStorage.getItem(CONTENT_LANGUAGE_KEY) === "original" ? "original" : "zh");
   state.activeCompanies = companyIdsFromUrl();
   state.eventTag = eventTagFromUrl();
   state.favorites = loadFavorites();
@@ -127,21 +123,12 @@ function initPreferences() {
   applySidebarState(savedSidebar === null ? mobileDefault : savedSidebar === "1");
 }
 
-function applyContentLanguage(language) {
-  state.contentLanguage = language === "original" ? "original" : "zh";
-  languageButtons.forEach((button) => {
-    const active = button.dataset.contentLanguage === state.contentLanguage;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
-}
-
 function contentTitle(item) {
-  return state.contentLanguage === "original" ? item.original_title || item.title : item.title;
+  return item.title || "";
 }
 
 function contentSummary(item) {
-  return state.contentLanguage === "original" ? item.original_summary || item.summary : item.summary;
+  return item.summary || "";
 }
 
 function setSideTab(tab) {
@@ -449,7 +436,7 @@ function escapeHtml(value) {
 
 function companyLogoMarkup(companyId) {
   const id = String(companyId || "company");
-  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20261127-1`;
+  const source = `/company-logos/${encodeURIComponent(id)}.svg?v=20261128-1`;
   return `<span class="company-logo" aria-hidden="true"><img src="${source}" alt="" decoding="async"></span>`;
 }
 
@@ -1180,16 +1167,6 @@ window.addEventListener("popstate", () => {
   setActiveCompanies(companyIdsFromUrl(), { historyMode: "", reload: false });
   renderActiveTagFilter();
   reloadStreams();
-});
-
-languageButtons.forEach((button) => {
-  button.onclick = () => {
-    const language = button.dataset.contentLanguage === "original" ? "original" : "zh";
-    localStorage.setItem(CONTENT_LANGUAGE_KEY, language);
-    applyContentLanguage(language);
-    renderFavorites();
-    reloadStreams();
-  };
 });
 
 sideTabButtons.forEach((button) => {
