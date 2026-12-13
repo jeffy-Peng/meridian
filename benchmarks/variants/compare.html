@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian · 时间线方案对照</title>
+<style>
+body{margin:0 auto;background:#faf9f5;color:#282923;font:16px/1.6 system-ui;max-width:1540px;padding:2vw}
+h1{font:700 2rem serif;margin:.3em 0}
+small{color:#965532;letter-spacing:.15em;font-weight:bold}
+nav{display:flex;gap:1em;flex-wrap:wrap;margin:1em 0}
+button{padding:.5em 1em;font:inherit;border:1px solid #a7a99d;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#293f3e;color:#fff}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:1.5em}
+figure{margin:0}
+img{width:100%;max-width:var(--w);border:1px solid #dadbd4;box-sizing:border-box}
+figcaption{margin-bottom:.5em;font-weight:bold}
+</style>
+<small>MERIDIAN　/　界面实验</small>
+<h1>同一组样本，六种阅读路径</h1>
+固定的 9 条模拟消息，均非真实公司动态。点击截图查看原尺寸。
+<nav aria-label="视口宽度"></nav>
+<main></main>
+<script>
+const nav = document.querySelector("nav"), main = document.querySelector("main");
+function select(width) {
+  for (const btn of nav.children) btn.setAttribute("aria-pressed", btn.value === String(width));
+  main.style.setProperty("--w",width+"px");
+  main.replaceChildren();
+  for (const title of ["O　当前版本","A　实时电讯","B　编辑日报","C　公司工作台","D　主题聚合","E　紧凑时间线"]) {
+    const src="shots/"+title[0]+"-"+width+".jpg";
+    const fig=document.createElement("figure");
+    fig.innerHTML='<figcaption>'+title+'</figcaption><a href="'+src+'"><img alt="'+title+'" src="'+src+'"></a>';
+    main.append(fig);
+  }
+}
+for (const width of [375,390,768,1440,1920]) {
+  const btn=document.createElement("button");
+  btn.value=width;
+  btn.textContent=width+" px";
+  btn.onclick=()=>select(width);
+  nav.append(btn);
+}
+select(375);
+</script>
+</html>

@@ -1,0 +1,45 @@
+{
+  "count": 10000,
+  "seed": 7351,
+  "errors": [
+    "503 "
+  ],
+  "widths": {
+    "375": 375,
+    "390": 390,
+    "768": 753,
+    "1440": 1425,
+    "1920": 1905
+  },
+  "random": {
+    "counts": [
+      984,
+      978,
+      1033,
+      1475,
+      1014,
+      965,
+      1018,
+      999,
+      951,
+      583
+    ],
+    "actions": [
+      ".nav-item",
+      ".nav-item",
+      "[data-mode=selected]",
+      "[data-mode=all]",
+      "#eventList [data-favorite-key]",
+      "#eventList [data-day-sort]",
+      "#themeToggle",
+      "[data-side-tab=favorites]",
+      "[data-side-tab=companies]",
+      "#clearFiltersBtn"
+    ],
+    "saved": []
+  },
+  "reload": true,
+  "race": true,
+  "failure_cleared": false,
+  "recovered": true
+}

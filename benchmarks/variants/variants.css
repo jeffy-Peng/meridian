@@ -1,0 +1,24 @@
+body:not([data-variant="O"]):not([data-variant="E"]) .hot-board {display:none}
+body:not([data-variant="O"]) #eventList {display:block}
+#eventList h2 {font-size:16px; margin:12px 0}
+#eventList .ticker {display:grid;grid-template-columns:44px 72px minmax(0,1fr) auto;
+ align-items:center;gap:4px 8px;border-bottom:1px solid #89989255;padding:10px 0}
+.ticker h3 {margin:0;font-size:16px;line-height:1.5}
+.ticker a {color:inherit;text-decoration:none}
+.ticker a:hover {text-decoration:underline}
+.ticker time,.ticker b,.ticker span {font-size:13px}
+.ticker > span {grid-column:1/3}
+.ticker details {grid-column:3/-1}
+#eventList summary {cursor:pointer}
+.ticker details, .event details {font-size:14px;line-height:1.65}
+.chapters > details > summary {font-weight:bold;padding:12px;background:#4c907818}
+.lead h3 {font-size:22px}
+[data-variant="C"] .chapters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+[data-variant="E"] .event {padding-block:10px}
+[data-variant="E"] .hot-item {padding-block:6px}
+@media(max-width:650px) {
+ #eventList .ticker {grid-template-columns:46px 1fr auto}
+ .ticker h3 {grid-column:1/-1;grid-row:2}
+ .ticker > button {grid-column:3;grid-row:1}
+ .ticker details {grid-column:3}
+}

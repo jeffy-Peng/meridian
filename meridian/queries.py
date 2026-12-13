@@ -728,25 +728,49 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
     where_sql = " AND ".join(where)
     selected_sql, selected_params, _ = classification.event_mode_filter("selected", 50)
     supported_assessment_versions = ",".join(str(version) for version in SUPPORTED_AI_ASSESSMENT_VERSIONS)
-    order_sql = "rank_score DESC, score DESC, published_at DESC" if req.sort == "hot" else "event_day DESC, published_at DESC, id DESC"
-    count_sql = f"""
-        WITH grouped_events AS (
-            SELECT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key
+    order_sql = (
+        "rank_score DESC, score DESC, published_at DESC, id DESC"
+        if req.sort == "hot" else "event_day DESC, published_at DESC, id DESC"
+    )
+    # Keep wide text and source lookups out of the ranking windows. Count only
+    # representatives, before applying pagination, with the same SQL snapshot.
+    sql = f"""
+        WITH candidates AS (
+            SELECT e.id, e.score, e.published_at, e.published_precision,
+                   COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key
             FROM events e
             JOIN companies c ON c.id = e.company_id
             WHERE {where_sql}
-            GROUP BY dedupe_key
-        )
-        SELECT COUNT(*) AS n
-        FROM grouped_events
-    """
-    sql = f"""
-        WITH source_counts AS (
-            SELECT event_id, COUNT(*) AS source_count
-            FROM event_sources
-            GROUP BY event_id
         ),
-        base_events AS (
+        ranked AS (
+            SELECT *,
+                   COUNT(*) OVER (PARTITION BY dedupe_key) AS event_key_count,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY dedupe_key
+                       ORDER BY score DESC, published_at DESC, id DESC
+                   ) AS rn
+            FROM candidates
+        ),
+        representatives AS (
+            SELECT *, date(datetime(published_at, '+8 hours')) AS event_day,
+                   CASE
+                       WHEN published_precision = 'unknown' THEN 25
+                       WHEN julianday('now') - julianday(published_at) <= 1 THEN 100
+                       WHEN julianday('now') - julianday(published_at) <= 3 THEN 82
+                       WHEN julianday('now') - julianday(published_at) <= 7 THEN 64
+                       WHEN julianday('now') - julianday(published_at) <= 30 THEN 42
+                       ELSE 20
+                   END AS freshness_score
+            FROM ranked WHERE rn = 1
+        ),
+        page AS (
+            SELECT *, COUNT(*) OVER () AS total_matches,
+                   CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
+            FROM representatives
+            ORDER BY {order_sql}
+            LIMIT ? OFFSET ?
+        ),
+        details AS (
             SELECT e.*, c.region, c.sector, c.segment,
                    CASE
                        WHEN e.assessment_model = '{PRESENTATION_LLM_MODEL}'
@@ -755,51 +779,33 @@ def api_events(query: dict[str, list[str]]) -> dict[str, Any]:
                        THEN e.score
                        ELSE -1
                    END AS display_importance,
-                   date(datetime(e.published_at, '+8 hours')) AS event_day,
-                   COALESCE(sc.source_count, 1) AS source_count,
-                   COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id) AS dedupe_key,
-                   CASE
-                       WHEN COALESCE(e.published_precision, 'datetime') = 'unknown' THEN 25
-                       WHEN julianday('now') - julianday(e.published_at) <= 1 THEN 100
-                       WHEN julianday('now') - julianday(e.published_at) <= 3 THEN 82
-                       WHEN julianday('now') - julianday(e.published_at) <= 7 THEN 64
-                       WHEN julianday('now') - julianday(e.published_at) <= 30 THEN 42
-                       ELSE 20
-                   END AS freshness_score
-            FROM events e
+                   p.event_day,
+                   MAX(1, (SELECT COUNT(*) FROM event_sources WHERE event_id = e.id)) AS source_count,
+                   p.dedupe_key, p.freshness_score, p.event_key_count, p.rn,
+                   p.rank_score, p.total_matches
+            FROM page p
+            JOIN events e ON e.id = p.id
             JOIN companies c ON c.id = e.company_id
-            LEFT JOIN source_counts sc ON sc.event_id = e.id
-            WHERE {where_sql}
-        ),
-        ranked_events AS (
-            SELECT *,
-                   COUNT(*) OVER (
-                       PARTITION BY dedupe_key
-                   ) AS event_key_count,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY dedupe_key
-                       ORDER BY score DESC, published_at DESC, id DESC
-                   ) AS rn
-            FROM base_events
-        ),
-        paged_events AS (
-            SELECT *,
-                   CASE WHEN source_count > event_key_count THEN source_count ELSE event_key_count END AS cluster_count,
-                   CAST((score * 0.72 + freshness_score * 0.28) AS INTEGER) AS rank_score
-            FROM ranked_events
-            WHERE rn = 1
-            ORDER BY {order_sql}
-            LIMIT ? OFFSET ?
         )
-        SELECT *,
+        SELECT *, MAX(source_count, event_key_count) AS cluster_count,
                CASE WHEN {selected_sql} THEN 1 ELSE 0 END AS is_selected
-        FROM paged_events e
+        FROM details e
         ORDER BY {order_sql}
     """
     with db.connect() as conn:
-        total = conn.execute(count_sql, params).fetchone()["n"]
-        rows = conn.execute(sql, [*params, req.page_size, req.offset, *selected_params]).fetchall()
-    items = presentation.decorate_event_items(presentation.attach_event_evidence(db.rows_to_dicts(rows)))
+        rows = db.rows_to_dicts(conn.execute(sql, [*params, req.page_size, req.offset, *selected_params]).fetchall())
+        total = rows[0]["total_matches"] if rows else 0
+        if not rows and req.offset:
+            # An out-of-range page still reports the true total.
+            total = conn.execute(f"""
+                SELECT COUNT(DISTINCT COALESCE(NULLIF(e.event_key, ''), 'legacy-' || e.id)) AS n
+                FROM events e
+                JOIN companies c ON c.id = e.company_id
+                WHERE {where_sql}
+            """, params).fetchone()["n"]
+    for row in rows:
+        row.pop("total_matches")
+    items = presentation.decorate_event_items(presentation.attach_event_evidence(rows))
     result: dict[str, Any] = {
         "items": items,
         "pagination": {

@@ -241,6 +241,7 @@ def init_db() -> None:
         add_column(conn, "raw_items", "published_precision", "TEXT NOT NULL DEFAULT 'datetime'")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_source ON raw_items(source_id, published_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_event_key ON raw_items(event_key)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_raw_items_event_id ON raw_items(event_id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_events_event_key ON events(event_key)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_events_company_day_type ON events(company_id, published_at, event_type)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_accounts_owner ON wechat_accounts(owner_company_id, enabled)")

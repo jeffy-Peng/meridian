@@ -1,0 +1,80 @@
+{
+  "history": {
+    "official": {
+      "provisional": false,
+      "event_cases_evaluated": 0,
+      "duplicate_pairs_evaluated": 0,
+      "important_recall": null,
+      "important_precision": null,
+      "important_true_positive": 0,
+      "important_false_negative": 0,
+      "important_false_positive": 0,
+      "high_importance_low_evidence_missed": 0,
+      "classification_accuracy": null,
+      "primary_attribution_accuracy": null,
+      "duplicate_pair_precision": null,
+      "duplicate_pair_recall": null,
+      "duplicate_pair_f1": null,
+      "duplicate_pair_true_positive": 0,
+      "duplicate_pair_false_positive": 0,
+      "duplicate_pair_false_negative": 0,
+      "duplicate_pair_true_negative": 0
+    },
+    "provisional_only": {
+      "provisional": true,
+      "event_cases_evaluated": 40,
+      "duplicate_pairs_evaluated": 10,
+      "important_recall": 0.3462,
+      "important_precision": 1.0,
+      "important_true_positive": 9,
+      "important_false_negative": 17,
+      "important_false_positive": 0,
+      "high_importance_low_evidence_missed": 9,
+      "classification_accuracy": 0.95,
+      "primary_attribution_accuracy": 1.0,
+      "duplicate_pair_precision": null,
+      "duplicate_pair_recall": 0.0,
+      "duplicate_pair_f1": null,
+      "duplicate_pair_true_positive": 0,
+      "duplicate_pair_false_positive": 0,
+      "duplicate_pair_false_negative": 8,
+      "duplicate_pair_true_negative": 2
+    },
+    "review_priority": {
+      "possible_missed_important": [
+        "E001",
+        "E002",
+        "E003",
+        "E004",
+        "E005",
+        "E006",
+        "E007",
+        "E008",
+        "E009",
+        "E010",
+        "E011",
+        "E012",
+        "E013",
+        "E014",
+        "E015",
+        "E016",
+        "E017"
+      ],
+      "type_disagreements": [
+        "E001",
+        "E013"
+      ],
+      "duplicate_disagreements": [
+        "D001",
+        "D002",
+        "D003",
+        "D004",
+        "D005",
+        "D006",
+        "D007",
+        "D008"
+      ]
+    }
+  },
+  "shadow": null
+}

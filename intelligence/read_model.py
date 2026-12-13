@@ -45,7 +45,7 @@ def public_items(store):
             if not previous:
                 continue
             published = {**previous, "payload": json.loads(previous["payload_json"])}
-            warning = "事件有更新，正在核对；当前显示上一个完整发布版本。"
+            warning = warning or "事件有更新，正在核对；当前显示上一个完整发布版本。"
         if payload.get("correction_required"):
             warning = "更正提示：事件出现否认、撤回或实质冲突，请以最新核对结果为准。"
         content = store.one("SELECT payload_json FROM event_content_versions WHERE id=?", (published["content_version_id"],))

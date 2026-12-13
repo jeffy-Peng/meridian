@@ -4,6 +4,19 @@ from . import validation
 from .llm_client import CallBudgetExceeded, ModelError
 
 
+# Match common Chinese financial magnitudes as a unit. Avoid interpreting
+# "3 年" as support for "3 亿美元" even if the same digit occurs elsewhere.
+_AMOUNT = re.compile(
+    r"([+-]?\d+(?:[.,]\d+)*)\s*"
+    r"((?:万亿|亿|万|千|百)?(?:美元|人民币|港元|欧元|日元|英镑|元|股|人)"
+    r"|万亿|亿|万|%|％|个百分点|年|月|日)?"
+)
+
+
+def _amounts(text):
+    return {(number, unit.replace("％", "%")) for number, unit in _AMOUNT.findall(text)}
+
+
 def generate(client, facts, evidence):
     states = {c["claim_id"]: c for c in evidence.get("claims", [])}
     allowed = [c for c in facts["claims"] if states.get(c["claim_id"], {}).get("status") == "sufficient"
@@ -16,10 +29,11 @@ def generate(client, facts, evidence):
         draft, run = client.run("content", material, lambda r: validation.content(r, allowed), max_tokens=1100)
         runs.append(run)
         # Conservative numeric guard followed by a separate semantic check. Normalization is NOT proof.
-        numbers = set(re.findall(r"\d+(?:[.,]\d+)*", " ".join(c["text"] for c in allowed)))
-        generated = set(re.findall(r"\d+(?:[.,]\d+)*", draft["title"] + " " + draft["summary"]))
-        if generated - numbers:
-            return {"status": "needs_review", "draft": draft, "reason_codes": ["new_numeric_claim"], "run_ids": runs}
+        by_id = {c["claim_id"]: _amounts(c["text"]) for c in allowed}
+        for field in ("title", "summary"):
+            cited = set().union(*(by_id[key] for key in draft[field + "_claim_ids"]))
+            if _amounts(draft[field]) - cited:
+                return {"status": "needs_review", "draft": draft, "reason_codes": ["new_numeric_claim"], "run_ids": runs}
         check, run = client.run("content_verify", {**material, "draft": draft}, validation.content_check, max_tokens=1100)
         runs.append(run)
         return {**draft, "status": "ready" if check["supported"] else "needs_review", "verification": check, "run_ids": runs}

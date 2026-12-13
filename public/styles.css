@@ -2934,3 +2934,74 @@ input::placeholder {
     transition-duration: .01ms !important;
   }
 }
+
+.stream-status {
+  color: var(--muted);
+  font-size: 13px;
+  margin-block: 6px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.loading-state button {
+  margin-inline-start: 12px;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--surface);
+}
+
+#favoriteNotice:not(:empty) {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: max-content;
+  max-width: 90vw;
+  border-radius: 12px;
+  padding: 12px 18px;
+  color: var(--surface);
+  background: var(--text);
+  pointer-events: none;
+}
+
+.event, .favorite-card, .hot-copy { overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The company sidebar leaves very little width for today's headlines on tablets. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .hot-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px;
+  }
+
+  .hot-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  }
+
+  .hot-item:nth-child(2) {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .event-compact h3 { white-space: normal; }
+}
+
+.evidence-links summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.evidence-links a {
+  display: block;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.event-meta-row .evidence-links {
+  max-width: 100%;
+  white-space: normal;
+  font-size: 13px;
+}

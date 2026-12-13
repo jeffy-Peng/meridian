@@ -1,0 +1,302 @@
+[
+  {
+    "variant": "O",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 5,
+    "lead": true,
+    "overflow": 0,
+    "height": 2802
+  },
+  {
+    "variant": "A",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 4,
+    "lead": true,
+    "overflow": 0,
+    "height": 1514
+  },
+  {
+    "variant": "B",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 2,
+    "lead": true,
+    "overflow": 0,
+    "height": 2180
+  },
+  {
+    "variant": "C",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 3,
+    "lead": false,
+    "overflow": 0,
+    "height": 1646
+  },
+  {
+    "variant": "D",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 2,
+    "lead": true,
+    "overflow": 0,
+    "height": 2200
+  },
+  {
+    "variant": "E",
+    "width": 375,
+    "height_px": 812,
+    "company_clicks": 2,
+    "titles": 5,
+    "lead": true,
+    "overflow": 0,
+    "height": 2752
+  },
+  {
+    "variant": "O",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 5,
+    "lead": true,
+    "overflow": 0,
+    "height": 2730
+  },
+  {
+    "variant": "A",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 4,
+    "lead": true,
+    "overflow": 0,
+    "height": 1514
+  },
+  {
+    "variant": "B",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 2,
+    "lead": true,
+    "overflow": 0,
+    "height": 2180
+  },
+  {
+    "variant": "C",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 3,
+    "lead": false,
+    "overflow": 0,
+    "height": 1646
+  },
+  {
+    "variant": "D",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 2,
+    "lead": true,
+    "overflow": 0,
+    "height": 2200
+  },
+  {
+    "variant": "E",
+    "width": 390,
+    "height_px": 844,
+    "company_clicks": 2,
+    "titles": 5,
+    "lead": true,
+    "overflow": 0,
+    "height": 2680
+  },
+  {
+    "variant": "O",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 2,
+    "lead": true,
+    "overflow": -15,
+    "height": 4221
+  },
+  {
+    "variant": "A",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 8,
+    "lead": true,
+    "overflow": -15,
+    "height": 1304
+  },
+  {
+    "variant": "B",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 3,
+    "lead": true,
+    "overflow": -15,
+    "height": 2076
+  },
+  {
+    "variant": "C",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 6,
+    "lead": true,
+    "overflow": -15,
+    "height": 1436
+  },
+  {
+    "variant": "D",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 3,
+    "lead": true,
+    "overflow": -15,
+    "height": 2130
+  },
+  {
+    "variant": "E",
+    "width": 768,
+    "height_px": 1024,
+    "company_clicks": 1,
+    "titles": 2,
+    "lead": true,
+    "overflow": -15,
+    "height": 4092
+  },
+  {
+    "variant": "O",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 6,
+    "lead": true,
+    "overflow": -15,
+    "height": 2372
+  },
+  {
+    "variant": "A",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 8,
+    "lead": true,
+    "overflow": -15,
+    "height": 1145
+  },
+  {
+    "variant": "B",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 3,
+    "lead": true,
+    "overflow": -15,
+    "height": 2012
+  },
+  {
+    "variant": "C",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 9,
+    "lead": true,
+    "overflow": -15,
+    "height": 983
+  },
+  {
+    "variant": "D",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 3,
+    "lead": true,
+    "overflow": -15,
+    "height": 2072
+  },
+  {
+    "variant": "E",
+    "width": 1440,
+    "height_px": 900,
+    "company_clicks": 1,
+    "titles": 6,
+    "lead": true,
+    "overflow": -15,
+    "height": 2274
+  },
+  {
+    "variant": "O",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 6,
+    "lead": true,
+    "overflow": -15,
+    "height": 2358
+  },
+  {
+    "variant": "A",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 9,
+    "lead": true,
+    "overflow": -15,
+    "height": 1145
+  },
+  {
+    "variant": "B",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 4,
+    "lead": true,
+    "overflow": -15,
+    "height": 2012
+  },
+  {
+    "variant": "C",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 9,
+    "lead": true,
+    "overflow": -15,
+    "height": 1080
+  },
+  {
+    "variant": "D",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 4,
+    "lead": true,
+    "overflow": -15,
+    "height": 2072
+  },
+  {
+    "variant": "E",
+    "width": 1920,
+    "height_px": 1080,
+    "company_clicks": 1,
+    "titles": 6,
+    "lead": true,
+    "overflow": -15,
+    "height": 2269
+  }
+]

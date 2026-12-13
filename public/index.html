@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3f1eb">
   <meta name="app-version" content="1.15.1">
   <title>Meridian</title>
-  <link rel="stylesheet" href="/styles.css?v=20261128-1">
+  <link rel="stylesheet" href="/styles.css?v=20261128-1.20261213-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -365,6 +365,7 @@
   </aside>
 
   <main>
+    <div id="favoriteNotice" role="alert"></div>
     <section class="sticky-workbench">
       <header class="topbar">
         <div class="topbar-copy">
@@ -407,7 +408,7 @@
           </label>
           <label class="search-box">
             <span>关键词</span>
-            <input id="keywordFilter" type="search" placeholder="搜索公司、事件或关键词">
+            <input id="keywordFilter" type="search" maxlength="120" placeholder="搜索公司、事件或关键词">
           </label>
           <button id="clearFiltersBtn" class="clear-filters" type="button" disabled>清除筛选</button>
         </section>
@@ -418,7 +419,8 @@
 
     <section class="layout">
       <div class="main-column">
-        <div id="eventList" class="event-list" aria-live="polite" aria-busy="true">
+        <div id="streamStatus" class="stream-status" role="status"></div>
+        <div id="eventList" class="event-list" aria-busy="true">
           <div class="loading-state" role="status">正在加载最新事件…</div>
         </div>
         <div class="pagination" id="pagination"></div>
@@ -426,6 +428,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20261128-1"></script>
+  <script src="/app.js?v=20261128-1.20261213-1"></script>
 </body>
 </html>

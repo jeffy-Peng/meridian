@@ -5,7 +5,7 @@ const state = {
   sideTab: "companies",
   favorites: [],
   readEvents: new Set(),
-  visibleItems: new Map(),
+  hotItems: [],
   currentEvents: [],
   importanceSortedDays: new Set(),
   sourceTier: "",
@@ -81,8 +81,25 @@ const EVENT_TAG_PATTERN = /^(type|group):[A-Za-z0-9_-]{1,40}$/;
 let hotTopicsRequestId = 0;
 let eventsRequestId = 0;
 
+function readPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function preferredTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
+  const saved = readPreference(THEME_KEY);
   if (saved === "dark" || saved === "light") return saved;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -113,12 +130,12 @@ function applySidebarState(collapsed) {
 function initPreferences() {
   applyTheme(preferredTheme());
   state.activeCompanies = companyIdsFromUrl();
-  state.eventTag = eventTagFromUrl();
+  restoreFilters();
   state.favorites = loadFavorites();
   state.readEvents = loadReadEvents();
-  setSideTab(localStorage.getItem(SIDE_TAB_KEY) || "companies");
+  setSideTab(readPreference(SIDE_TAB_KEY) || "companies");
   renderFavorites();
-  const savedSidebar = localStorage.getItem(SIDEBAR_KEY);
+  const savedSidebar = readPreference(SIDEBAR_KEY);
   const mobileDefault = window.matchMedia?.("(max-width: 760px)").matches;
   applySidebarState(savedSidebar === null ? mobileDefault : savedSidebar === "1");
 }
@@ -134,11 +151,12 @@ function contentSummary(item) {
 function setSideTab(tab) {
   const allowed = new Set(["companies", "favorites", "feedback", "method", "version"]);
   state.sideTab = allowed.has(tab) ? tab : "companies";
-  localStorage.setItem(SIDE_TAB_KEY, state.sideTab);
+  writePreference(SIDE_TAB_KEY, state.sideTab);
   sideTabButtons.forEach((button) => {
     const active = button.dataset.sideTab === state.sideTab;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
   });
   sidePanels.forEach((panel) => {
     const active = panel.dataset.sidePanel === state.sideTab;
@@ -164,6 +182,25 @@ function eventTagFromUrl() {
   return EVENT_TAG_PATTERN.test(value) ? value : "";
 }
 
+function restoreFilters() {
+  const params = new URLSearchParams(location.search);
+  state.mode = params.get("mode") === "selected" ? "selected" : "all";
+  state.eventTag = eventTagFromUrl();
+  state.eventGroup = state.eventTag ? "" : (params.get("event_group") || "").slice(0, 40);
+  state.sourceTier = (params.get("source_tier") || "").slice(0, 8);
+  state.keyword = (params.get("q") || "").trim().slice(0, 120);
+  keywordFilter.value = state.keyword;
+  if (state.overview) matchFilterOptions();
+  renderModeTabs();
+}
+
+function matchFilterOptions() {
+  eventTypeFilter.value = state.eventGroup;
+  sourceTierFilter.value = state.sourceTier;
+  state.eventGroup = eventTypeFilter.value;
+  state.sourceTier = sourceTierFilter.value;
+}
+
 function normalizedCompanyIds(ids) {
   const unique = [...new Set(ids)].slice(0, 50);
   if (!state.overview) return unique;
@@ -182,6 +219,13 @@ function syncFilterUrl(historyMode = "replace") {
     url.searchParams.set("tag", state.eventTag);
   } else {
     url.searchParams.delete("tag");
+  }
+  for (const [key, value] of Object.entries({
+    mode: state.mode === "selected" ? "selected" : "",
+    event_group: state.eventGroup, source_tier: state.sourceTier, q: state.keyword,
+  })) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
   }
   const nextUrl = `${url.pathname}${url.search}${url.hash}`;
   if (historyMode === "push") {
@@ -314,7 +358,11 @@ function markEventRead(key) {
   state.readEvents.add(key);
   const keys = [...state.readEvents].slice(-1000);
   state.readEvents = new Set(keys);
-  localStorage.setItem(READ_EVENTS_KEY, JSON.stringify(keys));
+  try {
+    localStorage.setItem(READ_EVENTS_KEY, JSON.stringify(keys));
+  } catch {
+    // Reading still works in this tab when persistent storage is disabled.
+  }
   document.querySelectorAll("[data-event-read-key]").forEach((link) => {
     if (link.dataset.eventReadKey !== key) return;
     link.closest(".event, .hot-item, .favorite-card")?.classList.add("is-read");
@@ -341,6 +389,7 @@ function favoritePayload(item) {
     original_summary: item.original_summary || item.summary || "",
     event_type: item.event_type || "general",
     event_label: item.event_label || "综合",
+    decision_state: item.decision_state || "",
     url: safeHttpUrl(item.url),
     published_at: item.published_at || "",
     published_precision: item.published_precision || "datetime",
@@ -348,32 +397,48 @@ function favoritePayload(item) {
   };
 }
 
-function rememberItems(items) {
-  items.forEach((item) => state.visibleItems.set(favoriteKey(item), item));
-}
+const favoriteNotice = document.querySelector("#favoriteNotice");
+let noticeTimer;
 
-function persistFavorites() {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites.slice(0, 200)));
+function warnFavorite(message) {
+  clearTimeout(noticeTimer);
+  favoriteNotice.textContent = message;
+  noticeTimer = setTimeout(() => { favoriteNotice.textContent = ""; }, 6000);
 }
 
 function toggleFavorite(item) {
   const key = favoriteKey(item);
-  if (isFavorite(key)) {
-    state.favorites = state.favorites.filter((entry) => entry.favorite_key !== key);
-  } else {
-    state.favorites = [favoritePayload(item), ...state.favorites].slice(0, 200);
+  const removing = isFavorite(key);
+  if (!removing && state.favorites.length >= 200) {
+    warnFavorite("收藏已满 200 条，请先取消一条收藏。");
+    return;
   }
-  persistFavorites();
+  const next = removing
+    ? state.favorites.filter((entry) => entry.favorite_key !== key)
+    : [favoritePayload(item), ...state.favorites];
+  if (!writePreference(FAVORITES_KEY, JSON.stringify(next))) {
+    warnFavorite("收藏未更改，请检查浏览器存储权限或剩余空间。");
+    return;
+  }
+  favoriteNotice.textContent = "";
+  state.favorites = next;
   renderFavorites();
   refreshFavoriteButtons();
 }
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== FAVORITES_KEY && event.key !== null) return;
+  state.favorites = loadFavorites();
+  renderFavorites();
+  refreshFavoriteButtons();
+});
 
 function favoriteButtonMarkup(item, compact = false) {
   const key = favoriteKey(item);
   const active = isFavorite(key);
   return `
     <button type="button" class="favorite-toggle ${compact ? "compact" : ""} ${active ? "active" : ""}"
-      data-favorite-key="${escapeHtml(key)}" aria-pressed="${active}" title="${active ? "取消收藏" : "收藏事件"}">
+      aria-label="收藏事件：${escapeHtml(contentTitle(item))}" data-favorite-key="${escapeHtml(key)}" aria-pressed="${active}" title="${active ? "取消收藏" : "收藏事件"}">
       <span aria-hidden="true">${active ? "★" : "☆"}</span>${compact ? "" : `<small>${active ? "已收藏" : "收藏"}</small>`}
     </button>
   `;
@@ -409,9 +474,11 @@ function renderFavorites() {
         <div class="favorite-card-meta">
           <span>${escapeHtml(item.display_company_name || item.company_name || "科技行业")}</span>
           <time>${escapeHtml(fmtTime(item.published_at, item.published_precision))}</time>
+          ${unverifiedBadge(item)}
         </div>
         <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
         <p>${summary}</p>
+        ${item.saved_at ? `<small>收藏于 ${escapeHtml(fmtDate(item.saved_at))}</small>` : ""}
         ${favoriteButtonMarkup(item, true)}
       </article>
     `;
@@ -419,7 +486,7 @@ function renderFavorites() {
 }
 
 async function fetchJson(url, options) {
-  const res = await fetch(url, options);
+  const res = await fetch(url, { signal: AbortSignal.timeout?.(20000), ...options });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json();
 }
@@ -462,6 +529,7 @@ function eventCompaniesMarkup(item) {
 }
 
 function safeHttpUrl(value) {
+  if (!String(value || "").trim()) return "";
   try {
     const url = new URL(String(value || ""), window.location.origin);
     return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
@@ -505,7 +573,7 @@ function fmtDate(value) {
 }
 
 function fmtDay(value) {
-  if (!value) return "暂无日期";
+  if (!value || !Number.isFinite(Date.parse(value))) return "暂无日期";
   const parts = new Intl.DateTimeFormat("zh-CN", {
     timeZone: DISPLAY_TIME_ZONE,
     month: "numeric",
@@ -519,7 +587,7 @@ function fmtDay(value) {
 }
 
 function fmtDayKey(key, fallbackValue) {
-  if (!key || key === "unknown") return fmtDay(fallbackValue);
+  if (!key || key === "unknown" || !Number.isFinite(Date.parse(key))) return fmtDay(fallbackValue);
   const [year, month, day] = key.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   const weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
@@ -527,7 +595,7 @@ function fmtDayKey(key, fallbackValue) {
 }
 
 function fmtTimeParts(value, precision = "datetime") {
-  if (!value) return { date: "--", time: "--:--" };
+  if (!value || precision === "unknown" || !Number.isFinite(Date.parse(value))) return { date: "日期未知", time: "" };
   const parts = new Intl.DateTimeFormat("zh-CN", {
     timeZone: DISPLAY_TIME_ZONE,
     month: "2-digit",
@@ -778,7 +846,7 @@ function renderRefreshStatus(refresh) {
     <span class="status-primary ${isStale ? "status-warning" : ""}"><i aria-hidden="true"></i>${escapeHtml(refreshMode)}</span>
     <span><strong>${refresh.active_sources}</strong> / ${refresh.total_sources} 信源已接入</span>
     <span>${escapeHtml(wechatStatus)}</span>
-    ${warningCount ? `<span class="status-warning">${warningCount} 项需复核</span>` : `<span class="status-ok">信源运行正常</span>`}
+    ${warningCount ? `<span class="status-warning">${warningCount} 项需复核</span>` : repeatedFailures || isStale || !last ? "" : `<span class="status-ok">信源运行正常</span>`}
     ${repeatedFailures ? `<span class="status-warning">${repeatedFailures} 个信源连续失败</span>` : ""}
   `;
   refreshDetail.innerHTML = `
@@ -807,8 +875,13 @@ function normalizedImportance(item) {
   return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
 }
 
+function unverifiedBadge(item) {
+  return item.decision_state === "important_unverified"
+    ? '<span class="decision-badge is-unverified">待核实</span>' : "";
+}
+
 function renderHotTopics(items) {
-  rememberItems(items);
+  state.hotItems = items;
   hotBoard?.classList.toggle("is-empty", !items.length);
   if (!items.length) {
     hotList.innerHTML = `<div class="hot-empty"><span aria-hidden="true">—</span> 今天暂无达到精选阈值的关键动态</div>`;
@@ -830,7 +903,7 @@ function renderHotTopics(items) {
       <article class="hot-item${isRead(readKey) ? " is-read" : ""}">
         <div class="hot-rank">${String(index + 1).padStart(2, "0")}</div>
         <div class="hot-copy">
-          <p>${company}<span>·</span>${type}</p>
+          <p>${unverifiedBadge(item)}${company}<span>·</span>${type}</p>
           <h3>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-event-read-key="${escapeHtml(readKey)}">${title}</a>` : title}</h3>
         </div>
         ${score}
@@ -841,6 +914,7 @@ function renderHotTopics(items) {
 }
 
 function eventDayKey(item) {
+  if (item.published_precision === "unknown") return "unknown";
   return item.event_day || (item.published_at || "").slice(0, 10) || "unknown";
 }
 
@@ -878,7 +952,6 @@ function groupEventsByDay(items) {
 
 function renderEvents(items) {
   state.currentEvents = items;
-  rememberItems(items);
   if (!items.length) {
     eventList.innerHTML = `<div class="event"><p class="summary">当前筛选下没有事件。</p></div>`;
     return;
@@ -892,10 +965,10 @@ function renderEvents(items) {
       <details class="day-group" open>
         <summary class="day-header" data-day="${escapeHtml(group.key)}">
           <span class="day-marker"></span>
-          <strong>${fmtDayKey(group.key, firstItem.published_at)}</strong>
-          <span class="day-count">${group.items.length} 条事件</span>
+          <strong>${fmtDayKey(group.key, firstItem.published_precision === "unknown" ? "" : firstItem.published_at)}</strong>
+          <span class="day-count">本页 ${group.items.length} 条</span>
           <button type="button" class="day-sort${importanceSorted ? " active" : ""}" data-day-sort="${escapeHtml(group.key)}"
-            aria-pressed="${importanceSorted}" title="${importanceSorted ? "恢复当天按时间倒序" : "当天事件按重要性从高到低排列"}">
+            aria-pressed="${importanceSorted}" title="${importanceSorted ? "恢复当天按时间倒序" : "本页当天事件按重要性从高到低排列"}">
             ${importanceSorted ? "重要性 ↓" : "按重要性"}
           </button>
           <span class="day-toggle"></span>
@@ -910,7 +983,7 @@ function renderEvents(items) {
 
 function renderTimelineEvent(item) {
   const eventTime = fmtTimeParts(item.published_at, item.published_precision);
-  const timeLabel = eventTime.time || (item.published_precision === "date" ? "全天" : "未注明");
+  const timeLabel = eventTime.time || (item.published_precision === "date" ? "仅日期" : "未注明");
   const isHighlighted = state.mode === "all" && Number(item.is_selected ?? 0) === 1;
   return `
     <div class="timeline-entry${isHighlighted ? " is-highlighted" : ""}">
@@ -929,10 +1002,25 @@ function eventTagsMarkup(item) {
   `).join("");
 }
 
+function evidenceMarkup(item, primary) {
+  const links = new Map();
+  for (const source of Array.isArray(item.evidence_sources) ? item.evidence_sources : []) {
+    const url = safeHttpUrl(source?.url);
+    if (url && url !== primary && !links.has(url)) links.set(url, source.source_name || new URL(url).hostname);
+  }
+  const count = links.size + (primary ? 1 : 0);
+  if (!links.size) return Number(item.cluster_count) > 1
+    ? `<span class="cluster-note">合并 ${Number(item.cluster_count)} 条 · 可追溯 ${count} 条</span>` : "";
+  const originals = [...links].map(([url, name]) =>
+    `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a>`
+  ).join("");
+  return `<details class="cluster-note evidence-links"><summary>${count} 个信源链接</summary>${originals}</details>`;
+}
+
 function renderEventCard(item) {
   const href = safeHttpUrl(item.url);
   const readKey = favoriteKey(item);
-  const merged = Number(item.cluster_count) > 1 ? `<span class="cluster-note">${Number(item.cluster_count)} 个信源</span>` : "";
+  const merged = evidenceMarkup(item, href);
   const title = escapeHtml(contentTitle(item));
   const importance = normalizedImportance(item);
   const isSelectedEvent = Number(item.is_selected ?? 0) === 1;
@@ -947,7 +1035,9 @@ function renderEventCard(item) {
     ? ""
     : `<span class="event-score importance-score${importance > 85 ? " is-critical" : ""}" aria-label="重要性 ${importance} 分"><small>重要性</small><strong>${importance}</strong></span>`;
   const tags = eventTagsMarkup(item);
-  const expandedSummary = `<p class="summary">${escapeHtml(contentSummary(item) || "暂无摘要。")}</p>`;
+  const summary = String(contentSummary(item)).trim();
+  const expandedSummary = summary && summary !== String(contentTitle(item)).trim()
+    ? `<p class="summary">${escapeHtml(summary)}</p>` : "";
   return `
     <article class="event ${isExpanded ? `event-selected${isHighlighted ? " event-highlighted" : ""}` : "event-compact event-all"}${isRead(readKey) ? " is-read" : ""}">
       <div class="event-company-row">
@@ -1032,6 +1122,7 @@ function applyOverview(data) {
   renderActiveCompanyFilters();
   renderActiveTagFilter();
   renderSelects(data.filters);
+  matchFilterOptions();
   renderEventTaxonomy(data.filters.event_types);
   renderSourceCatalog(data.filters.source_catalog || []);
   renderSourcePolicy(data.filters.source_policy);
@@ -1040,7 +1131,17 @@ function applyOverview(data) {
 }
 
 async function loadOverview() {
-  applyOverview(await fetchJson("/api/overview"));
+  try {
+    const data = await fetchJson("/api/overview");
+    const current = queryParams().toString();
+    applyOverview(data);
+    if (current !== queryParams().toString()) {
+      syncFilterUrl();
+      reloadStreams();
+    }
+  } catch {
+    showRetry(companyNav, "公司与筛选条件加载失败", loadOverview);
+  }
 }
 
 async function loadSources() {
@@ -1052,17 +1153,42 @@ async function loadSources() {
     renderSourceInventory(data);
     state.sourcesLoaded = true;
   } catch (error) {
-    sourceInventory.textContent = `信源目录加载失败：${error.message}`;
+    showRetry(sourceInventory, "信源目录加载失败", loadSources);
   } finally {
     state.sourcesLoading = false;
   }
 }
 
+function showRetry(container, message, retry) {
+  const notice = document.createElement("div");
+  notice.className = "loading-state";
+  notice.setAttribute("role", "alert");
+  notice.textContent = message;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "重试";
+  button.onclick = () => {
+    button.disabled = true;
+    retry();
+  };
+  notice.appendChild(button);
+  container.replaceChildren(notice);
+}
+
 async function loadHotTopics() {
   const requestId = ++hotTopicsRequestId;
   const params = queryParams({ mode: "selected", sort: "hot", day: "today", page: 1, page_size: 5 });
-  const data = await fetchJson(`/api/events?${params.toString()}`);
-  if (requestId === hotTopicsRequestId) applyHotTopics(data);
+  hotList.setAttribute("aria-busy", "true");
+  try {
+    const data = await fetchJson(`/api/events?${params.toString()}`);
+    if (requestId === hotTopicsRequestId) applyHotTopics(data);
+  } catch {
+    if (requestId !== hotTopicsRequestId) return;
+    state.hotItems = [];
+    showRetry(hotList, "今日关键动态加载失败", loadHotTopics);
+  } finally {
+    if (requestId === hotTopicsRequestId) hotList.setAttribute("aria-busy", "false");
+  }
 }
 
 function applyHotTopics(data) {
@@ -1072,11 +1198,15 @@ function applyHotTopics(data) {
 function applyEvents(data) {
   renderEvents(data.items);
   renderPagination(data.pagination);
-  eventList.setAttribute("aria-busy", "false");
-  eventList.classList.remove("is-loading");
+  const total = data.pagination?.total ?? data.items.length;
+  streamStatus.textContent = `${state.mode === "all" ? "全部事件" : "重点事件"} · 共 ${total} 条`;
 }
 
+const streamStatus = document.querySelector("#streamStatus");
+
 async function loadEvents() {
+  streamStatus.textContent = "正在更新事件…";
+  pagination.inert = true;
   const requestId = ++eventsRequestId;
   eventList.setAttribute("aria-busy", "true");
   eventList.classList.add("is-loading");
@@ -1084,8 +1214,15 @@ async function loadEvents() {
   try {
     const data = await fetchJson(`/api/events?${params.toString()}`);
     if (requestId === eventsRequestId) applyEvents(data);
+  } catch {
+    if (requestId !== eventsRequestId) return;
+    state.currentEvents = [];
+    streamStatus.textContent = "";
+    renderPagination(null);
+    showRetry(eventList, "事件加载失败", loadEvents);
   } finally {
     if (requestId === eventsRequestId) {
+      pagination.inert = false;
       eventList.setAttribute("aria-busy", "false");
       eventList.classList.remove("is-loading");
     }
@@ -1108,6 +1245,7 @@ function debounce(fn, wait = 250) {
 modeButtons.forEach((button) => {
   button.onclick = () => {
     state.mode = button.dataset.mode || "selected";
+    syncFilterUrl();
     resetPage();
     renderModeTabs();
     reloadStreams();
@@ -1126,13 +1264,15 @@ eventTypeFilter.onchange = () => {
 
 sourceTierFilter.onchange = () => {
   state.sourceTier = sourceTierFilter.value;
+  syncFilterUrl();
   resetPage();
   syncFilterState();
   reloadStreams();
 };
 
 keywordFilter.oninput = debounce(() => {
-  state.keyword = keywordFilter.value.trim();
+  state.keyword = keywordFilter.value.trim().slice(0, 120);
+  syncFilterUrl();
   resetPage();
   syncFilterState();
   reloadStreams();
@@ -1151,7 +1291,7 @@ if (clearFiltersBtn) {
     keywordFilter.value = "";
     syncFilterUrl("push");
     renderModeTabs();
-    renderCompanies(state.overview.companies);
+    if (state.overview) renderCompanies(state.overview.companies);
     renderActiveCompanyFilters();
     renderActiveTagFilter();
     reloadStreams();
@@ -1163,13 +1303,21 @@ if (clearCompaniesBtn) {
 }
 
 window.addEventListener("popstate", () => {
-  state.eventTag = eventTagFromUrl();
+  restoreFilters();
   setActiveCompanies(companyIdsFromUrl(), { historyMode: "", reload: false });
   renderActiveTagFilter();
   reloadStreams();
 });
 
-sideTabButtons.forEach((button) => {
+sideTabButtons.forEach((button, index) => {
+  button.onkeydown = (event) => {
+    const count = sideTabButtons.length;
+    const next = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    sideTabButtons[next].focus();
+    sideTabButtons[next].click();
+  };
   button.onclick = () => setSideTab(button.dataset.sideTab || "companies");
 });
 
@@ -1181,7 +1329,14 @@ document.addEventListener("click", (event) => {
     const day = daySortButton.dataset.daySort || "";
     if (state.importanceSortedDays.has(day)) state.importanceSortedDays.delete(day);
     else state.importanceSortedDays.add(day);
-    renderEvents(state.currentEvents);
+    const sorted = state.importanceSortedDays.has(day);
+    const group = groupEventsByDay(state.currentEvents).find((entry) => entry.key === day);
+    if (!group) return;
+    daySortButton.classList.toggle("active", sorted);
+    daySortButton.setAttribute("aria-pressed", String(sorted));
+    daySortButton.title = sorted ? "恢复当天按时间倒序" : "本页当天事件按重要性从高到低排列";
+    daySortButton.textContent = sorted ? "重要性 ↓" : "按重要性";
+    daySortButton.closest("details").querySelector(".day-events").innerHTML = group.items.map(renderTimelineEvent).join("");
     return;
   }
   const readLink = event.target.closest?.("a[data-event-read-key]");
@@ -1196,7 +1351,7 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   event.preventDefault();
   const key = button.dataset.favoriteKey || "";
-  const item = state.visibleItems.get(key) || state.favorites.find((entry) => entry.favorite_key === key);
+  const item = [...state.currentEvents, ...state.hotItems, ...state.favorites].find((entry) => favoriteKey(entry) === key);
   if (item) toggleFavorite(item);
 });
 
@@ -1237,7 +1392,7 @@ if (feedbackForm) {
 if (themeToggle) {
   themeToggle.onclick = () => {
     const next = document.body.dataset.theme === "dark" ? "light" : "dark";
-    localStorage.setItem(THEME_KEY, next);
+    writePreference(THEME_KEY, next);
     applyTheme(next);
   };
 }
@@ -1245,7 +1400,7 @@ if (themeToggle) {
 if (sidebarToggle) {
   sidebarToggle.onclick = () => {
     const collapsed = !document.body.classList.contains("sidebar-collapsed");
-    localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
+    writePreference(SIDEBAR_KEY, collapsed ? "1" : "0");
     applySidebarState(collapsed);
   };
 }
@@ -1255,13 +1410,4 @@ async function boot() {
 }
 
 initPreferences();
-boot().catch((error) => {
-  const card = document.createElement("div");
-  card.className = "event";
-  const message = document.createElement("p");
-  message.className = "summary";
-  message.textContent = `加载失败：${error.message}`;
-  card.appendChild(message);
-  eventList.replaceChildren(card);
-  eventList.setAttribute("aria-busy", "false");
-});
+boot();
